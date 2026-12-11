@@ -29,6 +29,10 @@ so a sidebar is not justified. The shell is the same on every signed-in screen:
 - **Content** — stat `Card`s for single-record figures (My Usage, Cache); a `Table` for desk-side
   scanning across columns (Usage, User Detail), reflowing to labelled stacked blocks below 480 px.
 - **Footer strip** — the app version (`PeakMediaRemoteMcpServer v<semver>`), as thin chrome.
+- **Connection lost** — when the dashboard's live connection drops (for example, the gateway
+  restarts), a non-blocking banner at the top of the content reads `Reconnecting to the gateway…`
+  with a progress indicator; once the gateway answers again, the page reloads itself on the same
+  screen. Every signed-in screen (S-01–S-04) shows it.
 
 Signed-out screens: **S-06 Signed Out** uses the auth block (brand-only header over a centered
 400 px column). There is no gateway sign-in form — sign-in happens on the organization's Okta page.

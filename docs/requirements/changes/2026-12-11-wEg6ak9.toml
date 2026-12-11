@@ -1,0 +1,27 @@
+id = "CR-wEg6ak9"
+date = 2026-12-11
+kind = "supersede"
+title = "Restart persistence under the data directory applies to the default storage only"
+reason = """
+The gateway can now keep its data in PostgreSQL and its audio in S3, where nothing lives under a
+data directory. The unconditional requirement became false in that mode, so its successor is scoped
+to the default SQLite database and file-system audio store; restart persistence with PostgreSQL and
+S3 is a separate requirement (TOR-11-jjlP1YR)."""
+approved_via = "docs-branch"
+approved_by = "ebakkum"
+refs = []
+keywords = ["restart persistence", "data directory", "storage provider", "PostgreSQL", "volume"]
+
+[[changes]]
+tor = "TOR-01-65SaYiJ"
+feature_file = "01-service-foundation.feature.md"
+fingerprint = "59835f3c797d"
+successors = ["TOR-01-2TwWK8P"]
+traced_to = ["vision §10", "conops §8"]
+text = """
+Scenario: [TOR-01-65SaYiJ] The gateway shall keep its usage records, quota overrides and cached audio under the configured data directory so that a restart on the same volume preserves them
+    Given a caller has spent $0.52 this month and an administrator has set that caller's quota to $60.00
+    And one clip with cacheKey K is in the gateway cache
+    When the gateway is stopped and started again with the same Storage:DatabasePath
+    Then the caller's my_usage result should show spent "$0.52" and quota "$60.00"
+    And a synthesize_narration call for the clip with cacheKey K should report "cached": true"""

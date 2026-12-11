@@ -60,14 +60,6 @@
       }
     },
     {
-      "id": "TOR-01-mDo59qy",
-      "traces_to": {
-        "vision": [{"section": "§6 — MVP Scope Summary / Cross-cutting Concerns", "paraphrase": "Logging is a cross-cutting concern, and the vision names a daily file alongside stderr for the gateway."}],
-        "conops": [],
-        "claude_md": [{"section": "Tool Hygiene & Operability", "line": "Logging convention", "paraphrase": "Gateway logs go to a daily rolling file under logs/ as well as to stderr, the configured sink pair for the convention."}]
-      }
-    },
-    {
       "id": "TOR-01-6Smkepz",
       "traces_to": {
         "vision": [{"section": "§6 — MVP Scope Summary / Cross-cutting Concerns", "paraphrase": "Logging is a cross-cutting concern that covers the stdio server's own log stream and file."}],
@@ -148,10 +140,18 @@
       }
     },
     {
-      "id": "TOR-01-65SaYiJ",
+      "id": "TOR-01-hKj2s2e",
       "traces_to": {
-        "vision": [{"section": "§10 — Data Strategy", "paraphrase": "The SQLite database and cached audio files on the mounted volume hold the usage, quota and cache state that must survive a restart."}],
-        "conops": [{"scenario": "§8", "step": null, "paraphrase": "The deployment constraint places the single container's data volume at a fixed path, which is where persisted state must live."}],
+        "vision": [{"section": "§6 — MVP Scope Summary / Cross-cutting Concerns", "paraphrase": "Logging to stderr and a daily file is a cross-cutting concern, and the file can be switched off for platforms that want no local file."}],
+        "conops": [],
+        "claude_md": [{"section": "Tool Hygiene & Operability", "line": "Logging convention", "paraphrase": "The gateway writes its records to a daily rolling file under logs/ beside the binary and to stderr, unless file logging is switched off."}]
+      }
+    },
+    {
+      "id": "TOR-01-2TwWK8P",
+      "traces_to": {
+        "vision": [{"section": "§10 — Data Strategy", "paraphrase": "The default SQLite database and file-system audio store sit on a mounted volume, so a restart on the same volume keeps the data."}, {"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "The SQLite file at the configured database path is the default store, which keeps the single-host deployment simple."}],
+        "conops": [{"scenario": "§8", "step": null, "paraphrase": "The operational constraints place SQLite and audio files on a data volume for a one-host deployment, and a restart on that volume must keep them."}],
         "claude_md": []
       }
     }
