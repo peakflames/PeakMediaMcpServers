@@ -19,7 +19,7 @@ Step 15 of [plan-2026-12-14-13-39.md](plan-2026-12-14-13-39.md). Nothing here is
 
 - 83 requirements: 8 in feature 01, 14 in feature 03, 3 in feature 04, 5 in feature 05, 4 in feature 06, 31 in feature 08, 18 in feature 09.
 - 8 move a second promise to a new requirement (as recommended in decision 2; up to 16 if you choose Split on every row). 28 generalise a When (decision 1). 46 only remove detail (a second promise that repeats another requirement counts here). 1 is recommended *skip* (TOR-06-bPXmWnj: no narrowing wording keeps its title checked). Each entry is counted once, under the first of these that fits.
-- 2 decisions need your answer: decision 1 (one yes/no, 30 entries) and decision 2 (one Split-or-Drop or Keep-or-Drop per row, 19 rows). Every entry has a recommendation.
+- 2 decisions need your answer: decision 1 (one yes/no, 30 entries) and decision 2 (one Split-or-Drop or Keep-or-Drop per row, 20 rows). Every entry has a recommendation.
 - Not in this list: none. All 83 requirements of the plan's step 15 are Verified, owned by a Complete epic, outside `# Safety`, not disputed, named by at least one test, and in no other open review list. Earlier steps of the plan changed no requirement in this batch; each Current block below is read from the files as they stand now (develop at `d41d83d`).
 
 ## Decisions
@@ -34,7 +34,7 @@ Step 15 of [plan-2026-12-14-13-39.md](plan-2026-12-14-13-39.md). Nothing here is
 Each row is a promise one requirement makes beyond its title, and that no other requirement makes in the same case. The test that checks it stays either way; only the requirement text changes.
 - **Split** — the promise becomes a new requirement with a new ID (its block is in the entry, with a placeholder ID). The Apply writes it into the same feature file, adds a `// Cites <new ID>` comment above the one test that checks it (the only test change), and a fresh agent verifies it before it joins the owning epic. Cost: one new requirement and one verification each.
 - **Drop** — the promise leaves the requirement and no requirement makes it any more. The test keeps checking it, but a later change to that behavior needs no Change Record and no one is told it was promised.
-- **Keep** (rows 2.1–2.3 only) — the clause stays in the requirement as written; the entry still drops its other details.
+- **Keep** (rows 2.1–2.3 and 2.20 only) — the clause stays in the requirement as written; the entry still drops its other details.
 
 | Row | Requirement | Second promise | Answers | Recommended | Owner |
 |---|---|---|---|---|---|
@@ -57,6 +57,7 @@ Each row is a promise one requirement makes beyond its title, and that no other 
 | 2.17 | TOR-09-NtBVF41 | A cancelled load says so and offers a retry (TOR-09-NEW14) | Split / Drop | Split — otherwise the screen may show no state after a cancel | [ ] Split  [ ] Drop |
 | 2.18 | TOR-09-RA5qSsd | An invalid amount leaves the quota unchanged (TOR-09-NEW15) | Split / Drop | Split — guards the quota a user is charged against | [ ] Split  [ ] Drop |
 | 2.19 | TOR-09-TpkiHjX | The save control is disabled while saving (TOR-09-NEW16) | Split / Drop | Drop — saving the same amount twice gives the same result | [ ] Split  [ ] Drop |
+| 2.20 | TOR-03-E04hqrD | Every cacheKey of a 2-clip call is 64 hex characters + .wav | Keep / Drop | Drop — the naming rule is TOR-04-lRsfqBV's; its title covers every clip | [ ] Keep  [ ] Drop |
 
 A row left unticked takes its recommendation.
 
@@ -74,7 +75,7 @@ A row left unticked takes its recommendation.
 | TOR-01-spPaZpz | diagnostic, bundled | yes | decision 2, row 2.2 | InvalidInvocationTests.cs |
 | TOR-03-5607RO5 | diagnostic | yes | — | FailureRecoveryTests.cs |
 | TOR-03-A312w2t | diagnostic | yes | — | SecretsInLogTests.cs |
-| TOR-03-E04hqrD | bundled | yes | repeats another — removed | ResultTests.cs |
+| TOR-03-E04hqrD | bundled | yes | decision 2, row 2.20 | ResultTests.cs |
 | TOR-03-FQcysYo | diagnostic | yes | — | FailureRecoveryTests.cs |
 | TOR-03-IcVxy00 | diagnostic | yes | — | ValidationTests.cs |
 | TOR-03-J5FXU3j | over-constrained | yes | — | ResultTests.cs |
@@ -137,7 +138,7 @@ A row left unticked takes its recommendation.
 | TOR-09-P5YL2JO | label | yes | — | UserDetailTests.cs |
 | TOR-09-RA5qSsd | label, diagnostic, procedure, bundled | yes, generalised When | decision 2, row 2.18 | UserDetailTests.cs |
 | TOR-09-TpkiHjX | label, procedure, bundled | yes, generalised When | decision 2, row 2.19 | UserDetailTests.cs |
-| TOR-09-YFn4LMC | label, procedure | yes, generalised When | — | UserDetailTests.cs |
+| TOR-09-YFn4LMC | label, procedure, over-constrained | yes, generalised When | — | UserDetailTests.cs |
 | TOR-09-ZbKGrFs | copy, label, layout | yes | — | UxStatesTests.cs |
 | TOR-09-do58nOS | copy, label, layout | yes, generalised When | — | UserDetailTests.cs |
 | TOR-09-dty904j | copy, label | yes | — | UserDetailTests.cs |
@@ -484,10 +485,10 @@ A row left unticked takes its recommendation.
       And every clip entry in that block should have exactly the keys "n", "cacheKey", "durationMs", "words", "wpm", "cached", "costUsd", "sampleRate" and "url"
   ```
 - **Removed:**
-  - "And every "cacheKey" should match /^[0-9a-f]{64}\.wav$/" → removed (repeats TOR-04-lRsfqBV)
+  - "And every "cacheKey" should match /^[0-9a-f]{64}\.wav$/" → removed (decision 2, row 2.20)
 - **Narrowing:** yes (provisional — confirmed when applied).
 - **Second promise:**
-  - "every cacheKey is 64 lowercase hex characters followed by .wav" repeats TOR-04-lRsfqBV — removed. That requirement makes the same synthesize_narration call and checks that the cacheKey equals the lowercase hex SHA-256 followed by ".wav", which implies the format; its title covers every clip.
+  - "every cacheKey of the call is 64 lowercase hex characters followed by .wav" — does not strictly repeat TOR-04-lRsfqBV: that requirement makes a one-clip call with a fixed model, voice, style and text and checks that one clip's hash; only its title covers every clip. Decision 2, row 2.20: keep the clause or drop it (Drop recommended: the naming rule is TOR-04-lRsfqBV's, and the cacheKey is a key in this block's own key list).
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Narration/ResultTests.cs:5` — asserts one block, the nine keys and the cacheKey shape; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
 - **Owner:** [ ] approve  [ ] skip  [ ] change: 
@@ -638,9 +639,9 @@ A row left unticked takes its recommendation.
       When the caller downloads the clip's "url"
       Then the clip entry's "durationMs" should equal the WAV data length divided by 48 bytes per millisecond, rounded
   ```
-  - Tests of that part: `tests/PeakMediaRemoteMcpServer.Tests/Narration/WavTests.cs::TOR_03_eKeTzs6_clip_is_16_bit_mono_24khz_wav` (checks both promises: keeps its old cite and adds the new one); `Narration/LiveOpenRouterTests.cs::Real_openrouter_round_trip_reads_cost_and_caches` (real upstream; also checks durationMs).
+  - Tests of that part: `tests/PeakMediaRemoteMcpServer.Tests/Narration/WavTests.cs::TOR_03_eKeTzs6_clip_is_16_bit_mono_24khz_wav` (checks both promises: keeps its old cite and adds the new one). `Narration/LiveOpenRouterTests.cs` also checks durationMs against the real upstream, as partial evidence; it gets no new cite.
   - Decided against before? no — no earlier record turned this down (`tor-lifecycle search -- durationMs`: no match).
-- **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Narration/WavTests.cs:5` — checks the header, sampleRate and durationMs; `Narration/LiveOpenRouterTests.cs:12` — real OpenRouter, skipped without a live key. Both still check every clause of Proposed.
+- **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Narration/WavTests.cs:5` — checks the header, sampleRate and durationMs; still checks every clause of Proposed. `Narration/LiveOpenRouterTests.cs:12` — real OpenRouter, skipped without a live key; partial evidence (it checks the header and durationMs, not sampleRate).
 - **Recommendation:** Reword as proposed, and split the durationMs promise into TOR-03-NEW1 (decision 2, row 2.4)
 - **Owner:** [ ] approve  [ ] skip  [ ] change: 
 
@@ -849,18 +850,18 @@ A row left unticked takes its recommendation.
       Given a signed-in caller has synthesized a spine of 12 clips
       When the caller calls synthesize_narration again with the same model, voice, style and texts
       Then the tool result's summary should give 12 clips, 12 cached and a cost of $0.00 for the call
-      And every progress notification should say that its clip was cached
+      And every progress notification should say that a clip was cached
       And the fake OpenRouter should have received zero requests during the second call
   ```
 - **Removed:**
   - "Then the tool result text should contain the line "12 clips · 12 cached · $0.00 this call"" → "Then the tool result's summary should give 12 clips, 12 cached and a cost of $0.00 for the call"
-  - "And every progress notification's message should match /^clip \d+\/12 cached$/" → "And every progress notification should say that its clip was cached"
+  - "And every progress notification's message should match /^clip \d+\/12 cached$/" → "And every progress notification should say that a clip was cached"
   - "And the caller's month-to-date spend should be unchanged by the second call" → removed (repeats TOR-04-xYMUNYV)
 - **Narrowing:** yes (provisional — confirmed when applied).
 - **Second promise:**
   - "the summary and the progress messages report every clip cached" — kept, lifted to their meaning. They do not repeat TOR-03-RevSWV4 or TOR-03-ehw1xk6: those check a mixed call (3 of 12 cached), not an all-cached one. The plan's proposal to replace them with "every clip entry should have "cached": true" is not taken: that clause is not in the current block, so adding it would not be narrowing.
-  - "the caller's month-to-date spend is unchanged by a repeated call" repeats TOR-04-xYMUNYV — removed. That requirement repeats the same request and checks that month-to-date spend is unchanged; its Given adds only that the URLs have expired, which does not bear on charging. (Judgment call: if you read the expired URLs as a different case, tick *change* and keep this line.)
-- **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Usage/CachedCallTests.cs:29` — asserts the exact summary line, every progress message, zero requests and unchanged spend; `Narration/LiveOpenRouterTests.cs:13` — real OpenRouter, skipped without a live key. Both still check every clause of Proposed.
+  - "the caller's month-to-date spend is unchanged by a repeated call" repeats TOR-04-xYMUNYV — removed. That requirement repeats the same request and checks that month-to-date spend is unchanged; its Given adds only that the URLs have expired, which does not bear on charging. The independent check agreed that the case differs only in that. (If you read the expired URLs as a different case, tick *change* and keep this line.)
+- **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Usage/CachedCallTests.cs:29` — asserts the exact summary line, every progress message, zero requests and unchanged spend; still checks every clause of Proposed. `Narration/LiveOpenRouterTests.cs:13` — real OpenRouter, skipped without a live key; partial evidence (a one-clip call with no progress notifications and no fake request count).
 - **Recommendation:** Reword as proposed
 - **Owner:** [ ] approve  [ ] skip  [ ] change: 
 
@@ -1331,14 +1332,14 @@ A row left unticked takes its recommendation.
   Scenario: [TOR-08-6kh4CnB] The dashboard shall return My Usage (S-01) to the current month when the person chooses to go to the current month
       Given the current month is 2026-11 and "pat@example.com" has usage in 2026-11 and none in 2026-09
       And the person has chosen 2026-09 and sees the empty state for 2026-09
-      When the person goes to the current month from the empty state
+      When the person goes to the current month
       Then the chosen month should be 2026-11
       And the stat cards should be visible
   ```
 - **Removed:**
   - title "when the "Go to current month" button is used" → "when the person chooses to go to the current month"
   - "And the person has picked "2026-09" in the "Month" select and sees "No usage in 2026-09"" → "And the person has chosen 2026-09 and sees the empty state for 2026-09"
-  - "When the person clicks the "Go to current month" button" → "When the person goes to the current month from the empty state"
+  - "When the person clicks the "Go to current month" button" → "When the person goes to the current month"
   - "Then the "Month" select should show "2026-11"" → "Then the chosen month should be 2026-11"
 - **If decision 1 is B, keeping the procedure:**
   ```gherkin
@@ -1349,7 +1350,7 @@ A row left unticked takes its recommendation.
       Then the chosen month should be 2026-11
       And the stat cards should be visible
   ```
-- **Narrowing:** yes (provisional — confirmed when applied). Generalised When: "has picked "2026-09" in the "Month" select" → "has chosen 2026-09"; "clicks the "Go to current month" button" → "goes to the current month from the empty state".
+- **Narrowing:** yes (provisional — confirmed when applied). Generalised When: "has picked "2026-09" in the "Month" select" → "has chosen 2026-09"; "clicks the "Go to current month" button" → "goes to the current month".
 - **Second promise:**
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/MyUsageTests.cs:88` — picks 2026-09, clicks the button, asserts the select shows 2026-11 and the cards; still checks every clause of Proposed.
@@ -1576,11 +1577,12 @@ A row left unticked takes its recommendation.
       And the app header should show "pat@example.com"
   ```
 - **Removed:**
-  - "Then the browser should show My Usage (S-01) with the heading "My usage"" → "Then the browser should show My Usage (S-01)" (the H1 is TOR-09-hdlqc7J's)
+  - "Then the browser should show My Usage (S-01) with the heading "My usage"" → "Then the browser should show My Usage (S-01)" (repeats TOR-09-hdlqc7J)
   - "And the app header should contain the text "pat@example.com" and a "Sign out" button" → "And the app header should show "pat@example.com"" (repeats TOR-08-F0Gau1p)
   - "And the footer should contain text matching /PeakMediaRemoteMcpServer v\d+\.\d+\.\d+/" → removed (decision 2, row 2.10)
 - **Narrowing:** yes (provisional — confirmed when applied).
 - **Second promise:**
+  - "My Usage (S-01) has the heading My usage" repeats TOR-09-hdlqc7J — removed. That requirement checks the same screen for exactly one visible H1 naming My Usage; it views the screen as a signed-in administrator rather than just after sign-in, which does not change the heading.
   - "a signed-in person on My Usage (S-01) has a way to sign out" repeats TOR-08-F0Gau1p — removed. That requirement starts from a signed-in person on My Usage (S-01) and signs out from there.
   - "the dashboard footer shows the gateway's name and version" — behavior of its own; no other live requirement covers the footer (GET /version is TOR-01-9TZEFBD). Decision 2, row 2.10 (Drop recommended: `CLAUDE.md` declares the version at GET /version and in the MCP handshake, not in the dashboard). If split, new requirement:
   ```gherkin
@@ -1866,10 +1868,10 @@ A row left unticked takes its recommendation.
   ```gherkin
   Scenario: [TOR-08-fX9XW5F] The dashboard shall offer a light, dark and system theme choice and apply the dark theme through the "dark" class on the html element
       Given a signed-in person is on My Usage (S-01) in the light theme
-      When the person chooses the dark theme with the theme toggle in the app header
+      When the person chooses the dark theme with the theme toggle
       Then the html element should have the class "dark"
   ```
-- **Narrowing:** yes (provisional — confirmed when applied); the "dark" class on the html element stays (declared in `CLAUDE.md` UX Baseline). Generalised When: "chooses the dark theme with the theme toggle in the app header" → "chooses the dark theme" (which control, and where it sits, removed).
+- **Narrowing:** yes (provisional — confirmed when applied); the "dark" class on the html element stays (declared in `CLAUDE.md` UX Baseline). Generalised When: "chooses the dark theme with the theme toggle in the app header" → "chooses the dark theme" (which control removed; "in the app header" is layout and goes in either case).
 - **Second promise:**
   - "the chosen theme is kept after a reload" — behavior of its own. Decision 2, row 2.11 (Drop recommended: the library's theme script, which `CLAUDE.md` declares, keeps the choice; the product adds no logic of its own). If split, new requirement:
   ```gherkin
@@ -2564,18 +2566,18 @@ A row left unticked takes its recommendation.
       Given the browser emulates prefers-reduced-motion: reduce
       And an administrator is on User Detail (S-03) for "pat@example.com", whose quota override is $60.00
       When the administrator starts to reset the quota to the default
-      Then the confirmation dialog and its overlay should appear with an instant transition, without animation
+      Then the confirmation dialog and its overlay should appear with an instant transition
   ```
 - **Removed:**
   - "When the administrator activates the "Use default…" button" → "When the administrator starts to reset the quota to the default"
-  - "Then the dialog should be fully visible within 50 milliseconds" and "And the computed animation-duration and transition-duration of the dialog and its overlay should each be at most 0.01s" → "Then the confirmation dialog and its overlay should appear with an instant transition, without animation" (a timing and a CSS detail the title does not promise)
+  - "Then the dialog should be fully visible within 50 milliseconds" and "And the computed animation-duration and transition-duration of the dialog and its overlay should each be at most 0.01s" → "Then the confirmation dialog and its overlay should appear with an instant transition" (a timing and a CSS detail the title does not promise)
 - **If decision 1 is B, keeping the procedure:**
   ```gherkin
   Scenario: [TOR-09-GFQ80Xs] The dashboard shall replace non-essential animation with an instant transition when the reduce-motion preference is set
       Given the browser emulates prefers-reduced-motion: reduce
       And an administrator is on User Detail (S-03) for "pat@example.com", whose quota override is $60.00
       When the administrator activates the control that resets the quota to the default
-      Then the confirmation dialog and its overlay should appear with an instant transition, without animation
+      Then the confirmation dialog and its overlay should appear with an instant transition
   ```
 - **Narrowing:** yes (provisional — confirmed when applied); prefers-reduced-motion: reduce stays (platform convention). Generalised When: "activates the "Use default…" button" → "starts to reset the quota to the default".
 - **Second promise:**
@@ -2768,7 +2770,7 @@ A row left unticked takes its recommendation.
 
 #### TOR-09-YFn4LMC — The dashboard shall move focus into a modal dialog on open, keep Tab within it, and return focus to the invoking control on close
 
-- **Kinds:** label, procedure
+- **Kinds:** label, procedure, over-constrained
 - **Current:**
   ```gherkin
   Scenario: [TOR-09-YFn4LMC] The dashboard shall move focus into a modal dialog on open, keep Tab within it, and return focus to the invoking control on close
@@ -2802,15 +2804,15 @@ A row left unticked takes its recommendation.
   ```gherkin
   Scenario: [TOR-09-YFn4LMC] The dashboard shall move focus into a modal dialog on open, keep Tab within it, and return focus to the invoking control on close
       Given an administrator is on User Detail (S-03) for "pat@example.com", whose quota override is $60.00
-      When the administrator starts to reset the quota to the default with the keyboard
+      When the administrator activates the control that resets the quota to the default with the keyboard
       Then document.activeElement should be inside the element with role "alertdialog"
-      When the administrator presses Tab four times
+      When the administrator presses Tab repeatedly
       Then document.activeElement should still be inside that dialog
       When the administrator presses Escape
       Then the dialog should not be visible
       And document.activeElement should be the control that opened it
   ```
-- **Narrowing:** yes (provisional — confirmed when applied); role "alertdialog" and the focus checks stay (the title is about focus). Generalised When: "presses Tab four times" → "presses Tab repeatedly"; "presses Escape" → "closes the dialog".
+- **Narrowing:** yes (provisional — confirmed when applied); role "alertdialog" and the focus checks stay (the title is about focus). Generalised When: "activates the "Use default…" button with the keyboard" → "starts to reset the quota to the default with the keyboard"; "presses Escape" → "closes the dialog". "presses Tab four times" → "presses Tab repeatedly" is not one: it removes a count the title does not promise, and Tab stays.
 - **Second promise:**
   - none — the three When/Thens are the title's three promises
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs:328` — opens the dialog by keyboard, tabs four times, presses Escape, asserts focus each time; still checks every clause of Proposed.
@@ -3120,9 +3122,9 @@ A row left unticked takes its recommendation.
 
 ## Notes
 
-- Independent check: INDEPENDENT_CHECK_PLACEHOLDER
+- Independent check: a fresh agent that did not draft the list read all 83 entries against L3 step 4, the other requirements' Given/When/Then and the citing tests; it changed nothing. 75 entries were clean. It found 8, all corrected here: TOR-03-E04hqrD (the cacheKey-shape "repeat" of TOR-04-lRsfqBV is a different case: now decision 2, row 2.20); TOR-03-eKeTzs6 (the live test does not check sampleRate: now named partial evidence, and TOR-03-NEW1 names one test); TOR-04-2qCsalR ("its clip was cached" asked more than the old pattern: now "a clip was cached"; the live test is partial evidence); TOR-08-6kh4CnB ("from the empty state" added a place: removed); TOR-08-RiNk9re (the heading removal now names its repeat, TOR-09-hdlqc7J, and the case difference); TOR-08-fX9XW5F (the keeping-the-procedure block no longer keeps "in the app header"); TOR-09-GFQ80Xs ("without animation" asked more than the 0.01 s the test allows: now "with an instant transition"); TOR-09-YFn4LMC (the generalised "Use default…" When is now named, and "Tab four times" → "repeatedly" is a removed count in both blocks, not a generalised When). It confirmed every Current block, every Removed list, the citing tests, the other 28 keeping-the-procedure blocks and all 16 new-requirement blocks.
 - Differences from the plan's entries (each named in its entry): TOR-03-J5FXU3j keeps its base64 Then; TOR-04-2qCsalR keeps its summary and progress Thens lifted to their meaning instead of a new "cached": true clause; TOR-06-bPXmWnj is recommended *skip*; TOR-08-leBAXoJ keeps its 480 CSS px breakpoint; TOR-09-pQcPvui does not widen to "every form control"; TOR-09-qu5yesw keeps its two bounding-box Thens. Each plan wording was not narrowing or lost the title's check.
-- Repeats judged on the other requirement's Given/When/Then: TOR-01-9QIaBsB → TOR-01-0wIkgxQ; TOR-03-E04hqrD → TOR-04-lRsfqBV; TOR-04-2qCsalR (spend) → TOR-04-xYMUNYV; TOR-05-MUV56KT → TOR-03-RevSWV4; TOR-08-RiNk9re (sign out) → TOR-08-F0Gau1p. Claims of the plan that did not hold and became decision 2 rows instead: TOR-01-0wIkgxQ → TOR-01-hKj2s2e (that one checks the file holds the record, not that it is first); TOR-01-spPaZpz and TOR-06-WYyXusz → TOR-01-6Q14afY (a normal session, not the error case).
+- Repeats judged on the other requirement's Given/When/Then: TOR-01-9QIaBsB → TOR-01-0wIkgxQ; TOR-04-2qCsalR (spend) → TOR-04-xYMUNYV (its Given adds expired URLs only); TOR-05-MUV56KT → TOR-03-RevSWV4; TOR-08-RiNk9re (sign out) → TOR-08-F0Gau1p; TOR-08-RiNk9re (heading) → TOR-09-hdlqc7J (same screen and H1, viewed as an administrator). Claims that did not hold and became decision 2 rows instead: TOR-01-0wIkgxQ → TOR-01-hKj2s2e (that one checks the file holds the record, not that it is first); TOR-01-spPaZpz and TOR-06-WYyXusz → TOR-01-6Q14afY (a normal session, not the error case); TOR-03-E04hqrD → TOR-04-lRsfqBV (a one-clip call with fixed inputs; only its title covers every clip).
 - Test runs at the Apply: on this Windows machine about 38 tests fail before any change (CRLF in `NarrationClient.Entries` / `StdioClient.Entries`, a timezone case, the 62 ms dialog timing of TOR-09-GFQ80Xs, the stdio home-directory cache). An entry whose citing test fails is left out, so on this machine the Apply would leave out several entries of features 03–06 and TOR-09-GFQ80Xs [UNCLEAR which exactly: the Draft runs no test]. Run the Apply where the suite passes, or after a quick-fix makes `NarrationClient.JsonBlocks` accept `\r?\n`.
 - Screen inventory: every on-screen text an outcome-form Then here refers to is in `docs/product-vision-planning/ux/screens.md` today, except "Loading was cancelled." (TOR-09-NtBVF41's split, row 2.17); the Apply adds it if that split is chosen.
 - Health check: `tor-lifecycle check --base develop` finds no problem with any requirement in this list. Outside it: 83 non-blocking finding-E lines, all in the doctor files (48 in the plan, 19 in the report, 16 in the rows), which name replaced IDs as history (TOR-01-65SaYiJ, TOR-01-mDo59qy, and those superseded in steps 9–14).
