@@ -36,7 +36,7 @@ The whole existing suite must pass on both databases: the default run stays on S
 | TOR-10-Ft2BC17 | `docs/requirements/10-postgresql-database.feature.md` |
 | TOR-10-AvgPOKq | `docs/requirements/10-postgresql-database.feature.md` |
 | TOR-10-Js32034 | `docs/requirements/10-postgresql-database.feature.md` |
-| TOR-10-Ytomtpu | `docs/requirements/10-postgresql-database.feature.md` |
+| TOR-10-2fD6FSA | `docs/requirements/10-postgresql-database.feature.md` |
 | TOR-10-z3L3Cen | `docs/requirements/10-postgresql-database.feature.md` |
 | TOR-10-kcURh2X | `docs/requirements/10-postgresql-database.feature.md` |
 | TOR-10-3VuUPA8 | `docs/requirements/10-postgresql-database.feature.md` |

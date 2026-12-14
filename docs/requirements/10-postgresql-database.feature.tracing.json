@@ -77,7 +77,7 @@
       }
     },
     {
-      "id": "TOR-10-Ytomtpu",
+      "id": "TOR-10-2fD6FSA",
       "traces_to": {
         "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "The gateway signs in to PostgreSQL with a short-lived AWS token instead of a stored password, so no database password is held."}],
         "conops": [{"scenario": "S9", "step": 1, "paraphrase": "The operator turns on IAM sign-in and sets the region, leaving the password out of the connection string."}],
