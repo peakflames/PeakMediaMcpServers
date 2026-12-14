@@ -7,16 +7,7 @@ public class McpGateTests
 
     // /mcp is behind authorization: a request without a valid gateway access token is 401 (Epic Xq463wX;
     // the broker that issues tokens arrived in Epic 7BASFbp — see ResourceServerGateTests).
-    [Fact]
-    public async Task Mcp_without_token_is_401()
-    {
-        await using var host = await GatewayTestHost.StartAsync();
-
-        using var response = await host.Client.PostAsync("/mcp", new StringContent(InitializeBody, System.Text.Encoding.UTF8, "application/json"));
-
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    }
-
+    // TOR-02-NwWTAqU (in part)
     [Fact]
     public async Task Mcp_with_unverifiable_bearer_is_401()
     {

@@ -67,6 +67,7 @@ public sealed class AdminNavTests(BrowserFixture browser)
         await page.Context.CloseAsync();
     }
 
+    // TOR-08-XOxyf4r
     [Fact]
     public async Task Sheet_holds_only_my_usage_for_a_non_admin()
     {
