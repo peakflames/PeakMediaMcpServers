@@ -4,7 +4,8 @@
   "generator": "haiku-sub-agent via /peak-workflow:capture-requirements",
   "requirements": [
     {
-      "id": "TOR-11-0eFwUEj",
+      "id": "TOR-11-HEYuq1c",
+      "rationale": "Supersedes TOR-11-0eFwUEj (CR-Lk4vQ2d): Default audio store check asks for the clip's WAV next to the database, not a file named by its cache key",
       "traces_to": {
         "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "The file system is the default audio store, so a single-host gateway keeps clips beside its database."}],
         "conops": [{"scenario": "§8", "step": null, "paraphrase": "The operational constraints allow a local directory for clips, which is the default for a one-host install."}],
