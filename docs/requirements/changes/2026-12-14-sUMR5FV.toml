@@ -51,7 +51,7 @@ approved_by = "ebakkum"
 refs = ["epic Ail1fOL", "epic EwgA3Zf"]
 
 [evidence]
-commit = "3047952"
+commit = "677ef81"
 result = "pass"
 tests = ["tests/PeakMediaMcpServer.Tests/InvalidInvocationTests.cs", "tests/PeakMediaMcpServer.Tests/SoloNarration/SoloKeyTests.cs", "tests/PeakMediaRemoteMcpServer.E2E/AdminCacheTests.cs", "tests/PeakMediaRemoteMcpServer.E2E/AdminNavTests.cs", "tests/PeakMediaRemoteMcpServer.E2E/AdminUsageTests.cs", "tests/PeakMediaRemoteMcpServer.E2E/FocusAndContrastTests.cs", "tests/PeakMediaRemoteMcpServer.E2E/MyUsageTests.cs", "tests/PeakMediaRemoteMcpServer.E2E/RolesTests.cs", "tests/PeakMediaRemoteMcpServer.E2E/SignInTests.cs", "tests/PeakMediaRemoteMcpServer.E2E/ThemeTests.cs", "tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs", "tests/PeakMediaRemoteMcpServer.E2E/UxStatesTests.cs", "tests/PeakMediaRemoteMcpServer.Tests/Dashboard/UserDetailServiceTests.cs", "tests/PeakMediaRemoteMcpServer.Tests/GatewayLoggingProcessTests.cs", "tests/PeakMediaRemoteMcpServer.Tests/GatewayStartupRefusalTests.cs", "tests/PeakMediaRemoteMcpServer.Tests/Narration/DownloadTests.cs", "tests/PeakMediaRemoteMcpServer.Tests/Narration/FailureRecoveryTests.cs", "tests/PeakMediaRemoteMcpServer.Tests/Narration/LiveOpenRouterTests.cs", "tests/PeakMediaRemoteMcpServer.Tests/Narration/ProgressTests.cs", "tests/PeakMediaRemoteMcpServer.Tests/Narration/ResultTests.cs", "tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs", "tests/PeakMediaRemoteMcpServer.Tests/SecretsInLogTests.cs", "tests/PeakMediaRemoteMcpServer.Tests/Usage/CachedCallTests.cs", "tests/PeakMediaRemoteMcpServer.Tests/Usage/QuotaTests.cs"]
 

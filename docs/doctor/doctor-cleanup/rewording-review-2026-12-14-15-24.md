@@ -24,7 +24,7 @@ Marked 2026-12-14 for step 16 by a delegate (opus) answering for the owner: deci
 - 83 requirements: 8 in feature 01, 14 in feature 03, 3 in feature 04, 5 in feature 05, 4 in feature 06, 31 in feature 08, 18 in feature 09.
 - 8 move a second promise to a new requirement (as recommended in decision 2; up to 16 if you choose Split on every row). 28 generalise a When (decision 1). 46 only remove detail (a second promise that repeats another requirement counts here). 1 is recommended *skip* (TOR-06-bPXmWnj: no narrowing wording keeps its title checked). Each entry is counted once, under the first of these that fits.
 - 2 decisions need your answer: decision 1 (one yes/no, 30 entries) and decision 2 (one Split-or-Drop or Keep-or-Drop per row, 20 rows). Every entry has a recommendation.
-- Not in this list: none. All 83 requirements of the plan's step 15 are Verified, owned by a Complete epic, outside `# Safety`, not disputed, named by at least one test, and in no other open review list. Earlier steps of the plan changed no requirement in this batch; each Current block below is read from the files as they stand now (develop at `d41d83d`).
+- Not in this list: none. All 83 requirements of the plan's step 15 are Verified, owned by a Complete epic, outside `# Safety`, not disputed, named by at least one test, and in no other open review list. Earlier steps of the plan changed no requirement in this batch; each Current block below is read from the files as they stand now (develop at `7a82807`).
 
 ## Decisions
 
