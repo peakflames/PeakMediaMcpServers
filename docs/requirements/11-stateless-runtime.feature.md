@@ -8,11 +8,11 @@ Feature: 11.0 Stateless Runtime
 # Audio store
 # --------------------------------------------------------------------------------------------------
 
-Scenario: [TOR-11-0eFwUEj] The gateway shall store cached clips in the audio directory next to its database when Storage:Audio:Provider is not set
+Scenario: [TOR-11-HEYuq1c] The gateway shall store cached clips in the audio directory next to its database when Storage:Audio:Provider is not set
     Given Storage:Audio:Provider is not set
     And Storage:DatabasePath is 'data/peakmedia.db'
-    When a signed-in caller synthesizes a clip with cacheKey K
-    Then a valid WAV file named K should exist in the audio directory under 'data/'
+    When a signed-in caller synthesizes a clip
+    Then a valid WAV file for that clip should exist in the audio directory next to the database
 
 Scenario: [TOR-11-irhTSpc] The gateway shall store each synthesized clip as the object "<prefix><cacheKey>" in the configured bucket when Storage:Audio:Provider is "S3"
     Given Storage:Audio:Provider is "S3" with Storage:Audio:Bucket "peakmedia-test" and Storage:Audio:Prefix "clips/" on the test S3-compatible server

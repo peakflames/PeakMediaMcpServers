@@ -1,0 +1,28 @@
+id = "CR-Lk4vQ2d"
+date = 2026-12-14
+kind = "supersede"
+title = "Default audio store check asks for the clip's WAV next to the database, not a file named by its cache key"
+reason = """
+The old Then fixed the clip's file name (the cache key K), a storage detail the title never
+promised: the title promises only that cached clips live in the audio directory next to the
+database when no audio provider is set. The successor asks that a valid WAV file for that clip
+exist in that directory, so the epic that builds it may name the files as it chooses. No test
+cites it yet; epic wGiLy2L (Stateless Runtime) is Not Started and takes the successor (doctor
+cleanup plan 2026-12-14-13-39, step 10)."""
+approved_via = "docs-branch"
+approved_by = "ebakkum"
+refs = ["epic wGiLy2L"]
+keywords = ["audio directory", "cached clips", "WAV file name", "cache key", "Storage:Audio:Provider"]
+
+[[changes]]
+tor = "TOR-11-0eFwUEj"
+feature_file = "11-stateless-runtime.feature.md"
+fingerprint = "be5e0a5a4b1c"
+successors = ["TOR-11-HEYuq1c"]
+traced_to = ["vision §6 — MVP Scope Summary / Gateway: deployment and storage", "conops §8"]
+text = """
+Scenario: [TOR-11-0eFwUEj] The gateway shall store cached clips in the audio directory next to its database when Storage:Audio:Provider is not set
+    Given Storage:Audio:Provider is not set
+    And Storage:DatabasePath is 'data/peakmedia.db'
+    When a signed-in caller synthesizes a clip with cacheKey K
+    Then a valid WAV file named K should exist in the audio directory under 'data/'"""

@@ -25,7 +25,7 @@ The gateway is replica-safe by construction, verified with two gateways sharing 
 
 | TOR ID | Feature File |
 |--------|--------------|
-| TOR-11-0eFwUEj | `docs/requirements/11-stateless-runtime.feature.md` |
+| TOR-11-HEYuq1c | `docs/requirements/11-stateless-runtime.feature.md` |
 | TOR-11-irhTSpc | `docs/requirements/11-stateless-runtime.feature.md` |
 | TOR-11-XcDjHW7 | `docs/requirements/11-stateless-runtime.feature.md` |
 | TOR-11-jea2qMm | `docs/requirements/11-stateless-runtime.feature.md` |
