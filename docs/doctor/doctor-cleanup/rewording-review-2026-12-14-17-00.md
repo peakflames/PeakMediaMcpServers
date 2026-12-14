@@ -7,7 +7,7 @@ Step 17a of [plan-2026-12-14-13-39.md](plan-2026-12-14-13-39.md). Nothing here i
 - **TOR-06-fTgpl4m:** the test helper now sets the cache folder explicitly. What the test checks did not change.
 - **TOR-05-MUV56KT:** step 17 reworded TOR-03-RevSWV4, the requirement whose promise this entry's dropped clause repeats. That repeat still holds.
 
-Step 16's marks are carried over. Step 17b confirms or changes them.
+Step 16's marks are carried over. Step 17b (a delegate for the owner, 2026-12-14) confirmed every mark and changed none.
 
 **What this is.** 9 requirements say more than they need to. Some quote the wording of a message. Others make a second promise beyond their title. The goal for each: correct the **text**, keep the **ID**, change **no test**. That is safe when the new text only *removes* detail: the tests that checked the old text still check everything the new text asks.
 
@@ -59,7 +59,7 @@ Each row is a promise that one requirement makes beyond its title. No other requ
 | 1.4 | 2.7 | TOR-06-fTgpl4m | Clips before a failed one stay in the local cache (TOR-06-NEW4) | Split / Drop | Split — it makes "run the same request again" true | [x] Split  [ ] Drop |
 | 1.5 | 2.8 | TOR-06-heFgF6C | The stdio server reports the provider's cost per clip (TOR-06-NEW5) | Split / Drop | Split — a solo user pays with their own key and reads it | [x] Split  [ ] Drop |
 
-The ticks are step 16's answers. A row left unticked takes its recommendation.
+The ticks are step 16's answers; step 17b confirmed every row. A row left unticked takes its recommendation.
 
 ## All 9 at a glance
 
@@ -106,7 +106,7 @@ The ticks are step 16's answers. A row left unticked takes its recommendation.
   - "every cacheKey of the call is 64 lowercase hex characters followed by .wav" — does not strictly repeat TOR-04-lRsfqBV: that requirement makes a one-clip call with a fixed model, voice, style and text and checks that one clip's hash; only its title covers every clip. Decision 1, row 1.1: keep the clause or drop it (Drop recommended: the naming rule is TOR-04-lRsfqBV's, and the cacheKey is a key in this block's own key list).
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Narration/ResultTests.cs:5` — asserts one block, the nine keys and the cacheKey shape; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Step 16's mark:** approve (carried over below; step 17b confirms or changes it)
+- **Step 16's mark:** approve, confirmed by step 17b
 - **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-03-eKeTzs6 — The gateway shall deliver each clip as a 16-bit mono 24 kHz WAV file
@@ -144,7 +144,7 @@ The ticks are step 16's answers. A row left unticked takes its recommendation.
   - Decided against before? no — no earlier record turned this down (`tor-lifecycle search -- durationMs`: no match).
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Narration/WavTests.cs:5` — checks the header, sampleRate and durationMs; still checks every clause of Proposed. `Narration/LiveOpenRouterTests.cs:12` — real OpenRouter, skipped without a live key; partial evidence (it checks the header and durationMs, not sampleRate).
 - **Recommendation:** Reword as proposed, and split the durationMs promise into TOR-03-NEW1 (decision 1, row 1.2)
-- **Step 16's mark:** approve (carried over below; step 17b confirms or changes it)
+- **Step 16's mark:** approve, confirmed by step 17b
 - **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 ### Shared audio cache — `04-shared-audio-cache.feature.md`
@@ -177,7 +177,7 @@ The ticks are step 16's answers. A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Narration/DownloadTests.cs:27` — asserts 410, the content type and the exact detail; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Step 16's mark:** approve (carried over below; step 17b confirms or changes it)
+- **Step 16's mark:** approve, confirmed by step 17b
 - **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-04-csNgnyQ — The gateway shall serve a clip one caller has synthesized to any other caller from the cache at no cost
@@ -215,7 +215,7 @@ The ticks are step 16's answers. A row left unticked takes its recommendation.
   - Decided against before? no — no earlier record turned this down (`tor-lifecycle search -- cache hits`: only unrelated word matches).
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Usage/CachedCallTests.cs:5` — asserts cached, costUsd 0, zero requests and the my_usage values; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed, and split the my_usage promise into TOR-04-NEW3 (decision 1, row 1.3)
-- **Step 16's mark:** approve (carried over below; step 17b confirms or changes it)
+- **Step 16's mark:** approve, confirmed by step 17b
 - **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 ### Quotas and usage — `05-quotas-and-usage.feature.md`
@@ -248,7 +248,7 @@ The ticks are step 16's answers. A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Usage/QuotaTests.cs:19` — asserts every clip synthesized, no ERROR prefix and the exact note; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Step 16's mark:** approve (carried over below; step 17b confirms or changes it)
+- **Step 16's mark:** approve, confirmed by step 17b
 - **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-05-MUV56KT — The gateway shall charge the caller the real cost OpenRouter reports for each synthesized clip
@@ -280,7 +280,7 @@ The ticks are step 16's answers. A row left unticked takes its recommendation.
   - "the result's summary shows the call's cost" repeats TOR-03-RevSWV4 — removed. That requirement checks that the summary line gives the call's cost as the total OpenRouter reports, on a synthesize_narration result; the 3 cached clips in its Given do not change what the cost figure must show. Step 17 reworded TOR-03-RevSWV4 (CR-sUMR5FV); its Then still checks the call's cost on the summary line, so the repeat still holds.
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Usage/ChargingTests.cs:10` — asserts the three costUsd values, the summary and the my_usage values; `Narration/CostLookupTests.cs:5` (in part); `Narration/LiveOpenRouterTests.cs:13` — real OpenRouter, skipped without a live key. ChargingTests still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Step 16's mark:** approve (carried over below; step 17b confirms or changes it)
+- **Step 16's mark:** approve, confirmed by step 17b
 - **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-05-zi52cgw — The gateway shall refuse an over-quota caller even when every clip of the call is already cached
@@ -311,7 +311,7 @@ The ticks are step 16's answers. A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Usage/QuotaTests.cs:71` — asserts the text start and no clip URL; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Step 16's mark:** approve (carried over below; step 17b confirms or changes it)
+- **Step 16's mark:** approve, confirmed by step 17b
 - **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 ### Stdio server — `06-stdio-server.feature.md`
@@ -355,7 +355,7 @@ The ticks are step 16's answers. A row left unticked takes its recommendation.
   - Decided against before? no — no earlier record turned this down.
 - **Tests:** `tests/PeakMediaMcpServer.Tests/SoloNarration/UpstreamTests.cs:39` — asserts the exact text, 2 requests for clip 2 and clip 1's WAV; still checks every clause of Proposed. Since step 15, `tests/TestSupport/StdioClient.cs` sets `PEAK_MEDIA_TTS_CACHE` to `H/.cache/peak-media/tts` (commit f657546), so the local cache directory is set explicitly on every OS; the test itself and what it asserts are unchanged.
 - **Recommendation:** Reword as proposed, and split the saved-clips promise into TOR-06-NEW4 (decision 1, row 1.4)
-- **Step 16's mark:** approve (carried over below; step 17b confirms or changes it)
+- **Step 16's mark:** approve, confirmed by step 17b
 - **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-06-heFgF6C — The stdio server shall write each clip into the local cache directory under its cacheKey and return its path in place of a url
@@ -397,11 +397,18 @@ The ticks are step 16's answers. A row left unticked takes its recommendation.
   - Decided against before? no — no earlier record turned this down (`tor-lifecycle search -- costUsd`: no match).
 - **Tests:** `tests/PeakMediaMcpServer.Tests/SoloNarration/LocalCacheTests.cs:6` — asserts path, no url, the WAV and costUsd; still checks every clause of Proposed. Since step 15 (commit f657546) the test carries `[NotOnWindowsFact]`: it needs `PEAK_MEDIA_TTS_CACHE` unset, and on Windows the server finds home through the user profile, so the test would write into the real profile cache. Its assertions are unchanged (the path check now uses `Path.Combine`, the same path on macOS and Linux). **It runs only on macOS or Linux.** It is the only test naming this requirement and its split part, so an Apply on Windows leaves this entry out (a skipped test is not a passing one) and the entry is applied on macOS or Linux.
 - **Recommendation:** Reword as proposed, and split the cost promise into TOR-06-NEW5 (decision 1, row 1.5) — on macOS or Linux
-- **Step 16's mark:** approve (carried over below; step 17b confirms or changes it)
+- **Step 16's mark:** approve, confirmed by step 17b
 - **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 ## Notes
 
+- **Step 17b review (develop `9c0fd59`).** A delegate that did not draft this list read every entry again:
+  - Each Current block matches `tor-lifecycle text` exactly.
+  - Each Proposed block only removes or loosens detail, and the Removed lines name every changed clause.
+  - Each cited test still asserts every clause of Proposed and of its new block: `ResultTests.cs:7`, `WavTests.cs:8`, `DownloadTests.cs:29`, `CachedCallTests.cs:8`, `QuotaTests.cs:22` and `:73`, `ChargingTests.cs:13`, `UpstreamTests.cs:41`, `LocalCacheTests.cs:10`.
+  - The repeat claim (TOR-05-MUV56KT → TOR-03-RevSWV4) and the three "not covered" claims hold.
+  - None of the 9 is in a `# Safety` section.
+  - Considered, not changed: TOR-06-NEW5 keeps "PEAK_MEDIA_TTS_CACHE is not set" in its Given. The cost promise does not depend on it, but it matches the one test exactly, and it narrows nothing anyone relies on.
 - **Independent check: reused from step 15. No new check was run.** A fresh agent checked all 9 entries in the step-15 list. It changed nothing there. It corrected 2 of the 9 entries, and the list holds the corrected text:
   - TOR-03-E04hqrD: the "repeat" of TOR-04-lRsfqBV covers a different case, so it became a decision row.
   - TOR-03-eKeTzs6: the live test does not check sampleRate, so it is named as partial evidence.
