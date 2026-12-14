@@ -67,6 +67,7 @@ public class AuthorizeAndCallbackTests
         Assert.DoesNotContain(stub.Requests, r => r.Path == "/token");
     }
 
+    // TOR-02-LEwbUSg
     [Fact]
     public async Task Callback_without_the_consent_cookie_is_403()
     {
@@ -82,6 +83,7 @@ public class AuthorizeAndCallbackTests
         Assert.Equal(0, await host.CountRowsAsync("oauth_codes"));
     }
 
+    // TOR-02-SeZmAhN
     [Fact]
     public async Task Callback_with_unknown_state_is_400()
     {
@@ -92,6 +94,7 @@ public class AuthorizeAndCallbackTests
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    // TOR-02-aXMQxzz
     [Fact]
     public async Task Authorize_with_unregistered_redirect_is_a_bare_400_not_a_redirect()
     {

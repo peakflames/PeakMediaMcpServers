@@ -37,13 +37,17 @@ public class DiscoveryAndRegistrationTests
         Assert.False(string.IsNullOrEmpty(document.RootElement.GetProperty("client_secret").GetString()));
     }
 
+    // TOR-02-4zJZ8m7 (in part)
     [Theory]
     [InlineData("https://evil.example.com/callback")]
     [InlineData("http://localhost@evil.example.com/callback")]
     [InlineData("not a uri")]
     public async Task Register_rejects_non_loopback_redirect(string redirectUri)
     {
-        await using var host = await GatewayTestHost.StartAsync();
+        await using var host = await GatewayTestHost.StartAsync(new Dictionary<string, string?>
+        {
+            ["Broker:AllowedRedirectUris:0"] = "https://app.example.com/oauth/done",
+        });
 
         using var response = await host.Client.PostAsync(
             "/register",
@@ -54,6 +58,7 @@ public class DiscoveryAndRegistrationTests
         Assert.Equal("invalid_redirect_uri", document.RootElement.GetProperty("error").GetString());
     }
 
+    // TOR-02-4zJZ8m7 (in part)
     [Fact]
     public async Task Register_accepts_redirect_listed_in_AllowedRedirectUris()
     {
@@ -69,6 +74,7 @@ public class DiscoveryAndRegistrationTests
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
+    // TOR-02-Zhl6jf7
     [Fact]
     public async Task Jwks_publishes_the_public_signing_key()
     {

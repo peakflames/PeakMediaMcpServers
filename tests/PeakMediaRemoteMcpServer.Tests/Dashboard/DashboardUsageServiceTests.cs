@@ -10,6 +10,7 @@ public class DashboardUsageServiceTests
         return DashboardAuthSetup.SessionPrincipal(subject, "pat@example.com", isAdmin: false);
     }
 
+    // Convention check: Security Baseline
     // The month comes from the list shown; anything else is refused. The caller comes from the session only.
     [Fact]
     public async Task Unlisted_month_and_signed_out_principal_are_refused()

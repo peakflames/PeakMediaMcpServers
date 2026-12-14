@@ -57,6 +57,7 @@ public class SoloKeyTests
     }
 
     // A rejected personal key names the user's own key, not the gateway's administrator.
+    // TOR-06-9pHfHvV
     [Fact]
     public async Task Rejected_key_tells_the_solo_user_to_fix_their_own_key()
     {

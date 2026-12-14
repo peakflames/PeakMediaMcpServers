@@ -2,9 +2,10 @@ namespace PeakMediaRemoteMcpServer.Tests.Usage;
 
 public class SchemaTests
 {
-    // TOR-02-Dc8Z0Ge / TOR-01-65SaYiJ (schema half): migration 3 creates usage_log and quota_overrides,
-    // each owned by a `subject` column, in the database at Storage:DatabasePath; usage_log has no column
-    // that could hold narration text (TOR-05-ryNGNXA).
+    // Convention check: Security Baseline
+    // Migration 3 creates usage_log and quota_overrides, each owned by a `subject` column, in the
+    // database at Storage:DatabasePath; usage_log has no column that could hold narration text
+    // (TOR-05-ryNGNXA (in part)).
     [Fact]
     public async Task Migration_3_creates_owned_usage_and_quota_tables_without_text()
     {

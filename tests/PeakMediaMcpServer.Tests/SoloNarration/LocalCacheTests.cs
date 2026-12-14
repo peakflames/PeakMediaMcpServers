@@ -68,6 +68,7 @@ public class LocalCacheTests
     }
 
     // A truncated file under the clip's key is not a hit: the clip is synthesized again and the file replaced.
+    // TOR-06-c4nmbP5
     [Fact]
     public async Task Truncated_cached_file_is_synthesized_again()
     {

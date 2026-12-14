@@ -3,6 +3,7 @@ namespace PeakMediaRemoteMcpServer.Tests.Dashboard;
 // Regression for the dashboard wiring: the dashboard cookie can never authenticate /mcp.
 public class ShellServedTests
 {
+    // Convention check: Security Baseline
     [Theory]
     [InlineData("/mcp", null, JwtBearerSchemeName)]
     [InlineData("/MCP/anything", null, JwtBearerSchemeName)]

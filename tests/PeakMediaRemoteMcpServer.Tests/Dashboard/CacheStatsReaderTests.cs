@@ -19,6 +19,7 @@ public class CacheStatsReaderTests
         return client.Host.Services.GetRequiredService<CacheStatsReader>().GetAsync(principal ?? AdaSession(), CancellationToken.None);
     }
 
+    // Convention check: Security Baseline
     // Access rule: the cache figures cover every user, so a person without the admin role is refused.
     [Fact]
     public async Task Non_admin_is_refused()

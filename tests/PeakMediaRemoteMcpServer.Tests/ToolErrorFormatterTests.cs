@@ -2,6 +2,7 @@ namespace PeakMediaRemoteMcpServer.Tests;
 
 public class ToolErrorFormatterTests
 {
+    // Convention check: Tool Hygiene & Operability
     [Fact]
     public void Format_names_problem_and_next_action()
     {
@@ -14,6 +15,7 @@ public class ToolErrorFormatterTests
             text);
     }
 
+    // Convention check: Tool Hygiene & Operability
     [Fact]
     public void Format_redacts_bearer_values()
     {
