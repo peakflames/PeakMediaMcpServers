@@ -1,0 +1,33 @@
+id = "CR-9VvqXJx"
+date = 2026-12-14
+kind = "supersede"
+title = "IAM sign-in check asks that signing in with a token works, not what the token generator was asked for"
+reason = """
+The old block's last Then asked that the test token generator be asked for a token for the
+configured host, port and user in region us-east-1: an internal detail of how the gateway calls
+its faked token generator, which the title never promised. The title promises that the gateway
+signs in to PostgreSQL with an RDS IAM token in place of a password. The successor keeps the
+Givens and the When, and asks only that the signed-in call succeeds. Correct signing against
+real AWS stays proven by the operator-observed TOR-10-kcURh2X. No test cites it yet; epic
+FTQI5Jg (PostgreSQL Database) is Not Started and takes the successor (doctor cleanup plan
+2026-12-14-13-39, step 13)."""
+approved_via = "docs-branch"
+approved_by = "ebakkum"
+refs = ["epic FTQI5Jg"]
+keywords = ["RDS IAM token", "token generator", "region", "PostgreSQL sign-in", "IAM auth"]
+
+[[changes]]
+tor = "TOR-10-Ytomtpu"
+feature_file = "10-postgresql-database.feature.md"
+fingerprint = "6dfbe5f1973f"
+successors = ["TOR-10-2fD6FSA"]
+traced_to = ["vision §6 — MVP Scope Summary / Gateway: deployment and storage", "conops S9.1"]
+text = """
+Scenario: [TOR-10-Ytomtpu] The gateway shall sign in to PostgreSQL with an RDS IAM token in place of a password when Storage:Database:Postgres:UseIamAuth is true
+    Given Storage:Database:Provider is \"Postgres\" and Storage:Database:Postgres:UseIamAuth is true
+    And Storage:Database:Postgres:Region is \"us-east-1\"
+    And ConnectionStrings:PeakMedia names the host, port, database and user of the test PostgreSQL server and carries no password
+    And the test token generator returns \"iam-token-1\", which the test PostgreSQL server accepts as that user's password
+    When the gateway is started and a signed-in caller calls my_usage
+    Then the tool result text should not start with \"ERROR:\"
+    And the test token generator should have been asked for a token for that host, port and user in region \"us-east-1\""""

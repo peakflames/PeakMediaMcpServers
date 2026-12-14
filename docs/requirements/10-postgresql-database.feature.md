@@ -81,14 +81,13 @@ Scenario: [TOR-10-Js32034] The gateway shall refuse to start, naming the databas
 # Signing in to PostgreSQL with RDS IAM authentication
 # --------------------------------------------------------------------------------------------------
 
-Scenario: [TOR-10-Ytomtpu] The gateway shall sign in to PostgreSQL with an RDS IAM token in place of a password when Storage:Database:Postgres:UseIamAuth is true
+Scenario: [TOR-10-2fD6FSA] The gateway shall sign in to PostgreSQL with an RDS IAM token in place of a password when Storage:Database:Postgres:UseIamAuth is true
     Given Storage:Database:Provider is "Postgres" and Storage:Database:Postgres:UseIamAuth is true
     And Storage:Database:Postgres:Region is "us-east-1"
     And ConnectionStrings:PeakMedia names the host, port, database and user of the test PostgreSQL server and carries no password
     And the test token generator returns "iam-token-1", which the test PostgreSQL server accepts as that user's password
     When the gateway is started and a signed-in caller calls my_usage
     Then the tool result text should not start with "ERROR:"
-    And the test token generator should have been asked for a token for that host, port and user in region "us-east-1"
 
 Scenario: [TOR-10-z3L3Cen] The gateway shall get a new RDS IAM token before the current token's 15-minute lifetime ends, so database work keeps succeeding after it
     Given the gateway signs in to the test PostgreSQL server with RDS IAM tokens from the test token generator
