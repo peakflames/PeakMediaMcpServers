@@ -26,5 +26,4 @@ verified:
   TOR-07-8MvsuuM: 37b195184c42
   TOR-07-akAqnvh: ec78de60702b
   TOR-06-c4nmbP5: a6c157a5e1ea
-unverified:
-  TOR-06-9pHfHvV: 2026-12-14 NOT RUN GREEN - passes by reading the code; its test fails on Windows (HOME ignored by UserProfile, CRLF JSON block); reverify on macOS or Linux (plan step 3b)
+  TOR-06-9pHfHvV: f6396bb347bc
