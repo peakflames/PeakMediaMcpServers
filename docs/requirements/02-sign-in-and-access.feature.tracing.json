@@ -131,6 +131,100 @@
         "conops": [{"scenario": "§7", "step": null, "paraphrase": "The sign-in and access table requires one access rule, so no request-supplied user value can grant access."}],
         "claude_md": []
       }
+    },
+    {
+      "id": "TOR-02-1gsQRA6",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: sign-in and access", "paraphrase": "The broker hands out a code after sign-in as a one-time bridge to tokens, so a reused code must not yield tokens again."}],
+        "conops": [{"scenario": "S1", "step": 6, "paraphrase": "Claude Code gets its tokens from the code once, so a second attempt with the same code is refused."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-02-JNa8B3u",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: sign-in and access", "paraphrase": "The broker keeps a client signed in through its refresh token, so a refresh token already spent must not renew access again."}],
+        "conops": [{"scenario": "S1", "step": 6, "paraphrase": "Claude Code keeps the refresh token beside its access token, so a spent copy of that refresh token must not keep the session alive."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-02-P7IcYa8",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: sign-in and access", "paraphrase": "Each registered client holds credentials the gateway checks, so a refresh request with a wrong client secret must not receive new access."}],
+        "conops": [{"scenario": "S1", "step": 6, "paraphrase": "When Claude Code asks for a fresh access token, the request must prove the client's identity."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-02-4zJZ8m7",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: sign-in and access", "paraphrase": "Dynamic client registration needs no client ID, so the gateway must limit which return addresses an open registration can name."}],
+        "conops": [{"scenario": "S1", "step": 3, "paraphrase": "Claude Code registers itself before the browser opens, so registration must accept only return addresses the gateway trusts."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-02-aXMQxzz",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: sign-in and access", "paraphrase": "The broker completes sign-in only for clients it knows, so a request naming an unregistered return address must stop without redirecting."}],
+        "conops": [{"scenario": "S1", "step": 3, "paraphrase": "The browser opens the gateway's authorize page for a registered client, and a mismatched return address must not send the browser anywhere."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-02-Zhl6jf7",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: sign-in and access", "paraphrase": "The gateway issues its own tokens, so the public key that lets others verify them can be shared while the private key stays inside the gateway."}],
+        "conops": [{"scenario": "S1", "step": 6, "paraphrase": "Claude Code receives a gateway access token it must verify, so the gateway publishes only the public half of its signing key."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-02-LEwbUSg",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: sign-in and access", "paraphrase": "Sign-in is delegated to Okta and completed by the gateway, so the callback must come from the same browser that began sign-in."}],
+        "conops": [{"scenario": "S1", "step": 5, "paraphrase": "The callback that returns the code to Claude Code must belong to the browser the user started with, so a redirect from another browser gets no code."}],
+        "claude_md": [{"section": "Security Baseline", "line": "No sign-in bypass, ever — not even in development.", "paraphrase": "Sign-in completes only through the real provider flow, so this refusal blocks a shortcut around the initiating browser."}]
+      }
+    },
+    {
+      "id": "TOR-02-SeZmAhN",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: sign-in and access", "paraphrase": "The gateway starts each sign-in with a state it issues itself, so a callback carrying a state from elsewhere cannot finish sign-in."}],
+        "conops": [{"scenario": "S1", "step": 5, "paraphrase": "When Okta redirects back, the gateway must recognize the sign-in it started, so a callback with an unknown state gets no code."}],
+        "claude_md": [{"section": "Security Baseline", "line": "No sign-in bypass, ever — not even in development.", "paraphrase": "Sign-in finishes only for transactions the gateway started, so an unknown state cannot serve as a shortcut around the real flow."}]
+      }
+    },
+    {
+      "id": "TOR-02-DX72GcV",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: sign-in and access", "paraphrase": "Every caller is identified by OIDC subject, so a request with no access token must not reach the MCP endpoint at all."}],
+        "conops": [{"scenario": "S1", "step": 2, "paraphrase": "Claude Code gets a 401 from /mcp before sign-in, and the same refusal must hold for the GET and DELETE calls."}],
+        "claude_md": [{"section": "Security Baseline", "line": "Every read and write goes through the access rule.", "paraphrase": "The MCP stream and session calls are refused before any tool runs, so no read or write happens without a token."}]
+      }
+    },
+    {
+      "id": "TOR-02-esSUKsd",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: sign-in and access", "paraphrase": "Delegating sign-in to Okta means the gateway must prove its own identity to Okta when it exchanges the returned code."}],
+        "conops": [
+          {"scenario": "S1", "step": 5, "paraphrase": "When Okta's callback returns to the gateway, the exchange with Okta must be bound to the client secret and the PKCE verifier."},
+          {"scenario": "§7", "step": null, "paraphrase": "The OAuth broker row of the functional summary delegates to Okta, so the gateway's exchange with Okta must be authenticated."}
+        ],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-02-8UYBl1U",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: sign-in and access", "paraphrase": "Dashboard admins are identified by membership in a configured group carried in the ID token, so the admin role must follow that claim at sign-in and at each refresh."}],
+        "conops": [
+          {"scenario": "S1", "step": 5, "paraphrase": "The gateway reads the groups claim during the callback, which is where the admin role is decided."},
+          {"scenario": "§7", "step": null, "paraphrase": "The admin row of the sign-in summary ties admin rights to the groups claim, while MCP tools carry no roles."}
+        ],
+        "claude_md": [{"section": "Security Baseline", "line": "Every read and write goes through the access rule.", "paraphrase": "The admin role in each issued token is an input to the one access rule, so it must be correct at sign-in and at refresh."}]
+      }
     }
   ],
   "coverage_gaps": []

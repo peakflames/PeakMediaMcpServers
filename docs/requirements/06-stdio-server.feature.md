@@ -114,3 +114,23 @@ Scenario: [TOR-06-GC17sBD] The stdio server shall never write narration text or 
     When the client calls synthesize_narration with one clip whose text is "Zebra-quartz-lantern-7391 is the marker sentence."
     Then neither the standard error nor any file under 'logs/' should contain the string "Zebra-quartz-lantern-7391"
     And neither the standard error nor any file under 'logs/' should contain the string "sk-or-test-SOLO-KEY-789"
+
+
+# --------------------------------------------------------------------------------------------------
+# Robustness
+# --------------------------------------------------------------------------------------------------
+
+Scenario: [TOR-06-c4nmbP5] The stdio server shall synthesize a clip again, and replace the cached file, when the file under the clip's cacheKey is not a valid WAV
+    Given PEAK_MEDIA_OPENROUTER_API_KEY is set
+    And the local cache directory holds a truncated WAV file named by the clip's cacheKey
+    When the client calls synthesize_narration with that clip
+    Then the clip entry should have "cached": false
+    And the fake OpenRouter should have received a request for that clip
+    And a valid WAV file should exist at the clip's cache path
+
+Scenario: [TOR-06-9pHfHvV] The stdio server shall report a rejected OpenRouter key with an error that tells the user to fix their own key, without revealing the key
+    Given PEAK_MEDIA_OPENROUTER_API_KEY is set to a key OpenRouter rejects
+    When the client calls synthesize_narration with one uncached clip
+    Then the tool result text should start with "ERROR:"
+    And the tool result text should say the user's OpenRouter key was rejected and name PEAK_MEDIA_OPENROUTER_API_KEY as what to fix
+    And the response should not contain the key

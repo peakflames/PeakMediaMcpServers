@@ -122,6 +122,25 @@
         "conops": [{"scenario": "§8", "step": null, "paraphrase": "The privacy constraint says narration text is never stored or logged."}],
         "claude_md": []
       }
+    },
+    {
+      "id": "TOR-06-c4nmbP5",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Stdio server", "paraphrase": "The stdio server writes WAVs straight into the local cache and returns their paths, so a broken file there must be rebuilt before its path goes back to the caller."}],
+        "conops": [{"scenario": "S6", "step": 6, "paraphrase": "The skill picks up files already in place and mixes them, so a file that is not a valid WAV must be replaced before that step."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-06-9pHfHvV",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Stdio server", "paraphrase": "The stdio server runs only on the user's own key, so a rejected key is the user's to fix and the error must say so."}],
+        "conops": [
+          {"scenario": "S6", "step": 4, "paraphrase": "The skill's synthesize call surfaces the key failure to the user, who needs to know which key to correct."},
+          {"scenario": "S7", "step": 6, "paraphrase": "A rejected key returns an error that names the next action and keeps the key out of the message, the standard the gateway's own key error follows."}
+        ],
+        "claude_md": [{"section": "Tool Hygiene & Operability", "line": "Error message standard", "paraphrase": "The rejected-key error names the problem and the user's next action, and it leaves the key out."}]
+      }
     }
   ],
   "coverage_gaps": []
