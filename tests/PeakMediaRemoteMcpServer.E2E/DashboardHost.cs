@@ -5,7 +5,8 @@ namespace PeakMediaRemoteMcpServer.E2E;
 /// on a free port, real SQLite in a temp directory, Development environment — with the stub OIDC issuer
 /// as the organization's provider. The usage clock is fixed (default 2026-11-12 10:00 UTC) so the TORs'
 /// dated Givens hold; usage is seeded through the gateway's own <see cref="UsageStore"/> and
-/// <see cref="QuotaStore"/>. People sign in through the real OIDC redirect flow in the browser.
+/// <see cref="QuotaStore"/>, or narrated through MCP against the fake OpenRouter (<see cref="NarrateAsync"/>).
+/// People sign in through the real OIDC redirect flow in the browser.
 /// </summary>
 public sealed class DashboardHost : IAsyncDisposable
 {
@@ -17,11 +18,14 @@ public sealed class DashboardHost : IAsyncDisposable
 
     private readonly WebApplication _app;
     private readonly TempDirectory _data;
+    private readonly FakeOpenRouter _openRouter;
+    private int _nextRpcId = 10;
 
-    private DashboardHost(WebApplication app, TempDirectory data, StubOidcIssuer stub, FakeTimeProvider clock, string baseUrl)
+    private DashboardHost(WebApplication app, TempDirectory data, FakeOpenRouter openRouter, StubOidcIssuer stub, FakeTimeProvider clock, string baseUrl)
     {
         _app = app;
         _data = data;
+        _openRouter = openRouter;
         Stub = stub;
         Clock = clock;
         BaseUrl = baseUrl;
@@ -38,6 +42,7 @@ public sealed class DashboardHost : IAsyncDisposable
     public static async Task<DashboardHost> StartAsync(DateTimeOffset? now = null, IDictionary<string, string?>? overrides = null)
     {
         var stub = await StubOidcIssuer.StartAsync();
+        var openRouter = await FakeOpenRouter.StartAsync();
         var data = new TempDirectory();
         var port = FreePort.Next();
         var baseUrl = $"http://127.0.0.1:{port}";
@@ -55,6 +60,8 @@ public sealed class DashboardHost : IAsyncDisposable
             ["Broker:UpstreamClientSecret"] = stub.ClientSecret,
             ["Admin:Group"] = AdminGroup,
             ["OpenRouter:ApiKey"] = "test-key",
+            ["OpenRouter:BaseUrl"] = "http://openrouter.test/api/v1",
+            ["OpenRouter:CostLookupDelaysMs:0"] = "1",
             ["Storage:DatabasePath"] = data.File("peakmedia.db"),
         });
         if (overrides is not null)
@@ -63,9 +70,11 @@ public sealed class DashboardHost : IAsyncDisposable
         }
 
         builder.Services.AddSingleton<TimeProvider>(clock);
+        builder.Services.AddHttpClient(Program.OpenRouterHttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(openRouter.CreateHandler);
         var app = Program.BuildApp(builder);
         await app.StartAsync();
-        return new DashboardHost(app, data, stub, clock, baseUrl);
+        return new DashboardHost(app, data, openRouter, stub, clock, baseUrl);
     }
 
     /// <summary>The test fault switch (<c>fail</c> / <c>delay:&lt;ms&gt;</c>); <see cref="StorageFaultSwitch.None"/> clears it.</summary>
@@ -177,10 +186,52 @@ public sealed class DashboardHost : IAsyncDisposable
         Assert.True(recorded.IsSuccess);
     }
 
+    /// <summary>
+    /// <paramref name="email"/> signs in through the broker as an MCP client does and calls synthesize_narration
+    /// with one clip of <paramref name="text"/> (fake OpenRouter); the call must not end in an error.
+    /// </summary>
+    public async Task NarrateAsync(string email, string text)
+    {
+        using var gateway = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
+        {
+            BaseAddress = new Uri(BaseUrl),
+        };
+        var signedIn = await TestSignIn.SignInAsync(gateway, Stub, StubUser.For(email));
+        var body = JsonSerializer.Serialize(new Dictionary<string, object>
+        {
+            ["jsonrpc"] = "2.0",
+            ["id"] = Interlocked.Increment(ref _nextRpcId),
+            ["method"] = "tools/call",
+            ["params"] = new Dictionary<string, object>
+            {
+                ["name"] = "synthesize_narration",
+                ["arguments"] = new Dictionary<string, object>
+                {
+                    ["clips"] = new[] { new Dictionary<string, object> { ["n"] = 1, ["text"] = text } },
+                },
+            },
+        });
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/mcp")
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json"),
+        };
+        request.Headers.Accept.ParseAdd("application/json");
+        request.Headers.Accept.ParseAdd("text/event-stream");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", signedIn.AccessToken);
+        using var response = await gateway.SendAsync(request);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var message = await TestSignIn.ReadJsonRpcAsync(response);
+        var result = message.RootElement.GetProperty("result");
+        var resultText = string.Concat(result.GetProperty("content").EnumerateArray().Select(c => c.GetProperty("text").GetString()));
+        Assert.False(result.TryGetProperty("isError", out var isError) && isError.GetBoolean(), resultText);
+        Assert.DoesNotContain("ERROR:", resultText, StringComparison.Ordinal);
+    }
+
     public async ValueTask DisposeAsync()
     {
         await _app.StopAsync();
         await _app.DisposeAsync();
+        await _openRouter.DisposeAsync();
         await Stub.DisposeAsync();
         _data.Dispose();
     }

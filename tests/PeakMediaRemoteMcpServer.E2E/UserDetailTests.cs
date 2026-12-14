@@ -6,6 +6,8 @@ public sealed class UserDetailTests(BrowserFixture browser)
 {
     private const string PatEmail = "pat@example.com";
 
+    private const string Marker = "Zebra-quartz-lantern-7391";
+
     private const string SettledState = "main [data-state='populated'], main [data-state='empty'], main [data-state='error']";
 
     private static ILocator Requests(IPage page)
@@ -99,13 +101,12 @@ public sealed class UserDetailTests(BrowserFixture browser)
     [Fact]
     public async Task TOR_08_JeFRxDI_one_row_per_clip_newest_first_without_the_text()
     {
-        // TOR-08-JeFRxDI — a synthesized clip, then the same clip again as a cache hit a minute later.
-        // The usage log never receives the narration text (the gateway path is covered by UserDetailServiceTests).
+        // TOR-08-JeFRxDI — pat narrates a clip holding the marker text through MCP, then the same clip again
+        // as a cache hit a minute later; the page must not show the marker.
         await using var host = await DashboardHost.StartAsync();
-        await host.RegisterUserAsync(PatEmail);
-        await host.SpendAsync(PatEmail, 0.0031m, clips: 1);
+        await host.NarrateAsync(PatEmail, $"{Marker} is the marker sentence.");
         host.Clock.Advance(TimeSpan.FromMinutes(1));
-        await host.SpendAsync(PatEmail, 0m, clips: 0, cacheHits: 1);
+        await host.NarrateAsync(PatEmail, $"{Marker} is the marker sentence.");
         var page = await browser.NewPageAsync();
         await OpenAsync(host, page, month: "2026-11");
 
@@ -115,7 +116,7 @@ public sealed class UserDetailTests(BrowserFixture browser)
         await Assertions.Expect(rows.Nth(0).Locator("[data-source]")).ToHaveTextAsync("cached");
         await Assertions.Expect(rows.Nth(0).Locator("[data-cost]")).ToHaveTextAsync("$0.00");
         await Assertions.Expect(rows.Nth(1).Locator("[data-source]")).ToHaveTextAsync("synthesized");
-        Assert.DoesNotContain("Zebra-quartz-lantern-7391", await page.ContentAsync(), StringComparison.Ordinal);
+        Assert.DoesNotContain(Marker, await page.ContentAsync(), StringComparison.Ordinal);
         await page.Context.CloseAsync();
     }
 

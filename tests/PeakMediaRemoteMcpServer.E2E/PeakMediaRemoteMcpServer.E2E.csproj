@@ -32,6 +32,12 @@
     <ProjectReference Include="..\..\src\PeakMediaRemoteMcpServer\PeakMediaRemoteMcpServer.csproj" />
     <ProjectReference Include="..\TestSupport\PeakMediaTestSupport.csproj" />
     <ProjectReference Include="..\StubAuthorizationServer\PeakMediaStubAuthorizationServer.csproj" />
+    <ProjectReference Include="..\Fakes\PeakMediaTestFakes.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The real broker sign-in an MCP client performs, shared with the API tests: E2E Givens that narrate through MCP use it. -->
+    <Compile Include="..\PeakMediaRemoteMcpServer.Tests\TestSignIn.cs" Link="TestSignIn.cs" />
   </ItemGroup>
 
 </Project>

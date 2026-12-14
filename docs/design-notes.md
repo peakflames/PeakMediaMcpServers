@@ -334,13 +334,16 @@ deterministic for tests.
 
 ---
 
-## 33. Evictor as a Singleton on a Real Timer
+## 33. Evictor as a Singleton on the Gateway's Clock
 
 **Decision:** `CacheEvictor` is a DI singleton. `CacheEvictionService` runs it every `Storage:EvictionIntervalMinutes`
-(default 10) on a real `PeriodicTimer`, starting one interval after startup. Tests call `RunOnceAsync` directly.
+(default 10) on a `PeriodicTimer` driven by the injected `TimeProvider` (the system clock in production), starting one
+interval after startup. Tests drive the pass through that schedule: they advance the fake clock by one interval and
+observe the result through `synthesize_narration` (`ScheduledEvictionTests`).
 
-**Rationale:** Tests run the same pass the background service runs, without waiting for the timer. The timer is not
-the injected `TimeProvider`, so tests that advance the fake clock never trigger a background pass.
+**Rationale:** Tests check eviction as it runs in the gateway, with no test-only route. A test that advances the fake
+clock by 10 minutes or more also lets a pass run; with the default 10 GB cap that pass only removes download links
+that expired more than 24 hours ago.
 
 ---
 
