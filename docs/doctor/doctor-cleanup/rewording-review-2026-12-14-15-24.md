@@ -2,6 +2,8 @@
 
 Step 15 of [plan-2026-12-14-13-39.md](plan-2026-12-14-13-39.md). Nothing here is applied yet: the requirement files are unchanged. No requirement is deleted and no test is removed.
 
+Marked 2026-12-14 for step 16 by a delegate (opus) answering for the owner: decision 1 A, every decision 2 row as recommended, 82 entries approved, TOR-06-bPXmWnj skipped. Each answer and how to reverse it is under "Choices made for you" in the plan.
+
 **What this is.** 83 requirements say more than they need to: they spell out keys or clicks, fix a count, order or timing their title does not promise, quote on-screen wording, or make a second promise beyond their title. The goal for each: correct the **text**, keep the **ID**, change **no test**. That is safe when the new text only *removes* detail: the tests that checked the old text still check everything the new text asks.
 
 **Words used below:**
@@ -28,7 +30,7 @@ Step 15 of [plan-2026-12-14-13-39.md](plan-2026-12-14-13-39.md). Nothing here is
 30 entries replace a spelled-out procedure with the action it performs (for example "clicks the "Retry" button" → "retries", or "types "60" in the "Monthly quota (USD)" input and clicks the "Save" button" → "saves a quota of 60"). The tests still do it the one way they do now. A few also generalise a Given that picks a value ("has picked "2026-09" in the "Month" select" → "has chosen 2026-09").
 - **A — yes** (recommended): they are reworded with this list, same IDs, no test's checks change. The Apply adds `generalised_when = "narrowing"` under `[lifecycle]` in `docs/.peak-workflow.toml`.
 - **B — no**: add `generalised_when = "supersede"` under `[lifecycle]` in `docs/.peak-workflow.toml`, then answer for each affected entry on its own owner line: **keep the procedure** (the entry drops only its other details, same ID; its "keeping the procedure" block is applied, with control names lifted but the clicks and keys kept) or **supersede** (left out of this batch; each needs its own `/peak-workflow:capture-requirements <TOR>` run in a fresh session, which gives it a new ID, points its tests at it, and has its epic re-check it).
-- **Owner:** [ ] A  [ ] B
+- **Owner:** [x] A  [ ] B
 
 ### 2. For each second promise below: make it a requirement of its own, or drop it?
 Each row is a promise one requirement makes beyond its title, and that no other requirement makes in the same case. The test that checks it stays either way; only the requirement text changes.
@@ -38,26 +40,26 @@ Each row is a promise one requirement makes beyond its title, and that no other 
 
 | Row | Requirement | Second promise | Answers | Recommended | Owner |
 |---|---|---|---|---|---|
-| 2.1 | TOR-01-0wIkgxQ | The day's log file starts with the startup record | Keep / Drop | Drop — the file holding the startup record is TOR-01-hKj2s2e's promise (epic 7FjXrOd, not built yet) | [ ] Keep  [ ] Drop |
-| 2.2 | TOR-01-spPaZpz | Standard output stays empty on an invalid invocation | Keep / Drop | Drop — stdout discipline is TOR-01-6Q14afY's subject; this case adds little | [ ] Keep  [ ] Drop |
-| 2.3 | TOR-06-WYyXusz | Standard output stays empty when no key is set | Keep / Drop | Drop — same reason as 2.2 | [ ] Keep  [ ] Drop |
-| 2.4 | TOR-03-eKeTzs6 | durationMs matches the WAV audio (TOR-03-NEW1) | Split / Drop | Split — the skills read durationMs to time video | [ ] Split  [ ] Drop |
-| 2.5 | TOR-03-ehw1xk6 | Progress messages give audio seconds and cost (TOR-03-NEW2) | Split / Drop | Drop — a person reads the message; no program parses it | [ ] Split  [ ] Drop |
-| 2.6 | TOR-04-csNgnyQ | A cache hit counts in my_usage at no cost (TOR-04-NEW3) | Split / Drop | Split — usage figures callers and admins rely on | [ ] Split  [ ] Drop |
-| 2.7 | TOR-06-fTgpl4m | Clips before a failed one stay in the local cache (TOR-06-NEW4) | Split / Drop | Split — it makes "run the same request again" true | [ ] Split  [ ] Drop |
-| 2.8 | TOR-06-heFgF6C | The stdio server reports the provider's cost per clip (TOR-06-NEW5) | Split / Drop | Split — a solo user pays with their own key and reads it | [ ] Split  [ ] Drop |
-| 2.9 | TOR-08-JeFRxDI | User Detail rows show time, model, voice, characters, cost, source (TOR-08-NEW6) | Split / Drop | Drop — columns are layout; cost and source stay checked | [ ] Split  [ ] Drop |
-| 2.10 | TOR-08-RiNk9re | The dashboard footer shows the gateway version (TOR-08-NEW7) | Split / Drop | Drop — the version is declared at GET /version and in the handshake | [ ] Split  [ ] Drop |
-| 2.11 | TOR-08-fX9XW5F | The theme choice is kept after a reload (TOR-08-NEW8) | Split / Drop | Drop — the library's theme script does it | [ ] Split  [ ] Drop |
-| 2.12 | TOR-08-iCZ63da | Not Authorized shows no other user's email or figure (TOR-08-NEW9) | Split / Drop | Split — protects other users' data | [ ] Split  [ ] Drop |
-| 2.13 | TOR-08-kX399h8 | Usage rows show email, spend, quota, characters, clips, hit rate, status (TOR-08-NEW10) | Split / Drop | Drop — columns are layout; status and totals have their own requirements | [ ] Split  [ ] Drop |
-| 2.14 | TOR-08-rnr0ApF | Going to the current month from Usage's empty state works (TOR-08-NEW11) | Split / Drop | Drop — the offered control stays checked | [ ] Split  [ ] Drop |
-| 2.15 | TOR-08-sfJ3IWh | User Detail opens on the month chosen on Usage (TOR-08-NEW12) | Split / Drop | Drop — a convenience, redone with one choice | [ ] Split  [ ] Drop |
-| 2.16 | TOR-08-v8yv7CR | My Usage shows no other user's email (TOR-08-NEW13) | Split / Drop | Split — protects other users' data | [ ] Split  [ ] Drop |
-| 2.17 | TOR-09-NtBVF41 | A cancelled load says so and offers a retry (TOR-09-NEW14) | Split / Drop | Split — otherwise the screen may show no state after a cancel | [ ] Split  [ ] Drop |
-| 2.18 | TOR-09-RA5qSsd | An invalid amount leaves the quota unchanged (TOR-09-NEW15) | Split / Drop | Split — guards the quota a user is charged against | [ ] Split  [ ] Drop |
-| 2.19 | TOR-09-TpkiHjX | The save control is disabled while saving (TOR-09-NEW16) | Split / Drop | Drop — saving the same amount twice gives the same result | [ ] Split  [ ] Drop |
-| 2.20 | TOR-03-E04hqrD | Every cacheKey of a 2-clip call is 64 hex characters + .wav | Keep / Drop | Drop — the naming rule is TOR-04-lRsfqBV's; its title covers every clip | [ ] Keep  [ ] Drop |
+| 2.1 | TOR-01-0wIkgxQ | The day's log file starts with the startup record | Keep / Drop | Drop — the file holding the startup record is TOR-01-hKj2s2e's promise (epic 7FjXrOd, not built yet) | [ ] Keep  [x] Drop |
+| 2.2 | TOR-01-spPaZpz | Standard output stays empty on an invalid invocation | Keep / Drop | Drop — stdout discipline is TOR-01-6Q14afY's subject; this case adds little | [ ] Keep  [x] Drop |
+| 2.3 | TOR-06-WYyXusz | Standard output stays empty when no key is set | Keep / Drop | Drop — same reason as 2.2 | [ ] Keep  [x] Drop |
+| 2.4 | TOR-03-eKeTzs6 | durationMs matches the WAV audio (TOR-03-NEW1) | Split / Drop | Split — the skills read durationMs to time video | [x] Split  [ ] Drop |
+| 2.5 | TOR-03-ehw1xk6 | Progress messages give audio seconds and cost (TOR-03-NEW2) | Split / Drop | Drop — a person reads the message; no program parses it | [ ] Split  [x] Drop |
+| 2.6 | TOR-04-csNgnyQ | A cache hit counts in my_usage at no cost (TOR-04-NEW3) | Split / Drop | Split — usage figures callers and admins rely on | [x] Split  [ ] Drop |
+| 2.7 | TOR-06-fTgpl4m | Clips before a failed one stay in the local cache (TOR-06-NEW4) | Split / Drop | Split — it makes "run the same request again" true | [x] Split  [ ] Drop |
+| 2.8 | TOR-06-heFgF6C | The stdio server reports the provider's cost per clip (TOR-06-NEW5) | Split / Drop | Split — a solo user pays with their own key and reads it | [x] Split  [ ] Drop |
+| 2.9 | TOR-08-JeFRxDI | User Detail rows show time, model, voice, characters, cost, source (TOR-08-NEW6) | Split / Drop | Drop — columns are layout; cost and source stay checked | [ ] Split  [x] Drop |
+| 2.10 | TOR-08-RiNk9re | The dashboard footer shows the gateway version (TOR-08-NEW7) | Split / Drop | Drop — the version is declared at GET /version and in the handshake | [ ] Split  [x] Drop |
+| 2.11 | TOR-08-fX9XW5F | The theme choice is kept after a reload (TOR-08-NEW8) | Split / Drop | Drop — the library's theme script does it | [ ] Split  [x] Drop |
+| 2.12 | TOR-08-iCZ63da | Not Authorized shows no other user's email or figure (TOR-08-NEW9) | Split / Drop | Split — protects other users' data | [x] Split  [ ] Drop |
+| 2.13 | TOR-08-kX399h8 | Usage rows show email, spend, quota, characters, clips, hit rate, status (TOR-08-NEW10) | Split / Drop | Drop — columns are layout; status and totals have their own requirements | [ ] Split  [x] Drop |
+| 2.14 | TOR-08-rnr0ApF | Going to the current month from Usage's empty state works (TOR-08-NEW11) | Split / Drop | Drop — the offered control stays checked | [ ] Split  [x] Drop |
+| 2.15 | TOR-08-sfJ3IWh | User Detail opens on the month chosen on Usage (TOR-08-NEW12) | Split / Drop | Drop — a convenience, redone with one choice | [ ] Split  [x] Drop |
+| 2.16 | TOR-08-v8yv7CR | My Usage shows no other user's email (TOR-08-NEW13) | Split / Drop | Split — protects other users' data | [x] Split  [ ] Drop |
+| 2.17 | TOR-09-NtBVF41 | A cancelled load says so and offers a retry (TOR-09-NEW14) | Split / Drop | Split — otherwise the screen may show no state after a cancel | [x] Split  [ ] Drop |
+| 2.18 | TOR-09-RA5qSsd | An invalid amount leaves the quota unchanged (TOR-09-NEW15) | Split / Drop | Split — guards the quota a user is charged against | [x] Split  [ ] Drop |
+| 2.19 | TOR-09-TpkiHjX | The save control is disabled while saving (TOR-09-NEW16) | Split / Drop | Drop — saving the same amount twice gives the same result | [ ] Split  [x] Drop |
+| 2.20 | TOR-03-E04hqrD | Every cacheKey of a 2-clip call is 64 hex characters + .wav | Keep / Drop | Drop — the naming rule is TOR-04-lRsfqBV's; its title covers every clip | [ ] Keep  [x] Drop |
 
 A row left unticked takes its recommendation.
 
@@ -178,7 +180,7 @@ A row left unticked takes its recommendation.
   - "the day's log file starts with the startup record" — partly repeats TOR-01-hKj2s2e, whose Then checks that the daily file under `logs/` holds the startup record (not that it is the file's first record). TOR-01-hKj2s2e belongs to epic 7FjXrOd (Not Started), so it is not verified yet; its test `GatewayLoggingProcessTests.cs::Daily_file_named_with_utc_date_contains_startup_line` exists. Decision 2, row 2.1: keep the clause or drop it.
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/GatewayLoggingProcessTests.cs:6` — checks the first stderr record (and the file); still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed (drop the file clause, decision 2 row 2.1)
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-01-2lmaDWE — The gateway shall refuse to start when McpAuth:Enabled is false
 
@@ -210,7 +212,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/GatewayStartupRefusalTests.cs:6` — asserts the exact message; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-01-9QIaBsB — The gateway shall write nothing to standard output
 
@@ -245,7 +247,7 @@ A row left unticked takes its recommendation.
   - "the gateway's standard error holds the startup log record" repeats TOR-01-0wIkgxQ — removed. That requirement starts the same gateway and checks that the first stderr record is the startup line, which implies this one.
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/GatewayLoggingProcessTests.cs:110` — sends GET /version and an unauthenticated GET /mcp, checks stdout empty (and stderr); still checks every clause of Proposed, doing the When one concrete way.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-01-B0JJ3Jt — The gateway shall answer a failed request to a non-MCP HTTP endpoint with an RFC 9457 problem-details body whose detail names the problem and the next action
 
@@ -280,7 +282,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Narration/DownloadTests.cs:72` — asserts status, content type and the three values; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-01-EzMqmjt — The gateway shall refuse to start when the upstream sign-in provider is not configured
 
@@ -312,7 +314,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/GatewayStartupRefusalTests.cs:22` — asserts the exact message; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-01-Ji4u6Ta — The gateway shall return every MCP tool failure as a result whose text starts with "ERROR:" and names the problem and the next action
 
@@ -340,7 +342,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs:114` — asserts the exact text and no stack trace; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-01-a1AeUH3 — The gateway shall refuse to start when the OpenRouter key is not set
 
@@ -370,7 +372,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/GatewayStartupRefusalTests.cs:37` — asserts the exact message; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-01-spPaZpz — The stdio server shall exit with code 2 on an invalid invocation and name the next action on standard error
 
@@ -400,7 +402,7 @@ A row left unticked takes its recommendation.
   - "standard output stays empty on an invalid invocation" — does not repeat TOR-01-6Q14afY: that requirement checks stdout during a normal MCP session (initialize and tool list), not on an invalid invocation. Decision 2, row 2.2: keep the clause or drop it.
 - **Tests:** `tests/PeakMediaMcpServer.Tests/InvalidInvocationTests.cs:6` — asserts exit 2, the exact message and empty stdout; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed (drop the stdout clause, decision 2 row 2.2)
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 ### Narration — `03-narration.feature.md`
 
@@ -432,7 +434,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Narration/FailureRecoveryTests.cs:26` — asserts the exact text and the request counts; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-03-A312w2t — The gateway shall report a rejected OpenRouter key without revealing the key
 
@@ -462,7 +464,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/SecretsInLogTests.cs:28` — asserts the exact text and that the key is absent from result and log; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-03-E04hqrD — The gateway shall return, for every clip, the fields n, cacheKey, durationMs, words, wpm, cached, costUsd, sampleRate and url in one fenced JSON block
 
@@ -491,7 +493,7 @@ A row left unticked takes its recommendation.
   - "every cacheKey of the call is 64 lowercase hex characters followed by .wav" — does not strictly repeat TOR-04-lRsfqBV: that requirement makes a one-clip call with a fixed model, voice, style and text and checks that one clip's hash; only its title covers every clip. Decision 2, row 2.20: keep the clause or drop it (Drop recommended: the naming rule is TOR-04-lRsfqBV's, and the cacheKey is a key in this block's own key list).
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Narration/ResultTests.cs:5` — asserts one block, the nine keys and the cacheKey shape; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-03-FQcysYo — The gateway shall report an out-of-credit OpenRouter account without retrying
 
@@ -521,7 +523,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Narration/FailureRecoveryTests.cs:45` — asserts the exact text and one request; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-03-IcVxy00 — The gateway shall refuse a synthesize_narration call containing a clip with empty text, before any synthesis
 
@@ -549,7 +551,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs:47` — asserts the exact text and zero requests; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-03-J5FXU3j — The gateway shall return no audio bytes in a synthesize_narration result
 
@@ -578,7 +580,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Narration/ResultTests.cs:39` — asserts text-only content, the size bound and no base64 run; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed. Differs from the plan's entry: the base64 clause stays as written. Replacing it with "carries no audio data" would ask more than the test checks (audio split into runs shorter than 200 characters passes the test), so it would not be narrowing.
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-03-LeqCLZu — The gateway shall refuse a synthesize_narration call containing a clip longer than 4,000 characters, before any synthesis
 
@@ -606,7 +608,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs:72` — asserts the exact text and zero requests; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-03-eKeTzs6 — The gateway shall deliver each clip as a 16-bit mono 24 kHz WAV file
 
@@ -643,7 +645,7 @@ A row left unticked takes its recommendation.
   - Decided against before? no — no earlier record turned this down (`tor-lifecycle search -- durationMs`: no match).
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Narration/WavTests.cs:5` — checks the header, sampleRate and durationMs; still checks every clause of Proposed. `Narration/LiveOpenRouterTests.cs:12` — real OpenRouter, skipped without a live key; partial evidence (it checks the header and durationMs, not sampleRate).
 - **Recommendation:** Reword as proposed, and split the durationMs promise into TOR-03-NEW1 (decision 2, row 2.4)
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-03-ehw1xk6 — The gateway shall send one MCP progress notification per clip while a synthesize_narration call runs
 
@@ -685,7 +687,7 @@ A row left unticked takes its recommendation.
   - Decided against before? no — no earlier record turned this down.
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Narration/ProgressTests.cs:5` — asserts the count, progress values and both exact messages; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed; drop the audio-seconds-and-cost detail (decision 2, row 2.5)
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-03-eyAaGVV — The gateway shall refuse a synthesize_narration call with more than 40 clips, before any synthesis
 
@@ -713,7 +715,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs:60` — asserts the exact text and zero requests; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-03-mPpT1yR — The gateway shall refuse a synthesize_narration call naming a voice the model does not have, before any synthesis
 
@@ -741,7 +743,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs:20` — asserts the exact text and zero requests; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed. Note: TOR-06-bPXmWnj (stdio, same input) quotes this same text; see its entry.
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-03-nt9zDad — The gateway shall refuse a synthesize_narration call naming a model that is not allowed, before any synthesis
 
@@ -769,7 +771,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs:8` — asserts the exact text and zero requests; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-03-uMFP7Oc — The gateway shall refuse the model "fake/tone"
 
@@ -797,7 +799,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs:102` — asserts the exact text and zero requests; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed. The plan's alternative (drop it as the same refusal as TOR-03-nt9zDad) is a retire, outside a reword batch: `/peak-workflow:capture-requirements TOR-03-uMFP7Oc retire …` if wanted.
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-03-RevSWV4 — The gateway shall summarize each synthesize_narration result in markdown with the clip count, cached count, cost of the call and median words per minute
 
@@ -827,7 +829,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Narration/ResultTests.cs:24` — asserts the exact line; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed (decision 8 of the plan answered Drop: the line's punctuation is copy)
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 ### Shared audio cache — `04-shared-audio-cache.feature.md`
 
@@ -863,7 +865,7 @@ A row left unticked takes its recommendation.
   - "the caller's month-to-date spend is unchanged by a repeated call" repeats TOR-04-xYMUNYV — removed. That requirement repeats the same request and checks that month-to-date spend is unchanged; its Given adds only that the URLs have expired, which does not bear on charging. The independent check agreed that the case differs only in that. (If you read the expired URLs as a different case, tick *change* and keep this line.)
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Usage/CachedCallTests.cs:29` — asserts the exact summary line, every progress message, zero requests and unchanged spend; still checks every clause of Proposed. `Narration/LiveOpenRouterTests.cs:13` — real OpenRouter, skipped without a live key; partial evidence (a one-clip call with no progress notifications and no fake request count).
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-04-bIGlR3O — The gateway shall answer a download of an expired clip URL with 410 Gone and a problem-details body saying to call synthesize_narration again
 
@@ -893,7 +895,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Narration/DownloadTests.cs:27` — asserts 410, the content type and the exact detail; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-04-csNgnyQ — The gateway shall serve a clip one caller has synthesized to any other caller from the cache at no cost
 
@@ -930,7 +932,7 @@ A row left unticked takes its recommendation.
   - Decided against before? no — no earlier record turned this down (`tor-lifecycle search -- cache hits`: only unrelated word matches).
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Usage/CachedCallTests.cs:5` — asserts cached, costUsd 0, zero requests and the my_usage values; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed, and split the my_usage promise into TOR-04-NEW3 (decision 2, row 2.6)
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 ### Quotas and usage — `05-quotas-and-usage.feature.md`
 
@@ -962,7 +964,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Usage/QuotaTests.cs:19` — asserts every clip synthesized, no ERROR prefix and the exact note; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-05-HqJn98D — The gateway shall refuse synthesize_narration when the caller's month-to-date spend equals their quota exactly
 
@@ -990,7 +992,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Usage/QuotaTests.cs:56` — asserts the exact text; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-05-MUV56KT — The gateway shall charge the caller the real cost OpenRouter reports for each synthesized clip
 
@@ -1021,7 +1023,7 @@ A row left unticked takes its recommendation.
   - "the result's summary shows the call's cost" repeats TOR-03-RevSWV4 — removed. That requirement checks that the summary line gives the call's cost as the total OpenRouter reports, on a synthesize_narration result; the 3 cached clips in its Given do not change what the cost figure must show.
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Usage/ChargingTests.cs:10` — asserts the three costUsd values, the summary and the my_usage values; `Narration/CostLookupTests.cs:5` (in part); `Narration/LiveOpenRouterTests.cs:13` — real OpenRouter, skipped without a live key. ChargingTests still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-05-N0KTSFQ — The gateway shall refuse synthesize_narration before any synthesis when the caller's month-to-date spend exceeds their quota, naming the spend, the quota and the reset time
 
@@ -1051,7 +1053,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Usage/QuotaTests.cs:39` — asserts the exact text and zero requests; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-05-zi52cgw — The gateway shall refuse an over-quota caller even when every clip of the call is already cached
 
@@ -1081,7 +1083,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.Tests/Usage/QuotaTests.cs:71` — asserts the text start and no clip URL; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 ### Stdio server — `06-stdio-server.feature.md`
 
@@ -1113,7 +1115,7 @@ A row left unticked takes its recommendation.
   - "standard output stays empty when no key is set" — does not repeat TOR-01-6Q14afY, which checks stdout during a normal MCP session with a key set. Decision 2, row 2.3: keep the clause or drop it.
 - **Tests:** `tests/PeakMediaMcpServer.Tests/SoloNarration/SoloKeyTests.cs:6` — asserts the exact message, exit 1 and empty stdout; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed (drop the stdout clause, decision 2 row 2.3)
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-06-bPXmWnj — The stdio server shall refuse invalid synthesize_narration input with the same error text as the gateway
 
@@ -1134,7 +1136,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaMcpServer.Tests/SoloNarration/SoloValidationTests.cs:6` — asserts the exact gateway text and zero requests.
 - **Recommendation:** Skip. Leave it as written. If you want the literal out of it, supersede it on its own: `/peak-workflow:capture-requirements TOR-06-bPXmWnj` with a Then that compares the stdio text with the gateway's for the same call, and a test that calls both servers.
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [ ] approve  [x] skip  [ ] change: 
 
 #### TOR-06-fTgpl4m — The stdio server shall retry a clip once on a timeout or 5xx answer and then fail with an error naming the clip
 
@@ -1175,7 +1177,7 @@ A row left unticked takes its recommendation.
   - Decided against before? no — no earlier record turned this down.
 - **Tests:** `tests/PeakMediaMcpServer.Tests/SoloNarration/UpstreamTests.cs:39` — asserts the exact text, 2 requests for clip 2 and clip 1's WAV; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed, and split the saved-clips promise into TOR-06-NEW4 (decision 2, row 2.7)
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-06-heFgF6C — The stdio server shall write each clip into the local cache directory under its cacheKey and return its path in place of a url
 
@@ -1216,7 +1218,7 @@ A row left unticked takes its recommendation.
   - Decided against before? no — no earlier record turned this down (`tor-lifecycle search -- costUsd`: no match).
 - **Tests:** `tests/PeakMediaMcpServer.Tests/SoloNarration/LocalCacheTests.cs:6` — asserts path, no url, the WAV and costUsd; still checks every clause of Proposed. On this Windows machine the stdio cache tests that rely on the home directory fail today (step 2a's Done line: HOME is ignored); if this one does, the Apply leaves this entry out until it runs where the test passes.
 - **Recommendation:** Reword as proposed, and split the cost promise into TOR-06-NEW5 (decision 2, row 2.8)
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 ### Usage dashboard — `08-usage-dashboard.feature.md`
 
@@ -1246,7 +1248,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/MyUsageTests.cs:70` — asserts the exact notice; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-08-5ZEXDBu — The dashboard shall show an empty state on Cache (S-04) when the cache holds no clips
 
@@ -1275,7 +1277,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/AdminCacheTests.cs:51` — asserts both texts and the Refresh button; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-08-6Vzjnrg — The dashboard shall clear a user's quota override when an administrator confirms "Use default" on User Detail (S-03)
 
@@ -1313,7 +1315,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs:283` — clicks both buttons, asserts the exact confirmation and my_usage $25.00; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-08-6kh4CnB — The dashboard shall return My Usage (S-01) to the current month when the "Go to current month" button is used
 
@@ -1355,7 +1357,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/MyUsageTests.cs:88` — picks 2026-09, clicks the button, asserts the select shows 2026-11 and the cards; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-08-F0Gau1p — The dashboard shall end the browser session and show Signed Out (S-06) when the "Sign out" button is used
 
@@ -1393,7 +1395,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/SignInTests.cs:61` — clicks Sign out in the header, asserts S-06, its text and link, and the redirect; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-08-JeFRxDI — The dashboard shall list on User Detail (S-03) one row per clip of the user's month, newest first, without the narration text
 
@@ -1434,7 +1436,7 @@ A row left unticked takes its recommendation.
   - Decided against before? no — no earlier record turned this down.
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs:104` — asserts the headers, both rows' Source and Cost, and the marker's absence; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed; drop the column list (decision 2, row 2.9)
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-08-MCIZVXn — The dashboard shall show on User Detail (S-03) the rows of the month chosen in the "Month" select
 
@@ -1468,7 +1470,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs:160` — picks 2026-10 in the select, asserts 2 rows; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-08-NeOMGCI — The dashboard shall show an error state with a working "Retry" button on Cache (S-04) when the cache statistics cannot be loaded
 
@@ -1516,7 +1518,7 @@ A row left unticked takes its recommendation.
   - none — the second When/Then is the title's "working"
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/AdminCacheTests.cs:69` — asserts the exact text and button, clicks Retry, asserts the cards; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-08-QNNE1fW — The dashboard shall save a quota override when an administrator enters an amount in "Monthly quota (USD)" and uses the "Save" button, and shall confirm it in text
 
@@ -1554,7 +1556,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs:179` — types 60, clicks Save, asserts the exact confirmation and my_usage $60.00; still checks every clause of Proposed. Also named: `tests/PeakMediaRemoteMcpServer.Tests/Dashboard/UserDetailServiceTests.cs:19`, a convention check (non-admin cannot save) that names this ID in its comment; it checks no clause of this requirement but must pass at the Apply.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-08-RiNk9re — The dashboard shall land a person on My Usage (S-01) after a successful sign-in and show their email in the app header
 
@@ -1595,7 +1597,7 @@ A row left unticked takes its recommendation.
   - Decided against before? no — no earlier record turned this down.
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/SignInTests.cs:43` — asserts S-01 and its heading, the header email and Sign out, and the footer version; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed; drop the footer version (decision 2, row 2.10)
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-08-S8MYBHC — The dashboard shall show an error state with a working "Retry" button on Usage (S-02) when the usage data cannot be loaded
 
@@ -1643,7 +1645,7 @@ A row left unticked takes its recommendation.
   - none — the second When/Then is the title's "working"
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/AdminUsageTests.cs:115` — asserts the exact text and button, clicks Retry, asserts the table; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-08-TZrQMGu — The dashboard shall show on My Usage (S-01) the figures of the month chosen in the "Month" select
 
@@ -1681,7 +1683,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/MyUsageTests.cs:49` — picks 2026-10, asserts the Spent card; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-08-VHkMu93 — The dashboard shall show on Cache (S-04) the cache's size, size cap, clip count, hit rate this month and evictions this month
 
@@ -1726,7 +1728,7 @@ A row left unticked takes its recommendation.
   - "the subtitle states the used share and that least-recently-used clips go first" — removed as copy: the used share follows from the size and cap that stay in the Then, and the eviction order is TOR-04-SGh52Vj's behavior, which the subtitle only describes. No new requirement.
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/AdminCacheTests.cs:18` — clicks the Cache link, asserts the five cards and the subtitle; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-08-Z8HzUrl — The dashboard shall take a person from Not Authorized (S-05) to My Usage (S-01) through the "Go to My usage" link
 
@@ -1760,7 +1762,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/RolesTests.cs:55` — clicks the link, asserts S-01; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-08-bjHma3b — The dashboard shall tell the administrator in text when a quota cannot be saved and keep the entered amount
 
@@ -1801,7 +1803,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs:203` — types 60, clicks Save, asserts the exact text and the kept value; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-08-bydYtvm — The dashboard shall reload User Detail (S-03) when the "Retry" button is used after a failed load
 
@@ -1839,7 +1841,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs:460` — reaches the error state, clicks Retry, asserts the table; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-08-fX9XW5F — The dashboard shall offer a light, dark and system theme choice and apply the dark theme through the "dark" class on the html element
 
@@ -1885,7 +1887,7 @@ A row left unticked takes its recommendation.
   - Decided against before? no — no earlier record turned this down.
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/ThemeTests.cs:9` — uses the header toggle, asserts the class, the background color and the reload; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed; drop the reload promise (decision 2, row 2.11)
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-08-i1syL2k — The dashboard shall summarize on User Detail (S-03) the user's month: spend against quota, an "OVER" badge when reached, clips and cache-hit rate
 
@@ -1914,7 +1916,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs:126` — asserts the subtitle holds the five phrases; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-08-iCZ63da — The dashboard shall answer every /admin address opened by a non-administrator with 403 and Not Authorized (S-05)
 
@@ -1952,7 +1954,7 @@ A row left unticked takes its recommendation.
   - Decided against before? no — no earlier record turned this down.
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/RolesTests.cs:28` — opens the three addresses, asserts 403, S-05, its text and link, and no leak; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed, and split the no-leak promise into TOR-08-NEW9 (decision 2, row 2.12)
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-08-iUG0WAC — The dashboard shall show on User Detail (S-03) the user's current monthly quota and whether it is the default
 
@@ -1981,7 +1983,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs:145` — asserts the input value and the text; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-08-irZrgRw — The dashboard shall reload the figures on Cache (S-04) when the "Refresh" button is used
 
@@ -2020,7 +2022,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/AdminCacheTests.cs:94` — reads the Clips card (0), seeds a clip, clicks Refresh, reads 1; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-08-kX399h8 — The dashboard shall list on Usage (S-02) one row per user for the chosen month, sorted by Spent with the highest first
 
@@ -2071,7 +2073,7 @@ A row left unticked takes its recommendation.
   - Decided against before? no — no earlier record turned this down.
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/AdminUsageTests.cs:40` — clicks Usage, picks 2026-11, asserts the headers, the 3 rows in order and the subtitle; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed; drop the column list (decision 2, row 2.13)
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-08-leBAXoJ — The dashboard shall collapse the navigation, the signed-in email and the "Sign out" button into a sheet behind a menu button below 480 CSS px
 
@@ -2113,7 +2115,7 @@ A row left unticked takes its recommendation.
   - none — the second When/Then is the title's "behind a menu"
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/AdminNavTests.cs:32` — at 400 px asserts hidden links and a menu button, opens it, asserts the sheet's contents; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed. Differs from the plan's entry: the 480 CSS px breakpoint stays in the title. It is the one measurable statement of when the menu appears; dropping it would leave "a narrow viewport", which says nothing a test can check. Tick *change* to drop it anyway.
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-08-nFpaAG7 — The dashboard shall show on Usage (S-02) a "Total" footer row summing the month
 
@@ -2144,7 +2146,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/AdminUsageTests.cs:75` — asserts the footer label and the two sums; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-08-nzR0l2p — The dashboard shall mark on Usage (S-02) every user whose spend has reached their quota with an "OVER" badge
 
@@ -2176,7 +2178,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/AdminUsageTests.cs:58` — asserts OVER in two Status cells and not in the third; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-08-qmHrQZN — The dashboard shall start a new sign-in from the "Sign in" link on Signed Out (S-06)
 
@@ -2210,7 +2212,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/SignInTests.cs:90` — clicks the link, asserts the redirect; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-08-rnr0ApF — The dashboard shall show an empty state on Usage (S-02) for a month in which nobody requested narration
 
@@ -2260,7 +2262,7 @@ A row left unticked takes its recommendation.
   - Decided against before? no — no earlier record turned this down.
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/AdminUsageTests.cs:91` — picks 2026-09, asserts both texts and the button, clicks it, asserts the current month; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed; drop the second When/Then (decision 2, row 2.14)
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-08-rxZtbxT — The dashboard shall reload My Usage (S-01) when the "Retry" button is used after a failed load
 
@@ -2302,7 +2304,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/MyUsageTests.cs:113` — reaches the error state, clicks Retry, asserts the cards and the text gone; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-08-sfJ3IWh — The dashboard shall open User Detail (S-03) for a user when their email link on Usage (S-02) is used
 
@@ -2347,7 +2349,7 @@ A row left unticked takes its recommendation.
   - Decided against before? no — no earlier record turned this down.
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs:64` — clicks the email link, asserts S-03 with its heading and the month select; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed; drop the month carry-over (decision 2, row 2.15)
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-08-v8yv7CR — The dashboard shall show on My Usage (S-01) the same figures my_usage returns for the signed-in person
 
@@ -2395,7 +2397,7 @@ A row left unticked takes its recommendation.
   - Decided against before? no — no earlier record turned this down.
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/MyUsageTests.cs:17` — asserts the six cards and that the other user's email is absent; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed, and split the no-leak promise into TOR-08-NEW13 (decision 2, row 2.16)
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-08-wX5QWUB — The dashboard shall return an administrator from User Detail (S-03) to Usage (S-02) through the "Usage" breadcrumb link and, in the empty state, the "Back to Usage" link
 
@@ -2437,7 +2439,7 @@ A row left unticked takes its recommendation.
   - none — both paths are the title's
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs:85` — clicks Back to Usage, then the breadcrumb, asserting S-02 each time; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 ### UX baseline — `09-ux-baseline.feature.md`
 
@@ -2481,7 +2483,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs:514` — tabs through the listed controls in order, submits with Enter, tabs out and back; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-09-9Orj70T — The dashboard shall render an explicit empty state, distinguishable by visible text, when a data-bearing screen has nothing to show
 
@@ -2514,7 +2516,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UxStatesTests.cs:40` — asserts both texts, the button and no loading text; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-09-CYbsdon — The dashboard shall render the error state of User Detail (S-03) in visible text with a "Retry" button
 
@@ -2546,7 +2548,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs:460` — asserts the exact text and the Retry button; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-09-GFQ80Xs — The dashboard shall replace non-essential animation with an instant transition when the reduce-motion preference is set
 
@@ -2584,7 +2586,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs:409` — activates the button, asserts visible within 50 ms and the computed durations; still checks every clause of Proposed. It fails on this Windows machine today (62 ms against the 50 ms bound, step 3a's Choices line), so the Apply leaves this entry out unless it runs where the test passes.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-09-NtBVF41 — The dashboard shall offer a cancel control for any operation that takes longer than 10 seconds
 
@@ -2641,7 +2643,7 @@ A row left unticked takes its recommendation.
   - Decided against before? no — no earlier record turned this down (`tor-lifecycle search -- cancelled cancel`: no match).
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UxStatesTests.cs:101` — waits 10 s, asserts the Cancel button, clicks it, asserts the loading text gone and the cancelled text with Retry; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed, and split the cancelled-state promise into TOR-09-NEW14 (decision 2, row 2.17)
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-09-P5YL2JO — The dashboard shall render control boundaries and focus indicators at a contrast ratio of at least 3:1 against adjacent colors
 
@@ -2667,7 +2669,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs:721` — measures the three controls' borders and focus indicators in both themes; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-09-RA5qSsd — The dashboard shall identify an invalid form field in text next to it that names the problem and the fix, and shall move focus to the first invalid field
 
@@ -2719,7 +2721,7 @@ A row left unticked takes its recommendation.
   - Decided against before? no — no earlier record turned this down.
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs:223` — types -5, clicks Save, asserts aria-invalid, the exact hint, focus and my_usage $25.00; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed, and split the unchanged-quota promise into TOR-09-NEW15 (decision 2, row 2.18)
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-09-TpkiHjX — The dashboard shall show a visible progress indicator within 1 second of starting any operation that takes longer than 1 second
 
@@ -2766,7 +2768,7 @@ A row left unticked takes its recommendation.
   - Decided against before? no — no earlier record turned this down.
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs:244` — types 60, clicks Save, asserts the progress role within 1 s and the disabled button; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed; drop the disabled-control promise (decision 2, row 2.19)
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-09-YFn4LMC — The dashboard shall move focus into a modal dialog on open, keep Tab within it, and return focus to the invoking control on close
 
@@ -2817,7 +2819,7 @@ A row left unticked takes its recommendation.
   - none — the three When/Thens are the title's three promises
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs:328` — opens the dialog by keyboard, tabs four times, presses Escape, asserts focus each time; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-09-ZbKGrFs — The dashboard shall render an explicit populated state on a data-bearing screen that has data
 
@@ -2846,7 +2848,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UxStatesTests.cs:77` — asserts the six cards and none of the three state texts; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-09-do58nOS — The dashboard shall require an explicit confirmation before an irreversible action, with the safe option as the default and Escape cancelling
 
@@ -2893,7 +2895,7 @@ A row left unticked takes its recommendation.
   - none — not resetting on Escape is what the title's "cancelling" means
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs:302` — activates the button, asserts the dialog text, Cancel first and focused, Escape, my_usage $60.00; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-09-dty904j — The dashboard shall render the empty state of User Detail (S-03) in visible text while keeping the quota form available
 
@@ -2926,7 +2928,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs:442` — asserts both texts, the input and button, and the link; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-09-gadlg25 — The dashboard shall render an explicit error state, distinguishable by visible text, when a data-bearing screen fails to load
 
@@ -2959,7 +2961,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UxStatesTests.cs:58` — asserts the exact text, the Retry button and no card; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-09-pQcPvui — The dashboard shall associate a label with every form field
 
@@ -2991,7 +2993,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs:265` — asserts both exact accessible names and the label click; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed. Differs from the plan's entry: "every form control on the page should have an accessible name matching its visible label" is not taken. It widens the scope from the two named controls to every control, which asks more than the test checks, so it would not be narrowing.
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-09-qu5yesw — The dashboard shall display a visible focus indicator on the focused control that is not hidden behind the app header
 
@@ -3031,7 +3033,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/FocusAndContrastTests.cs:47` — Shift+Tabs through every control, asserts a changed outline or box-shadow and the bounding boxes; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed. Differs from the plan's entry: the two bounding-box Thens stay as written in place of "no focused control should be hidden behind the app header"; they are measurable and already the outcome.
-- **Owner:** [ ] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
+- **Owner:** [x] approve  [ ] skip  [ ] change:   — if decision 1 is B: [ ] keep the procedure  [ ] supersede
 
 #### TOR-09-upSE1xN — The dashboard shall render an explicit loading state, distinguishable by visible text, while a data-bearing screen loads
 
@@ -3061,7 +3063,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UxStatesTests.cs:14` — asserts the exact loading text within 1 s and no card value; still checks every clause of Proposed. Also cited: `AdminCacheTests.cs:108` and `AdminUsageTests.cs:137` — the same promise on Cache (S-04) and Usage (S-02), distinct cases by the plan's level ruling; they check their own screens' loading text.
 - **Recommendation:** Reword as proposed
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-09-9irho1R — The dashboard shall give every screen a unique document title
 
@@ -3089,7 +3091,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs:486` — asserts both exact titles; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed (decision 11 of the plan answered Drop)
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 #### TOR-09-hdlqc7J — The dashboard shall show on every screen exactly one visible H1 that matches the document title
 
@@ -3118,7 +3120,7 @@ A row left unticked takes its recommendation.
   - none
 - **Tests:** `tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs:486` — asserts one h1 with the exact text on each screen; still checks every clause of Proposed.
 - **Recommendation:** Reword as proposed (decision 11 of the plan answered Drop)
-- **Owner:** [ ] approve  [ ] skip  [ ] change: 
+- **Owner:** [x] approve  [ ] skip  [ ] change: 
 
 ## Notes
 
