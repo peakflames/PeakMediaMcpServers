@@ -12,7 +12,8 @@
       }
     },
     {
-      "id": "TOR-10-clpol6b",
+      "id": "TOR-10-ldqTcoX",
+      "rationale": "Supersedes TOR-10-clpol6b (CR-hZ7ne1S): PostgreSQL storage check asks for the call's usage, not a usage row count",
       "traces_to": {
         "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "PostgreSQL can hold every gateway table, so usage data leaves the container disk."}],
         "conops": [{"scenario": "S9", "step": 1, "paraphrase": "The operator points the gateway at PostgreSQL so that no usage data is written to the container's own disk."}],

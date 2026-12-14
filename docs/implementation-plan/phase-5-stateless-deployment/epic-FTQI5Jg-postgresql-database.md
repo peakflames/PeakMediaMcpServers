@@ -28,7 +28,7 @@ The whole existing suite must pass on both databases: the default run stays on S
 | TOR ID | Feature File |
 |--------|--------------|
 | TOR-10-UkstK0F | `docs/requirements/10-postgresql-database.feature.md` |
-| TOR-10-clpol6b | `docs/requirements/10-postgresql-database.feature.md` |
+| TOR-10-ldqTcoX | `docs/requirements/10-postgresql-database.feature.md` |
 | TOR-10-aS1F4BS | `docs/requirements/10-postgresql-database.feature.md` |
 | TOR-10-1rEKrTK | `docs/requirements/10-postgresql-database.feature.md` |
 | TOR-10-pwbTDd3 | `docs/requirements/10-postgresql-database.feature.md` |
