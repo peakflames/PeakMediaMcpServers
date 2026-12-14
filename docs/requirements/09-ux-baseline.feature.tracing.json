@@ -179,6 +179,22 @@
         "conops": [],
         "claude_md": [{"section": "UX Baseline", "line": "Navigation", "paraphrase": "The primary navigation marks the current page's item with aria-current."}]
       }
+    },
+    {
+      "id": "TOR-09-0ENTCY4",
+      "traces_to": {
+        "vision": [],
+        "conops": [],
+        "claude_md": [{"section": "UX Baseline", "line": "Forms", "paraphrase": "A rejected quota save leaves the stored amount untouched, so invalid form input cannot change a person's limit."}]
+      }
+    },
+    {
+      "id": "TOR-09-0h0nHwu",
+      "traces_to": {
+        "vision": [],
+        "conops": [],
+        "claude_md": [{"section": "UX Baseline", "line": "Progress feedback", "paraphrase": "A cancelled load is announced in visible text and offers a retry, so the person is never left on a silent, half-finished page."}]
+      }
     }
   ],
   "coverage_gaps": []

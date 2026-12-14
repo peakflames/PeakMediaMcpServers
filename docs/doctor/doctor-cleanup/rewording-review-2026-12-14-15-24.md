@@ -1,5 +1,7 @@
 # Rewording review — requirements that quote wording, name controls, spell out clicks or make a second promise (2026-12-14)
 
+Applied in CR-sUMR5FV on 2026-12-14; left out: TOR-06-bPXmWnj (marked skip); TOR-03-E04hqrD, TOR-03-eKeTzs6, TOR-04-bIGlR3O, TOR-04-csNgnyQ, TOR-05-3cXUiMQ, TOR-05-MUV56KT, TOR-05-zi52cgw, TOR-06-fTgpl4m, TOR-06-heFgF6C (a citing test fails on this Windows machine; plan steps 17a-17c).
+
 Step 15 of [plan-2026-12-14-13-39.md](plan-2026-12-14-13-39.md). Nothing here is applied yet: the requirement files are unchanged. No requirement is deleted and no test is removed.
 
 Marked 2026-12-14 for step 16 by a delegate (opus) answering for the owner: decision 1 A, every decision 2 row as recommended, 82 entries approved, TOR-06-bPXmWnj skipped. Each answer and how to reverse it is under "Choices made for you" in the plan.
