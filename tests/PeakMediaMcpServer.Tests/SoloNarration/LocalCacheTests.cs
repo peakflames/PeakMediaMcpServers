@@ -5,7 +5,8 @@ public class LocalCacheTests
 {
     // TOR-06-heFgF6C: with PEAK_MEDIA_TTS_CACHE unset and home H, each clip lands at
     // H/.cache/peak-media/tts/<cacheKey>; entries carry path (no url) and the cost the fake reported.
-    [Fact]
+    // Skipped on Windows: H would be the real user profile (see NotOnWindowsFactAttribute).
+    [NotOnWindowsFact]
     public async Task TOR_06_heFgF6C_clips_written_to_home_cache_with_path_and_reported_cost()
     {
         await using var fake = await FakeOpenRouter.StartListeningAsync();
@@ -20,7 +21,7 @@ public class LocalCacheTests
         {
             var key = entry.GetProperty("cacheKey").GetString()!;
             var path = entry.GetProperty("path").GetString()!;
-            Assert.Equal($"{client.Home.Path}/.cache/peak-media/tts/{key}", path);
+            Assert.Equal(Path.Combine(client.DefaultCacheDirectory, key), path);
             Assert.False(entry.TryGetProperty("url", out _));
             Assert.True(StdioClient.IsValidWav(path), $"no valid 16-bit mono 24 kHz WAV at {path}");
             Assert.Equal(0.0123m, entry.GetProperty("costUsd").GetDecimal());
@@ -41,7 +42,7 @@ public class LocalCacheTests
 
         var entry = Assert.Single(StdioClient.Entries(result.Text));
         var path = entry.GetProperty("path").GetString()!;
-        Assert.Equal($"{directory}/{entry.GetProperty("cacheKey").GetString()}", path);
+        Assert.Equal(Path.Combine(directory, entry.GetProperty("cacheKey").GetString()!), path);
         Assert.True(File.Exists(path));
         Assert.True(StdioClient.IsValidWav(path));
     }

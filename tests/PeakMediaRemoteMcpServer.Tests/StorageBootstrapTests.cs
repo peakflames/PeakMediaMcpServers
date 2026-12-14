@@ -30,7 +30,8 @@ public class StorageBootstrapTests
 
         var resolved = DatabasePathResolver.Resolve("data/peakmedia.db", directory.Path, new ListLogger());
 
-        Assert.Equal(Path.Combine(directory.Path, "data", "peakmedia.db"), resolved);
+        // GetFullPath only evens out separators: Windows keeps the configured "/" after Path.Combine.
+        Assert.Equal(Path.Combine(directory.Path, "data", "peakmedia.db"), Path.GetFullPath(resolved));
     }
 
     // Convention check: Important Reminders
@@ -38,8 +39,12 @@ public class StorageBootstrapTests
     public void Unwritable_path_falls_back_to_temp_with_warning()
     {
         var logger = new ListLogger();
+        using var directory = new TempDirectory();
+        // A directory under a regular file cannot be created on any OS.
+        var blocker = directory.File("not-a-directory");
+        File.WriteAllText(blocker, string.Empty);
 
-        var resolved = DatabasePathResolver.Resolve("/dev/null/cannot/peakmedia.db", "/", logger);
+        var resolved = DatabasePathResolver.Resolve(Path.Combine(blocker, "cannot", "peakmedia.db"), directory.Path, logger);
 
         Assert.Equal(DatabasePathResolver.FallbackPath, resolved);
         Assert.Contains(logger.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Warning && e.Message.Contains("do not survive a restart", StringComparison.Ordinal));

@@ -66,7 +66,8 @@ public class GatewayLogFormatTests
 public class GatewayLogFileTests
 {
     // TOR-01-hKj2s2e (in part): the daily file under logs/ next to the binary is named with the UTC date and holds
-    // the startup record. Run in UTC+14 so the local date differs from the UTC date for most of the day.
+    // the startup record. Run in UTC+14 so the local date differs from the UTC date for most of the day. Windows
+    // ignores TZ, so there the process runs in the machine's own zone and the check uses that zone instead.
     [Fact]
     public async Task Daily_file_named_with_utc_date_contains_startup_line()
     {
@@ -74,7 +75,10 @@ public class GatewayLogFileTests
         var port = FreePort.Next();
         var environment = GatewayProcess.ValidEnvironment(port, data);
         environment["TZ"] = "Pacific/Kiritimati";
+        var zone = OperatingSystem.IsWindows() ? TimeZoneInfo.Local : TimeZoneInfo.FindSystemTimeZoneById("Pacific/Kiritimati");
         var started = DateTime.UtcNow;
+        var utcOffset = zone.GetUtcOffset(started);
+        var offset = (utcOffset < TimeSpan.Zero ? "-" : "+") + utcOffset.ToString(@"hh\:mm", CultureInfo.InvariantCulture);
 
         using var process = GatewayProcess.Start(environment);
         using var client = GatewayProcess.ClientFor(port);
@@ -83,23 +87,22 @@ public class GatewayLogFileTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         await process.StopAsync();
 
-        // The startup line on stderr carries the +14:00 offset, proving the process ran in Kiritimati time.
-        Assert.Contains("+14:00 [INF] PeakMediaRemoteMcpServer v", process.StderrLines.First(line => line.Length > 0));
+        // The startup line on stderr carries the zone's offset (+14:00 for Kiritimati), proving the zone the process ran in.
+        Assert.Contains($"{offset} [INF] PeakMediaRemoteMcpServer v", process.StderrLines.First(line => line.Length > 0));
 
         var utcDate = started.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
         var logDirectory = RepoPaths.LogDirectory(GatewayProcess.Project);
         var file = Directory.GetFiles(logDirectory).SingleOrDefault(f => Path.GetFileName(f).Contains(utcDate, StringComparison.Ordinal));
         Assert.NotNull(file);
-        Assert.Contains(GatewayStartupLogTests.ReadLinesShared(file), line => LogPatterns.GatewayStartup.IsMatch(line) && line.Contains("+14:00", StringComparison.Ordinal));
+        Assert.Contains(GatewayStartupLogTests.ReadLinesShared(file), line => LogPatterns.GatewayStartup.IsMatch(line) && line.Contains(offset, StringComparison.Ordinal));
 
-        var kiritimatiDate = TimeZoneInfo.ConvertTimeFromUtc(started, TimeZoneInfo.FindSystemTimeZoneById("Pacific/Kiritimati"))
-            .ToString("yyyyMMdd", CultureInfo.InvariantCulture);
-        if (kiritimatiDate != utcDate)
+        var localDate = TimeZoneInfo.ConvertTimeFromUtc(started, zone).ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+        if (localDate != utcDate)
         {
-            var localNamed = Path.Combine(logDirectory, $"PeakMediaRemoteMcpServer_{kiritimatiDate}.log");
+            var localNamed = Path.Combine(logDirectory, $"PeakMediaRemoteMcpServer_{localDate}.log");
             Assert.False(
                 File.Exists(localNamed) && File.GetLastWriteTimeUtc(localNamed) >= started,
-                $"this run wrote a file named with the local (UTC+14) date: {localNamed}");
+                $"this run wrote a file named with the local ({offset}) date: {localNamed}");
         }
     }
 }

@@ -6,8 +6,10 @@ public sealed record StdioToolCall(string Text, IReadOnlyList<JsonElement> Progr
 /// <summary>
 /// Drives the built stdio server (<c>PeakMediaMcpServer</c>) as a real child process over stdin/stdout:
 /// initialize, <c>tools/list</c> and <c>tools/call</c> (optionally with a progress token). Each client
-/// gets its own home directory (<c>HOME</c>) so the default cache <c>~/.cache/peak-media/tts</c> is fresh,
-/// and points the server's OpenRouter traffic at a fake with fast retry settings.
+/// gets its own home directory H (<c>HOME</c>) and, unless the test sets or removes it,
+/// <c>PEAK_MEDIA_TTS_CACHE</c> = <c>H/.cache/peak-media/tts</c>, so the cache is fresh on every OS — on
+/// Windows the server finds home through the user profile, which ignores <c>HOME</c>. It points the
+/// server's OpenRouter traffic at a fake with fast retry settings.
 /// </summary>
 public sealed class StdioClient : IDisposable
 {
@@ -31,7 +33,7 @@ public sealed class StdioClient : IDisposable
     public TempDirectory Home { get; }
 
     /// <summary>The default local cache, <c>H/.cache/peak-media/tts</c>.</summary>
-    public string DefaultCacheDirectory => System.IO.Path.Combine(Home.Path, ".cache", "peak-media", "tts");
+    public string DefaultCacheDirectory => CacheDirectoryUnder(Home.Path);
 
     /// <summary>
     /// Starts the server with <c>PEAK_MEDIA_OPENROUTER_API_KEY</c> = <see cref="DefaultKey"/> unless
@@ -43,6 +45,7 @@ public sealed class StdioClient : IDisposable
         var settings = new Dictionary<string, string?>
         {
             ["HOME"] = home.Path,
+            ["PEAK_MEDIA_TTS_CACHE"] = CacheDirectoryUnder(home.Path),
             ["PEAK_MEDIA_OPENROUTER_API_KEY"] = DefaultKey,
             ["OpenRouter__BaseUrl"] = openRouterBaseUrl,
             ["OpenRouter__RetryDelayMs"] = "10",
@@ -112,6 +115,12 @@ public sealed class StdioClient : IDisposable
             [.. progress.Select(x => JsonDocument.Parse(x.line).RootElement.GetProperty("params").Clone())],
             progress.All(x => x.index < resultIndex),
             raw);
+    }
+
+    /// <summary><c>&lt;home&gt;/.cache/peak-media/tts</c>, with the OS's separators.</summary>
+    public static string CacheDirectoryUnder(string home)
+    {
+        return System.IO.Path.Combine(home, ".cache", "peak-media", "tts");
     }
 
     /// <summary>Clips n=1..count with distinct, ordinary sentences.</summary>
