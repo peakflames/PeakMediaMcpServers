@@ -37,7 +37,7 @@ This epic also owns `TOR-01-hKj2s2e`, the successor of `TOR-01-mDo59qy` (CR-uJKM
 | TOR-12-tIvnHhL | `docs/requirements/12-platform-readiness.feature.md` |
 | TOR-12-NuUSRGn | `docs/requirements/12-platform-readiness.feature.md` |
 | TOR-12-9KjRa1v | `docs/requirements/12-platform-readiness.feature.md` |
-| TOR-12-8nvEgcA | `docs/requirements/12-platform-readiness.feature.md` |
+| TOR-12-VVAkhXK | `docs/requirements/12-platform-readiness.feature.md` |
 | TOR-12-p1FCR8c | `docs/requirements/12-platform-readiness.feature.md` |
 | TOR-12-hHVUImb | `docs/requirements/12-platform-readiness.feature.md` |
 | TOR-12-6XgC6hQ | `docs/requirements/12-platform-readiness.feature.md` |
