@@ -51,6 +51,7 @@ public class UserDetailServiceTests
         Assert.DoesNotContain("Zebra-quartz-lantern-7391", JsonSerializer.Serialize(report), StringComparison.Ordinal);
     }
 
+    // Convention check: Security Baseline
     // TOR-08-QNNE1fW: a non-admin session cannot change anyone's quota.
     [Fact]
     public async Task TOR_08_QNNE1fW_non_admin_cannot_save_or_reset()

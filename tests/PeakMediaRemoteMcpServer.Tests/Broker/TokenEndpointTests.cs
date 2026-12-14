@@ -75,6 +75,7 @@ public class TokenEndpointTests
         Assert.Equal(HttpStatusCode.OK, initialize.StatusCode);
     }
 
+    // TOR-02-1gsQRA6
     [Fact]
     public async Task Authorization_code_is_single_use()
     {
@@ -93,6 +94,7 @@ public class TokenEndpointTests
         Assert.Equal(HttpStatusCode.BadRequest, second.StatusCode);
     }
 
+    // TOR-02-JNa8B3u
     [Fact]
     public async Task Old_refresh_token_is_rejected_after_rotation()
     {
@@ -107,6 +109,7 @@ public class TokenEndpointTests
         Assert.Equal(HttpStatusCode.BadRequest, reused.StatusCode);
     }
 
+    // TOR-02-P7IcYa8
     [Fact]
     public async Task Wrong_client_secret_is_invalid_client()
     {
@@ -125,6 +128,7 @@ public class TokenEndpointTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    // TOR-02-esSUKsd
     [Fact]
     public async Task Upstream_exchange_uses_client_secret_basic_and_pkce()
     {

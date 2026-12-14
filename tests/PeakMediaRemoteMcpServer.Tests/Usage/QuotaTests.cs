@@ -125,7 +125,8 @@ public class QuotaTests
         Assert.Equal("$60.00", NarrationClient.UsageTable((await client.MyUsageAsync()).Text)["quota"]);
     }
 
-    // Access rule (TOR-02-Dc8Z0Ge): a non-admin caller can neither set a quota override nor read or write
+    // Convention check: Security Baseline
+    // Access rule (TOR-02-Dc8Z0Ge (in part)): a non-admin caller can neither set a quota override nor read or write
     // another caller's usage or quota; an administrator can read anyone's.
     [Fact]
     public async Task Non_admin_cannot_set_overrides_or_reach_another_callers_records()

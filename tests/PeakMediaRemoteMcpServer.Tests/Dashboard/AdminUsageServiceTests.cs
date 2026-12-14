@@ -25,6 +25,7 @@ public class AdminUsageServiceTests
         return client.Host.Services.GetRequiredService<AdminUsageService>().GetAsync(principal ?? AdaSession(), month, CancellationToken.None);
     }
 
+    // Convention check: Security Baseline
     // Access rule: a signed-in person without the admin role gets no rows, only a failure.
     [Fact]
     public async Task Non_admin_is_refused_and_sees_no_data()

@@ -5,12 +5,14 @@ public class AccessRuleTests
     private static readonly Caller Pat = new("00u-pat", "pat@example.com", IsAdmin: false);
     private static readonly Caller Ada = new("00u-ada", "ada@example.com", IsAdmin: true);
 
+    // Convention check: Security Baseline
     [Fact]
     public void Owner_can_access_own_record()
     {
         Assert.True(AccessRule.CanAccess(Pat, "00u-pat"));
     }
 
+    // Convention check: Security Baseline
     [Fact]
     public void Other_user_cannot_access_record()
     {
@@ -18,6 +20,7 @@ public class AccessRuleTests
         Assert.True(AccessRule.RequireAdmin(Pat).IsFailed);
     }
 
+    // Convention check: Security Baseline
     [Fact]
     public void Admin_can_access_any_record()
     {
@@ -25,6 +28,7 @@ public class AccessRuleTests
         Assert.True(AccessRule.RequireAdmin(Ada).IsSuccess);
     }
 
+    // Convention check: Security Baseline
     [Fact]
     public void Principal_without_sub_is_not_a_caller()
     {
@@ -35,6 +39,7 @@ public class AccessRuleTests
         Assert.False(AccessRule.IsAdmin(principal));
     }
 
+    // Convention check: Security Baseline
     [Fact]
     public void Unauthenticated_principal_is_not_a_caller()
     {
@@ -44,6 +49,7 @@ public class AccessRuleTests
         Assert.True(Caller.From(principal).IsFailed);
     }
 
+    // TOR-02-8UYBl1U (in part)
     [Fact]
     public async Task Groups_are_read_from_a_configured_claim_name()
     {
@@ -59,6 +65,7 @@ public class AccessRuleTests
         Assert.Equal("admin", new Microsoft.IdentityModel.JsonWebTokens.JsonWebToken(signedIn.AccessToken).GetClaim("role").Value);
     }
 
+    // TOR-02-8UYBl1U
     [Theory]
     [InlineData(true, "admin")]
     [InlineData(false, "user")]

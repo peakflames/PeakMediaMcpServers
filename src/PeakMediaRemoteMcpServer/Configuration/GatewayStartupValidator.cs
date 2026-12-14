@@ -8,31 +8,31 @@ namespace PeakMediaRemoteMcpServer.Configuration;
 /// </summary>
 public static class GatewayStartupValidator
 {
-    public const string McpAuthDisabledMessage =
+    private const string McpAuthDisabledMessage =
         "McpAuth:Enabled is false. The gateway has no anonymous mode: set McpAuth:Enabled to true and configure the Broker settings, then restart.";
 
-    public const string BrokerSecretMissingMessage =
+    private const string BrokerSecretMissingMessage =
         "Broker__UpstreamClientSecret is not set. Set the OIDC client secret of the organization's sign-in app in the environment and restart.";
 
-    public const string OpenRouterKeyMissingMessage =
+    private const string OpenRouterKeyMissingMessage =
         "OpenRouter__ApiKey is not set. Set the organization's OpenRouter key in the environment and restart.";
 
-    public const string UpstreamAuthorityMissingMessage =
+    private const string UpstreamAuthorityMissingMessage =
         "Broker:UpstreamAuthority is not set. Set it to the OIDC provider's issuer URL (e.g. https://<org>.okta.com) and restart.";
 
-    public const string UpstreamAuthorityInvalidMessage =
+    private const string UpstreamAuthorityInvalidMessage =
         "Broker:UpstreamAuthority must be an absolute https URL (plain http is allowed only for localhost). Correct it and restart.";
 
-    public const string UpstreamClientIdMissingMessage =
+    private const string UpstreamClientIdMissingMessage =
         "Broker:UpstreamClientId is not set. Set the client ID of the organization's OIDC sign-in app and restart.";
 
-    public const string IssuerUriInvalidMessage =
+    private const string IssuerUriInvalidMessage =
         "Broker:IssuerUri must be the gateway's absolute public URL (e.g. https://media.example.com). Correct it and restart.";
 
-    public const string ResourceMismatchMessage =
+    private const string ResourceMismatchMessage =
         "McpAuth:Resource must equal Broker:IssuerUri followed by /mcp. Set both to the gateway's public URL and restart.";
 
-    public const string CacheMaxGbInvalidMessage =
+    private const string CacheMaxGbInvalidMessage =
         "Storage:CacheMaxGb must be greater than 0. Set it to the most disk space, in GB, the audio cache may use (e.g. 10) and restart.";
 
     public static Result Validate(IConfiguration configuration)
@@ -91,7 +91,7 @@ public static class GatewayStartupValidator
     }
 
     /// <summary>True for an absolute https URL, or an http URL whose host is loopback.</summary>
-    public static bool IsSecureOrLoopback(string url)
+    private static bool IsSecureOrLoopback(string url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
         {

@@ -2,6 +2,7 @@ namespace PeakMediaRemoteMcpServer.Tests;
 
 public class StorageBootstrapTests
 {
+    // Convention check: Important Reminders
     [Fact]
     public async Task Fresh_path_creates_database_with_schema_version_table()
     {
@@ -21,6 +22,7 @@ public class StorageBootstrapTests
         Assert.Equal("schema_version", await command.ExecuteScalarAsync());
     }
 
+    // Convention check: Important Reminders
     [Fact]
     public void Relative_path_resolves_against_content_root()
     {
@@ -31,6 +33,7 @@ public class StorageBootstrapTests
         Assert.Equal(Path.Combine(directory.Path, "data", "peakmedia.db"), resolved);
     }
 
+    // Convention check: Important Reminders
     [Fact]
     public void Unwritable_path_falls_back_to_temp_with_warning()
     {
@@ -42,6 +45,7 @@ public class StorageBootstrapTests
         Assert.Contains(logger.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Warning && e.Message.Contains("do not survive a restart", StringComparison.Ordinal));
     }
 
+    // Convention check: Important Reminders
     [Fact]
     public async Task Gateway_host_creates_its_database_at_startup()
     {
