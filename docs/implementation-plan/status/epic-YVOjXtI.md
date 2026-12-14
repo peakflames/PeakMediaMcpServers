@@ -4,6 +4,7 @@ implemented: 2026-11-13
 completed: 2026-11-13
 handoff: session-handoffs/epic-YVOjXtI-complete.md
 requirements: TOR-06-WYyXusz, TOR-06-dX6DFFO, TOR-06-ej048Ep, TOR-06-emXCHe2, TOR-06-heFgF6C, TOR-06-vtaQIaK, TOR-06-D8tj7pH, TOR-06-g9QibOG, TOR-06-UeA7aSw, TOR-06-i2lj5iF, TOR-06-fTgpl4m, TOR-06-PY6kH1r, TOR-06-bPXmWnj, TOR-06-FXNq0Rx, TOR-06-GC17sBD, TOR-07-LaYp8xj, TOR-07-1XYMIbC, TOR-07-8MvsuuM, TOR-07-akAqnvh, TOR-06-c4nmbP5, TOR-06-9pHfHvV
+reverified: 2026-12-14
 verified:
   TOR-06-WYyXusz: b0df632672ef
   TOR-06-dX6DFFO: 1cb1d52ed919
@@ -24,6 +25,6 @@ verified:
   TOR-07-1XYMIbC: a01ef1f71a09
   TOR-07-8MvsuuM: 37b195184c42
   TOR-07-akAqnvh: ec78de60702b
+  TOR-06-c4nmbP5: a6c157a5e1ea
 unverified:
-  TOR-06-c4nmbP5: 2026-12-14 NOT RUN GREEN - passes by reading the code; its test fails on Windows (HOME ignored by UserProfile, CRLF JSON block); reverify on macOS or Linux (plan step 3b)
   TOR-06-9pHfHvV: 2026-12-14 NOT RUN GREEN - passes by reading the code; its test fails on Windows (HOME ignored by UserProfile, CRLF JSON block); reverify on macOS or Linux (plan step 3b)
