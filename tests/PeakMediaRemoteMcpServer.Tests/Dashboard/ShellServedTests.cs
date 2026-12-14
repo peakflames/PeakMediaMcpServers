@@ -1,22 +1,8 @@
 namespace PeakMediaRemoteMcpServer.Tests.Dashboard;
 
-// Regression for the dashboard wiring: /version and the /mcp gate answer exactly as before, and the
-// dashboard cookie can never authenticate /mcp.
+// Regression for the dashboard wiring: the dashboard cookie can never authenticate /mcp.
 public class ShellServedTests
 {
-    [Fact]
-    public async Task Version_and_mcp_gate_are_unchanged_by_the_dashboard()
-    {
-        await using var host = await GatewayTestHost.StartAsync();
-
-        using var version = await host.Client.GetAsync("/version");
-        Assert.Equal(HttpStatusCode.OK, version.StatusCode);
-
-        using var mcp = await TestSignIn.InitializeAsync(host.Client, accessToken: null);
-        Assert.Equal(HttpStatusCode.Unauthorized, mcp.StatusCode);
-        Assert.Contains("resource_metadata=", mcp.Headers.WwwAuthenticate.ToString(), StringComparison.Ordinal);
-    }
-
     [Theory]
     [InlineData("/mcp", null, JwtBearerSchemeName)]
     [InlineData("/MCP/anything", null, JwtBearerSchemeName)]

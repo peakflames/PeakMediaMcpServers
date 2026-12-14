@@ -250,7 +250,7 @@ public sealed class NarrationService(IClipStore clips, ISpeechClient openRouter,
     /// The caller-facing text for a failed clip at <paramref name="position"/> of <paramref name="total"/>,
     /// with <paramref name="savedBefore"/> clips already in the cache. Never carries the key or exception text.
     /// </summary>
-    public static string SpeechFailure(IError error, int clipN, int position, int total, int savedBefore, NarrationAccount? account = null)
+    private static string SpeechFailure(IError error, int clipN, int position, int total, int savedBefore, NarrationAccount? account = null)
     {
         account ??= NarrationAccount.Gateway;
         var n = clipN.ToString(CultureInfo.InvariantCulture);

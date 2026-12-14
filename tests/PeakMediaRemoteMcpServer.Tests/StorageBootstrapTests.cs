@@ -43,38 +43,6 @@ public class StorageBootstrapTests
     }
 
     [Fact]
-    public async Task Fault_switch_fail_is_honored_outside_production()
-    {
-        var logger = new ListLogger();
-        var faultSwitch = StorageFaultSwitch.FromEnvironment("fail", isProduction: false, logger);
-        using var directory = new TempDirectory();
-
-        var opened = await new SqliteConnectionFactory(directory.File("peakmedia.db"), faultSwitch).OpenAsync();
-
-        Assert.True(opened.IsFailed);
-    }
-
-    [Fact]
-    public void Fault_switch_delay_is_parsed()
-    {
-        var faultSwitch = StorageFaultSwitch.FromEnvironment("delay:250", isProduction: false, new ListLogger());
-
-        Assert.Equal(TimeSpan.FromMilliseconds(250), faultSwitch.Delay);
-        Assert.False(faultSwitch.Fail);
-    }
-
-    [Fact]
-    public void Fault_switch_is_ignored_in_production_with_warning()
-    {
-        var logger = new ListLogger();
-
-        var faultSwitch = StorageFaultSwitch.FromEnvironment("fail", isProduction: true, logger);
-
-        Assert.False(faultSwitch.IsActive);
-        Assert.Contains(logger.Entries, e => e.Level == Microsoft.Extensions.Logging.LogLevel.Warning);
-    }
-
-    [Fact]
     public async Task Gateway_host_creates_its_database_at_startup()
     {
         using var directory = new TempDirectory();

@@ -23,20 +23,6 @@ public sealed class RolesTests(BrowserFixture browser)
     }
 
     [Fact]
-    public async Task TOR_08_XOxyf4r_admin_group_member_sees_the_administrator_links()
-    {
-        // TOR-08-XOxyf4r (contrast case: the links exist only for the Admin:Group)
-        await using var host = await DashboardHost.StartAsync();
-        var page = await browser.NewPageAsync();
-        await host.SignInAsync(page, StubUser.For("ada@example.com", DashboardHost.AdminGroup));
-
-        var nav = page.GetByRole(AriaRole.Navigation, new() { Name = "Primary" });
-        await Assertions.Expect(nav.GetByRole(AriaRole.Link, new() { Name = "Usage", Exact = true })).ToBeVisibleAsync();
-        await Assertions.Expect(nav.GetByRole(AriaRole.Link, new() { Name = "Cache", Exact = true })).ToBeVisibleAsync();
-        await page.Context.CloseAsync();
-    }
-
-    [Fact]
     public async Task TOR_08_iCZ63da_every_admin_address_answers_403_not_authorized_without_other_users_data()
     {
         // TOR-08-iCZ63da

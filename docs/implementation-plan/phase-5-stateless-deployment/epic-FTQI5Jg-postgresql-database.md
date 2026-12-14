@@ -57,7 +57,7 @@ The whole existing suite must pass on both databases: the default run stays on S
 
 ### Tests
 - `tests/TestSupport/` — a PostgreSQL Testcontainers fixture switched on by `PEAKMEDIA_TEST_DB=postgres`; a fake RDS token generator.
-- Port the SQLite-only seams: `GatewayTestHost`, `E2E/DashboardHost`, `Usage/SchemaTests` (`pragma_table_info` → dialect introspection), `StorageBootstrapTests` and `BrokerStorageTests` (`sqlite_master`).
+- Port the SQLite-only seams: `GatewayTestHost`, `E2E/DashboardHost`, `Usage/SchemaTests` (`pragma_table_info` → dialect introspection), `StorageBootstrapTests` (`sqlite_master`).
 - `tests/manual/TOR-10-kcURh2X.md` — operator checklist for the real AWS RDS IAM round-trip (generic placeholders only: no organization hostnames, account IDs, or bucket names).
 
 ### Docs

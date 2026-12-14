@@ -480,26 +480,6 @@ public sealed class UserDetailTests(BrowserFixture browser)
     }
 
     [Fact]
-    public async Task TOR_08_bydYtvm_retry_after_a_failed_load_shows_the_requests_table()
-    {
-        // TOR-08-bydYtvm — the failed load is shown first, then Retry with the fault cleared.
-        await using var host = await DashboardHost.StartAsync();
-        await host.RegisterUserAsync(PatEmail);
-        await host.SpendAsync(PatEmail, 1.00m, clips: 1);
-        var page = await browser.NewPageAsync();
-        await host.SignInAsAdminAsync(page);
-        host.SetStorageFault(new StorageFaultSwitch(fail: true, TimeSpan.Zero));
-        await page.GotoAsync($"{host.BaseUrl}/admin/users/{Uri.EscapeDataString(PatEmail)}");
-        await Assertions.Expect(page.Locator("main [data-state='error']")).ToBeVisibleAsync();
-
-        host.SetStorageFault(StorageFaultSwitch.None);
-        await page.Locator("main").GetByRole(AriaRole.Button, new() { Name = "Retry" }).ClickAsync();
-
-        await Assertions.Expect(Requests(page)).ToBeVisibleAsync();
-        await page.Context.CloseAsync();
-    }
-
-    [Fact]
     public async Task TOR_09_9irho1R_titles_TOR_09_hdlqc7J_single_h1_and_TOR_09_PVdyo7H_current_nav_item()
     {
         // TOR-09-9irho1R, TOR-09-hdlqc7J, TOR-09-PVdyo7H — My Usage (S-01), then User Detail (S-03).

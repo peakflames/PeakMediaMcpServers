@@ -187,7 +187,7 @@ public sealed class UserDetailService(UsageStore usage, QuotaStore quotas, Dashb
     }
 
     /// <summary>A short name for messages: the first word of the email's local part, capitalised ("pat.lee@…" → "Pat").</summary>
-    public static string DisplayName(string email)
+    private static string DisplayName(string email)
     {
         var local = email.Split('@')[0];
         var first = local.Split(['.', '_', '-', '+'], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? local;
