@@ -37,7 +37,8 @@
       }
     },
     {
-      "id": "TOR-11-Qhq7pZ1",
+      "id": "TOR-11-o6zO2mU",
+      "rationale": "Supersedes TOR-11-Qhq7pZ1 (CR-rrYqrKz): S3 eviction check asks only that the evicted clip's object leaves the bucket",
       "traces_to": {
         "vision": [{"section": "§6 — MVP Scope Summary / Gateway: shared audio cache", "paraphrase": "The size cap evicts the least recently used clips, so an evicted clip must also leave the bucket."}],
         "conops": [{"scenario": "§8", "step": null, "paraphrase": "The bucket has no lifecycle rule, so the gateway itself must delete evicted objects by least recent use."}],

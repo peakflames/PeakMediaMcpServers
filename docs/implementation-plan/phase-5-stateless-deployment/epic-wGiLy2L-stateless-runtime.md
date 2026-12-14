@@ -29,7 +29,7 @@ The gateway is replica-safe by construction, verified with two gateways sharing 
 | TOR-11-irhTSpc | `docs/requirements/11-stateless-runtime.feature.md` |
 | TOR-11-XcDjHW7 | `docs/requirements/11-stateless-runtime.feature.md` |
 | TOR-11-jea2qMm | `docs/requirements/11-stateless-runtime.feature.md` |
-| TOR-11-Qhq7pZ1 | `docs/requirements/11-stateless-runtime.feature.md` |
+| TOR-11-o6zO2mU | `docs/requirements/11-stateless-runtime.feature.md` |
 | TOR-11-QhDwkwJ | `docs/requirements/11-stateless-runtime.feature.md` |
 | TOR-11-VWDO8qv | `docs/requirements/11-stateless-runtime.feature.md` |
 | TOR-11-uPFMduM | `docs/requirements/11-stateless-runtime.feature.md` |

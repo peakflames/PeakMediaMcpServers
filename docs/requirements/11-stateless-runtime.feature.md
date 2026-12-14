@@ -35,13 +35,12 @@ Scenario: [TOR-11-jea2qMm] The gateway shall treat a cached clip whose S3 object
     Then the clip's result should report "cached": false
     And the bucket should hold the object "clips/K" again
 
-Scenario: [TOR-11-Qhq7pZ1] The gateway shall delete an evicted clip's object from the S3 bucket
+Scenario: [TOR-11-o6zO2mU] The gateway shall delete an evicted clip's object from the S3 bucket
     Given Storage:Audio:Provider is "S3"
     And Storage:CacheMaxGb is set so that the cache holds at most 3 clips of the test size
     And the cache holds clips A, B and C, with A the least recently used
     When a caller synthesizes clip D and the eviction service has run
     Then the bucket should no longer hold clip A's object
-    And the bucket should still hold the objects of clips B, C and D
 
 Scenario: [TOR-11-QhDwkwJ] The gateway shall refuse to start when Storage:Audio:Provider is "S3" and Storage:Audio:Bucket is not set
     Given Storage:Audio:Provider is "S3"
