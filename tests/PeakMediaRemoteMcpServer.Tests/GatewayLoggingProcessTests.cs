@@ -65,7 +65,7 @@ public class GatewayLogFormatTests
 [Collection("GatewayProcess")]
 public class GatewayLogFileTests
 {
-    // TOR-01-mDo59qy: the daily file under logs/ next to the binary is named with the UTC date and holds
+    // TOR-01-hKj2s2e (in part): the daily file under logs/ next to the binary is named with the UTC date and holds
     // the startup record. Run in UTC+14 so the local date differs from the UTC date for most of the day.
     [Fact]
     public async Task Daily_file_named_with_utc_date_contains_startup_line()

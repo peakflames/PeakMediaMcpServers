@@ -105,6 +105,7 @@ public sealed class AdminCacheTests(BrowserFixture browser)
         await page.Context.CloseAsync();
     }
 
+    // TOR-09-upSE1xN
     [Fact]
     public async Task Loading_state_shows_within_one_second()
     {

@@ -3,7 +3,7 @@ namespace PeakMediaRemoteMcpServer.Tests;
 [Collection("GatewayProcess")]
 public class GatewayBrokerProcessTests
 {
-    // Epic 7BASFbp smoke test (TOR-02-QFiwMY7, TOR-01-p6jE1nT over real sockets): the built gateway binary
+    // Epic 7BASFbp smoke test (TOR-02-QFiwMY7 over real sockets; TOR-01-x5DXvRT (in part)): the built gateway binary
     // and the stub OIDC issuer on real ports; full sign-in, initialize succeeds, refresh works; neither
     // stderr nor the log file holds an access token, refresh token, authorization code or client secret.
     [Fact]
