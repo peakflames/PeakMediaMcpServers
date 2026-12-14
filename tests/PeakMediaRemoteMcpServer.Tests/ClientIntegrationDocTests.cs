@@ -8,10 +8,11 @@ public class ClientIntegrationDocTests
         return File.ReadAllText(Path.Combine(RepoPaths.RepoRoot, "docs", "client-integration.md")).ReplaceLineEndings("\n");
     }
 
-    // TOR-07-LaYp8xj: the doc names every argument of the gateway's synthesize_narration, list_voices and my_usage
+    // Convention check: Important Reminders
+    // The doc names every argument of the gateway's synthesize_narration, list_voices and my_usage
     // input schemas (read from the running gateway, so the doc cannot drift), every clip result field, and the cacheKey rule.
     [Fact]
-    public async Task TOR_07_LaYp8xj_doc_names_arguments_result_fields_and_cache_key_rule()
+    public async Task Doc_names_arguments_result_fields_and_cache_key_rule()
     {
         await using var gateway = await NarrationClient.StartAsync();
         var tools = await gateway.ListToolsAsync();
@@ -51,9 +52,10 @@ public class ClientIntegrationDocTests
         Assert.Contains("followed by **`.wav`**", doc, StringComparison.Ordinal);
     }
 
-    // TOR-07-1XYMIbC: selection order, and an ERROR: result never falls back to a personal key.
+    // Convention check: Important Reminders
+    // Selection order, and an ERROR: result never falls back to a personal key.
     [Fact]
-    public void TOR_07_1XYMIbC_doc_states_selection_order_and_no_fallback_after_error()
+    public void Doc_states_selection_order_and_no_fallback_after_error()
     {
         var section = Section(Doc(), "## Selection order");
 
@@ -65,10 +67,11 @@ public class ClientIntegrationDocTests
         Assert.Contains("**never followed\nby a fallback to a personal key**", section, StringComparison.Ordinal);
     }
 
-    // TOR-07-8MvsuuM: download each url into ~/.cache/peak-media/tts/<cacheKey> skipping existing files, verify WAV before
+    // Convention check: Important Reminders
+    // Download each url into ~/.cache/peak-media/tts/<cacheKey> skipping existing files, verify WAV before
     // mixing, 410 = expired link → call again for new links at no cost, stdio path needs no download.
     [Fact]
-    public void TOR_07_8MvsuuM_doc_describes_download_into_cache()
+    public void Doc_describes_download_into_cache()
     {
         var section = Section(Doc(), "## Download into the cache");
 
@@ -84,9 +87,10 @@ public class ClientIntegrationDocTests
         Assert.Contains("**needs no download**", section, StringComparison.Ordinal);
     }
 
-    // TOR-07-akAqnvh: claude mcp add commands for both servers under the name peak-media, and the stdio environment variables.
+    // Convention check: Important Reminders
+    // claude mcp add commands for both servers under the name peak-media, and the stdio environment variables.
     [Fact]
-    public void TOR_07_akAqnvh_doc_gives_claude_mcp_add_commands_and_stdio_variables()
+    public void Doc_gives_claude_mcp_add_commands_and_stdio_variables()
     {
         var doc = Doc();
 
