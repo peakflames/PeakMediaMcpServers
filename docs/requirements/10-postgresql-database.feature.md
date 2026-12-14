@@ -14,13 +14,13 @@ Scenario: [TOR-10-UkstK0F] The gateway shall keep its data in the SQLite file at
     When the gateway is started and a signed-in caller completes one synthesize_narration call
     Then the SQLite file at 'data/peakmedia.db' should hold that call's usage row
 
-Scenario: [TOR-10-clpol6b] The gateway shall keep every table in the PostgreSQL database named by ConnectionStrings:PeakMedia when Storage:Database:Provider is "Postgres"
+Scenario: [TOR-10-ldqTcoX] The gateway shall keep every table in the PostgreSQL database named by ConnectionStrings:PeakMedia when Storage:Database:Provider is "Postgres"
     Given Storage:Database:Provider is "Postgres"
     And ConnectionStrings:PeakMedia names an empty test PostgreSQL database and carries its password
     And Storage:DatabasePath names the directory D
     When the gateway is started and a signed-in caller completes a synthesize_narration call for 2 clips
     Then the caller's my_usage result should show that call's cost as spent this month
-    And the PostgreSQL database should hold 2 usage rows for that caller
+    And the PostgreSQL database should hold that call's usage for that caller
     And directory D should hold no database file
 
 Scenario: [TOR-10-aS1F4BS] The gateway shall complete the broker sign-in with its broker state kept in PostgreSQL

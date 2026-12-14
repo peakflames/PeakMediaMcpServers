@@ -1,0 +1,31 @@
+id = "CR-hZ7ne1S"
+date = 2026-12-14
+kind = "supersede"
+title = "PostgreSQL storage check asks for the call's usage, not a usage row count"
+reason = """
+The old Then fixed how many usage rows one synthesize_narration call writes (2 for 2 clips), a
+storage detail the title never promised: the title promises that every table lives in the named
+PostgreSQL database. The successor asks only that the database holds that call's usage for that
+caller, so the epic that builds it may record usage per clip or per call. No test cites it yet;
+epic FTQI5Jg (PostgreSQL Database) is Not Started and takes the successor (doctor cleanup plan
+2026-12-14-13-39, step 9)."""
+approved_via = "docs-branch"
+approved_by = "ebakkum"
+refs = ["epic FTQI5Jg"]
+keywords = ["PostgreSQL database", "usage rows", "usage row count", "ConnectionStrings:PeakMedia", "every table"]
+
+[[changes]]
+tor = "TOR-10-clpol6b"
+feature_file = "10-postgresql-database.feature.md"
+fingerprint = "e328903af545"
+successors = ["TOR-10-ldqTcoX"]
+traced_to = ["vision §6 — MVP Scope Summary / Gateway: deployment and storage", "conops S9.1"]
+text = """
+Scenario: [TOR-10-clpol6b] The gateway shall keep every table in the PostgreSQL database named by ConnectionStrings:PeakMedia when Storage:Database:Provider is \"Postgres\"
+    Given Storage:Database:Provider is \"Postgres\"
+    And ConnectionStrings:PeakMedia names an empty test PostgreSQL database and carries its password
+    And Storage:DatabasePath names the directory D
+    When the gateway is started and a signed-in caller completes a synthesize_narration call for 2 clips
+    Then the caller's my_usage result should show that call's cost as spent this month
+    And the PostgreSQL database should hold 2 usage rows for that caller
+    And directory D should hold no database file"""
