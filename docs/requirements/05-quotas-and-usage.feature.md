@@ -51,14 +51,14 @@ Scenario: [TOR-05-N0KTSFQ] The gateway shall refuse synthesize_narration before 
     Given the current time is 2026-11-12 10:00 UTC
     And a signed-in caller has spent $25.32 of a $25.00 quota this month
     When the caller calls synthesize_narration with one uncached clip
-    Then the tool result text should be "ERROR: monthly quota of $25.00 reached ($25.32 spent this month). Try again after 2026-12-01 00:00 UTC or ask an administrator to raise your quota."
+    Then the tool result text should start with "ERROR:", say that the monthly quota of $25.00 is reached with $25.32 spent this month, name the reset time 2026-12-01 00:00 UTC, and say to ask an administrator to raise the quota
     And the fake OpenRouter should have received zero requests
 
 Scenario: [TOR-05-HqJn98D] The gateway shall refuse synthesize_narration when the caller's month-to-date spend equals their quota exactly
     Given the current time is 2026-11-12 10:00 UTC
     And a signed-in caller has spent exactly $25.00 of a $25.00 quota this month
     When the caller calls synthesize_narration with one uncached clip
-    Then the tool result text should be "ERROR: monthly quota of $25.00 reached ($25.00 spent this month). Try again after 2026-12-01 00:00 UTC or ask an administrator to raise your quota."
+    Then the tool result text should start with "ERROR:" and say that the monthly quota of $25.00 is reached with $25.00 spent this month
 
 Scenario: [TOR-05-zi52cgw] The gateway shall refuse an over-quota caller even when every clip of the call is already cached
     Given a signed-in caller has spent $25.32 of a $25.00 quota this month

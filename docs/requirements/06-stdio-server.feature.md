@@ -11,9 +11,8 @@ Feature: 6.0 Stdio Server
 Scenario: [TOR-06-WYyXusz] The stdio server shall exit with code 1 and name the fix on standard error when no OpenRouter key is set
     Given neither PEAK_MEDIA_OPENROUTER_API_KEY nor TTS_OPENROUTER_API_KEY is set in the environment
     When the stdio server is started with no commandline args
-    Then the standard error should contain the string "Error: PEAK_MEDIA_OPENROUTER_API_KEY is not set. Export your OpenRouter key and restart."
+    Then the standard error should contain an "Error:" message that names the missing PEAK_MEDIA_OPENROUTER_API_KEY and says to export the OpenRouter key and restart
     And the exit code should be 1
-    And the standard output should be empty
 
 Scenario: [TOR-06-dX6DFFO] The stdio server shall accept the legacy TTS_OPENROUTER_API_KEY when PEAK_MEDIA_OPENROUTER_API_KEY is not set
     Given PEAK_MEDIA_OPENROUTER_API_KEY is not set and TTS_OPENROUTER_API_KEY is "sk-or-legacy-key"

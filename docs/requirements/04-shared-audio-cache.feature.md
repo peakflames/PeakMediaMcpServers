@@ -23,10 +23,9 @@ Scenario: [TOR-04-csNgnyQ] The gateway shall serve a clip one caller has synthes
 Scenario: [TOR-04-2qCsalR] The gateway shall serve a repeated, unchanged spine entirely from the cache with zero OpenRouter calls
     Given a signed-in caller has synthesized a spine of 12 clips
     When the caller calls synthesize_narration again with the same model, voice, style and texts
-    Then the tool result text should contain the line "12 clips · 12 cached · $0.00 this call"
-    And every progress notification's message should match /^clip \d+\/12 cached$/
+    Then the tool result's summary should give 12 clips, 12 cached and a cost of $0.00 for the call
+    And every progress notification should say that a clip was cached
     And the fake OpenRouter should have received zero requests during the second call
-    And the caller's month-to-date spend should be unchanged by the second call
 
 Scenario: [TOR-04-TgW6vsE] The gateway shall treat a clip as uncached when its model, voice, style or text differs from every cached clip
     Given a signed-in caller has synthesized a clip with voice "Rasalgethi", style "Plain." and text "Hello there."

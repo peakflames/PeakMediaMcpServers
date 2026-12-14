@@ -61,7 +61,7 @@ same names.
 
 ### S-01 My Usage
 
-- **loading** — the figures card is skeletoned; visible text "Loading your usage…"
+- **loading** — the figures card is skeletoned; visible text "Loading your usage…"; after 10 seconds offers a `"Cancel" button`, and a cancelled load shows "Loading was cancelled." with a `"Retry" button`
 - **empty** — "No usage in 2026-11" with "Narration you request through the peak-media tools in Claude Code appears here. Your quota is $25.00 for the month."; offers `"Go to current month" button`
 - **error** — "Couldn't load your usage. Check your connection and try again."; offers `"Retry" button`
 - **populated** — the six stat cards; when spent ≥ quota, a notice: "You have reached your monthly quota ($25.32 of $25.00). Narration is paused until 2026-12-01 00:00 UTC. Ask an administrator to raise your quota."
