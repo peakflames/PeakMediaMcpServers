@@ -27,6 +27,7 @@ public sealed partial class TtsUsageTools
         text.AppendLine($"| clips synthesized | {value.ClipsSynthesized.ToString(CultureInfo.InvariantCulture)} |");
         text.AppendLine($"| cache hits | {value.CacheHits.ToString(CultureInfo.InvariantCulture)} |");
         text.Append($"| resets | {UsageText.Utc(value.ResetsUtc)} |");
-        return text.ToString();
+        // LF on every OS: AppendLine writes CRLF on Windows.
+        return text.ToString().ReplaceLineEndings("\n");
     }
 }

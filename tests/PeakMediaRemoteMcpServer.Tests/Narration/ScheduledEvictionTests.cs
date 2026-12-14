@@ -31,20 +31,9 @@ public class ScheduledEvictionTests
     {
         client.Clock.Advance(TimeSpan.FromSeconds(1));
         var result = await client.SynthesizeAsync([.. names.Select((name, i) => Clip(i + 1, name))]);
-        var entries = CachedFlags(result.Text);
+        var entries = NarrationClient.Entries(result.Text);
         Assert.Equal(names.Length, entries.Count);
-        return entries;
-    }
-
-    /// <summary>
-    /// The "cached" field of every clip entry in the result's fenced JSON block. Accepts CRLF as well as LF
-    /// line ends, so the check holds on Windows too.
-    /// </summary>
-    private static IReadOnlyList<bool> CachedFlags(string text)
-    {
-        var block = Assert.Single(Regex.Matches(text, "```json\\r?\\n(.*?)\\r?\\n```", RegexOptions.Singleline));
-        using var document = JsonDocument.Parse(block.Groups[1].Value);
-        return [.. document.RootElement.EnumerateArray().Select(entry => entry.GetProperty("cached").GetBoolean())];
+        return [.. entries.Select(entry => entry.GetProperty("cached").GetBoolean())];
     }
 
     /// <summary>

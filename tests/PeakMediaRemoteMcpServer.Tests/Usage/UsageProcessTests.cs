@@ -63,10 +63,7 @@ public class UsageProcessTests
         using (process)
         {
             Assert.False(text.StartsWith("ERROR:", StringComparison.Ordinal), text);
-            // Accepts CRLF: the result's JSON block uses the server's line ends (NarrationClient.Entries matches LF only).
-            var block = Assert.Single(Regex.Matches(text, "```json\\r?\\n(.*?)\\r?\\n```", RegexOptions.Singleline));
-            using var entries = JsonDocument.Parse(block.Groups[1].Value);
-            var entry = Assert.Single(entries.RootElement.EnumerateArray().ToList());
+            var entry = Assert.Single(NarrationClient.Entries(text));
             Assert.False(entry.GetProperty("cached").GetBoolean());
             Assert.Equal(0.0037m, entry.GetProperty("costUsd").GetDecimal());
             Assert.Contains(

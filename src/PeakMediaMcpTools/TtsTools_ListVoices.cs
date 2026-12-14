@@ -26,6 +26,7 @@ public sealed partial class TtsTools
             text.AppendLine($"Voices: {string.Join(", ", model.Voices)}");
         }
 
-        return text.ToString();
+        // LF on every OS: AppendLine writes CRLF on Windows.
+        return text.ToString().ReplaceLineEndings("\n");
     }
 }

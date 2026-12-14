@@ -2,7 +2,8 @@ namespace PeakMediaMcpTools.Narration;
 
 /// <summary>
 /// The markdown result of <c>synthesize_narration</c>: a summary line, one warning per slow clip, and
-/// exactly one fenced JSON block holding the clip entries. Text only — never audio bytes.
+/// exactly one fenced JSON block holding the clip entries. Text only — never audio bytes. Lines end in LF on
+/// every OS (StringBuilder.AppendLine writes CRLF on Windows), so clients parse the same text everywhere.
 /// </summary>
 public static class NarrationResultFormatter
 {
@@ -71,7 +72,7 @@ public static class NarrationResultFormatter
             text.Append(quotaNote);
         }
 
-        return text.ToString();
+        return text.ToString().ReplaceLineEndings("\n");
     }
 
     private static JsonObject Entry(ClipResult clip, string locationKey)
