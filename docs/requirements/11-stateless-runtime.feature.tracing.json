@@ -13,10 +13,11 @@
       }
     },
     {
-      "id": "TOR-11-irhTSpc",
+      "id": "TOR-11-LQ2vBxp",
+      "rationale": "Supersedes TOR-11-irhTSpc (CR-MKAZYiI): S3 audio store check asks only that the clip is stored as its object in the bucket",
       "traces_to": {
-        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "With S3 configured, each clip is stored as one object under the configured prefix, so no local disk holds the audio."}],
-        "conops": [{"scenario": "S9", "step": 8, "paraphrase": "Each synthesized clip is stored as an object in the bucket, so the container needs no local audio files."}],
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "With S3 configured, each clip is stored as one object under the configured prefix in the bucket."}],
+        "conops": [{"scenario": "S9", "step": 8, "paraphrase": "Each synthesized clip is stored as an object in the configured bucket."}],
         "claude_md": []
       }
     },
