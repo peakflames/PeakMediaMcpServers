@@ -86,10 +86,10 @@ Scenario: [TOR-12-9KjRa1v] The gateway shall write no log file and log only to s
 # Dashboard live connection
 # --------------------------------------------------------------------------------------------------
 
-Scenario: [TOR-12-8nvEgcA] The dashboard shall hold its live connection over WebSockets only, so a load balancer needs no sticky sessions
+Scenario: [TOR-12-VVAkhXK] The dashboard shall hold its live connection over WebSockets only, so a load balancer needs no sticky sessions
     Given a user is signed in to the dashboard
     When the user opens My Usage (S-01)
-    Then the page's live connection to the gateway should be one WebSocket
+    Then the page's live connection to the gateway should be made over WebSockets
     And the browser should make no other request to the gateway's live-connection endpoint
 
 Scenario: [TOR-12-p1FCR8c] The dashboard shall tell the user it is reconnecting when its live connection drops, and reload the page once the gateway answers again

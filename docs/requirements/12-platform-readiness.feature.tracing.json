@@ -84,10 +84,11 @@
       }
     },
     {
-      "id": "TOR-12-8nvEgcA",
+      "id": "TOR-12-VVAkhXK",
+      "rationale": "Supersedes TOR-12-8nvEgcA (CR-sS6VXeS): Dashboard live-connection check asks for WebSockets, not a count of one WebSocket",
       "traces_to": {
         "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "The dashboard live connection uses WebSockets only, so a load balancer needs no sticky sessions."}],
-        "conops": [{"scenario": "§8", "step": null, "paraphrase": "The proxy must allow WebSockets and needs no sticky sessions, which the single live connection makes possible."}],
+        "conops": [{"scenario": "§8", "step": null, "paraphrase": "The proxy must allow WebSockets and needs no sticky sessions, which a WebSocket-only live connection makes possible."}],
         "claude_md": []
       }
     },
