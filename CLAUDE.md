@@ -356,6 +356,10 @@ Run every applicable check before marking an epic Implemented or Complete:
 - Tests never call real OpenRouter, real Okta, or real AWS — use `tests/Fakes/`, the stub JWT
   issuer, a fake IAM token generator, and throwaway PostgreSQL / MinIO containers.
 - Image generation is a growth note only — do not build it until it is planned as an epic.
+- `docs/client-integration.md` is the contract the peak-media skills follow: it names every
+  argument and result field of `synthesize_narration`, `list_voices` and `my_usage` as the running
+  servers expose them, the download-into-cache step, both `claude mcp add` commands, and the
+  skills' selection order. `ClientIntegrationDocTests` keeps it in step with the gateway.
 - Dashboard work: look every Blazor Blueprint UI component up through the `blazorblueprint` MCP
   server before using it (see UX Baseline → Blazor Blueprint tooling); never write `Bb*` markup
   from memory.
