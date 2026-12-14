@@ -1,0 +1,128 @@
+{
+  "feature_id": "10",
+  "feature_file": "10-postgresql-database.feature.md",
+  "generator": "haiku-sub-agent via /peak-workflow:capture-requirements",
+  "requirements": [
+    {
+      "id": "TOR-10-UkstK0F",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "SQLite remains the default database, so a single-host gateway works with no extra service."}],
+        "conops": [{"scenario": "§8", "step": null, "paraphrase": "The operational constraints keep a file-based database for a one-host deployment, and the gateway must keep that working without configuration."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-10-clpol6b",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "PostgreSQL can hold every gateway table, so usage data leaves the container disk."}],
+        "conops": [{"scenario": "S9", "step": 1, "paraphrase": "The operator points the gateway at PostgreSQL so that no usage data is written to the container's own disk."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-10-aS1F4BS",
+      "traces_to": {
+        "vision": [{"section": "§10 — Data Strategy", "paraphrase": "Broker state, including client registrations and sign-in transactions, lives in the same database, so sign-in works on a database-backed gateway."}],
+        "conops": [{"scenario": "S9", "step": 7, "paraphrase": "A skill user adds the gateway and signs in through the public address, which needs the broker state the database holds."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-10-1rEKrTK",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "The database provider is a configuration choice, so a PostgreSQL choice without a connection string must stop startup rather than run with nowhere to keep data."}],
+        "conops": [{"scenario": "§7", "step": null, "paraphrase": "The deployment functions list the provider and its connection string as one setting, so a half-set PostgreSQL choice is a startup error."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-10-pwbTDd3",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "Only two database providers exist, so an unknown value must stop startup instead of silently choosing a database."}],
+        "conops": [{"scenario": "§7", "step": null, "paraphrase": "The deployment functions name two providers, so any other value is a configuration error the operator must fix."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-10-wpsmfCh",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "Schema migrations run at startup, so an empty PostgreSQL database becomes usable on first start and stays unchanged on later starts."}],
+        "conops": [{"scenario": "S9", "step": 3, "paraphrase": "Pending schema migrations run and finish before the gateway serves traffic, so a new container starts safely."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-10-Ft2BC17",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "Gateways that start together take a database lock, so only one applies each migration."}],
+        "conops": [{"scenario": "S10", "step": 6, "paraphrase": "When an old and a new gateway overlap during a rollout, only one of them applies migrations."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-10-AvgPOKq",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "A failed migration stops startup, so the gateway never serves requests against a half-built schema."}],
+        "conops": [{"scenario": "S9", "step": 6, "paraphrase": "A failed PostgreSQL migration logs an error that names the migration and exits, so the platform can restart the container."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-10-Js32034",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "An unreachable database must stop startup, so the gateway never accepts requests it cannot store."}],
+        "conops": [{"scenario": "S9", "step": 2, "paraphrase": "The gateway connects to PostgreSQL at startup, and an operator who sees it fail needs a named problem and a next action."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-10-Ytomtpu",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "The gateway signs in to PostgreSQL with a short-lived AWS token instead of a stored password, so no database password is held."}],
+        "conops": [{"scenario": "S9", "step": 1, "paraphrase": "The operator turns on IAM sign-in and sets the region, leaving the password out of the connection string."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-10-z3L3Cen",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "The gateway renews its IAM token before it expires, so a long-running gateway keeps its database access."}],
+        "conops": [{"scenario": "S9", "step": 9, "paraphrase": "The gateway refreshes its database token before expiry, so calls made after the first token's lifetime still succeed."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-10-kcURh2X",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "On AWS RDS the gateway signs in with the identity its container runs under, so the database needs no stored password."}],
+        "conops": [{"scenario": "S9", "step": 2, "paraphrase": "The gateway signs a database token with the container's AWS identity and connects to PostgreSQL with it."}],
+        "claude_md": [{"section": "Faked boundaries", "line": "AWS RDS IAM authentication", "paraphrase": "The real boundary is AWS token signing for an RDS for PostgreSQL instance under the container's AWS identity. Tests fake the token generator, so only an operator run on AWS proves the real sign-in."}]
+      }
+    },
+    {
+      "id": "TOR-10-3VuUPA8",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Cross-cutting Concerns", "paraphrase": "Tokens and keys must never reach the log, so the database password stays out of every log file."}],
+        "conops": [{"scenario": "§8", "step": null, "paraphrase": "The operational rules allow the database password only from environment variables, and it must then stay out of the log output."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-10-DGZtbRA",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Cross-cutting Concerns", "paraphrase": "Tokens must never reach the log, and that includes the short-lived database sign-in tokens."}],
+        "conops": [{"scenario": "§8", "step": null, "paraphrase": "AWS credentials come only from the container identity, so the sign-in tokens minted from that identity must not be recorded in logs."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-10-R6FLRlp",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Cross-cutting Concerns", "paraphrase": "Narration text is never stored or logged, so the gateway database keeps no words the caller asked to be spoken."}],
+        "conops": [{"scenario": "§8", "step": null, "paraphrase": "Usage rows hold counts and the cache key only, so narration text must not appear in any PostgreSQL table."}],
+        "claude_md": []
+      }
+    }
+  ],
+  "coverage_gaps": []
+}

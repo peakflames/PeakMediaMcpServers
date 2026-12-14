@@ -1,7 +1,7 @@
 # PeakMedia MCP Servers — Product Vision & Brief
 
-**Document Version:** 1.0
-**Date:** 2026-11-12
+**Document Version:** 1.1
+**Date:** 2026-12-11
 **Status:** Draft
 
 Companion document: [Concept of Operations](concept-of-operations.md)
@@ -14,8 +14,9 @@ Companion document: [Concept of Operations](concept-of-operations.md)
 
 Two servers share one tool library:
 
-- **PeakMedia Remote MCP Server** (the *gateway*) — an HTTP MCP server an organization runs as one
-  container. It holds the organization's OpenRouter key, signs callers in through the
+- **PeakMedia Remote MCP Server** (the *gateway*) — an HTTP MCP server an organization runs as a
+  container: on one host with a local data volume, or stateless on a managed container platform
+  with PostgreSQL and S3. It holds the organization's OpenRouter key, signs callers in through the
   organization's identity provider (Okta), meters spend per person, and shares an audio cache.
 - **PeakMedia MCP Server** (the *stdio server*) — a local console MCP server for a single person
   who brings their own OpenRouter key. Same tools, no sign-in, no database.
@@ -53,6 +54,7 @@ Pain points today:
 | **Gateway admin** — the person who runs the container and owns the OpenRouter account | One key, one bill; see each person's monthly spend; raise or lower a person's quota; know the cache is earning its keep |
 | **Solo user** — a person outside any organization's gateway, with their own OpenRouter key | The same tools over stdio, so the skills have one code path, with no sign-in or server to run |
 | **Skill author** — maintainer of the peak-media plugin | A stable, documented tool contract to code `spine.mjs` and `sample-voice.mjs` against |
+| **Operator** — the person who deploys and runs the gateway (often the admin) | Run it on one host with a volume, or on a managed container platform with no local state; health probes the platform understands; restarts that lose nothing |
 
 ## 4. Vision Statement
 
@@ -75,6 +77,8 @@ context, and the skill author writes one code path.
 | G6 | One code path for skills | The gateway and the stdio server expose `synthesize_narration` and `list_voices` with identical arguments and result fields (URL vs. path aside) |
 | G7 | Sign-in works with a real Okta | A user adds the gateway with `claude mcp add --transport http peak-media <url>` and completes a browser sign-in against an Okta developer org, with no client ID to paste |
 | G8 | Admins can see and steer usage | An admin signs in to the dashboard, sees every user's month-to-date spend on **Usage**, and changes one user's quota on **User detail**; the change applies to that user's next call |
+| G9 | The gateway runs stateless | With PostgreSQL and S3 configured and no writable volume, the gateway is restarted after a 12-clip spine call; the admin's dashboard session is still signed in, and the same spine re-run reports 12/12 cache hits and $0.00 |
+| G10 | A container platform can probe it | `GET /healthz` answers `200` while the process runs; `GET /readyz` answers `200` when the database and audio store respond, and `503` with a problem-details body naming the failed one when either does not |
 
 ## 6. MVP Scope Summary
 
@@ -127,6 +131,38 @@ context, and the skill author writes one code path.
 - Download URLs are unguessable per-clip tokens, valid 15 minutes, fetchable repeatedly; an expired
   URL is renewed by calling the tool again (a free cache hit).
 
+### Gateway: deployment and storage
+
+- **Database provider** `Storage:Database:Provider`: `Sqlite` (default — a file at
+  `Storage:DatabasePath`) or `Postgres` (connection string `ConnectionStrings:PeakMedia`).
+- **PostgreSQL sign-in:** a password in the connection string, or AWS RDS IAM database
+  authentication (`Storage:Database:Postgres:UseIamAuth`, `Storage:Database:Postgres:Region`): the
+  gateway signs a short-lived token with the AWS identity it runs under and refreshes it before it
+  expires, so no database password is held anywhere.
+- **Audio store** `Storage:Audio:Provider`: `FileSystem` (default — next to the database) or `S3`
+  (`Storage:Audio:Bucket`, `Storage:Audio:Prefix`, `Storage:Audio:Region`; S3-compatible
+  endpoints accepted). Clips still download through the gateway's `/clips/{token}`, so the bucket
+  stays private and no storage URL reaches a client.
+- **Schema migrations** run at startup on either database. On PostgreSQL, gateways starting at the
+  same time take a database lock so only one applies them, and a failed migration stops startup.
+- **Shared Data Protection keys** in the database: dashboard cookies, sign-in correlation and form
+  protection keep working across a restart and on any copy of the gateway.
+- **Cache eviction** takes a database-wide lock on PostgreSQL, so only one gateway evicts at a
+  time; each eviction's deletes are one transaction.
+- **Health endpoints:** `GET /healthz` (liveness — the process answers; no dependency checks) and
+  `GET /readyz` (readiness — the database answers a query and the audio store is reachable).
+  Both need no sign-in and return no user data.
+- **Behind a TLS-terminating proxy:** `ForwardedHeaders:Enabled` makes the gateway trust
+  `X-Forwarded-Proto` / `X-Forwarded-Host`, so sign-in metadata, redirect URIs and secure cookies
+  use the public `https://` address.
+- **Dashboard connection:** the dashboard's live connection uses WebSockets only, so a load balancer
+  needs no sticky sessions; after a restart the page shows that it is reconnecting, then reloads.
+- **Optional file log:** `Logging:File:Enabled` (default `true`). Off, the gateway logs to stderr
+  only, so the container can run with a read-only root filesystem.
+- **Replica-safe:** every piece of state lives in the database or the audio store, so the gateway is
+  safe to run as more than one copy; the verified deployment is one replica.
+- A gateway switched from SQLite to PostgreSQL starts with an empty database.
+
 ### Stdio server
 
 - Same `synthesize_narration` and `list_voices` contract; reads `PEAK_MEDIA_OPENROUTER_API_KEY`
@@ -156,9 +192,10 @@ context, and the skill author writes one code path.
 ### Cross-cutting Concerns
 
 - Version exposure: `GET /version` and `--version`; version in the first log line.
-- Serilog to stderr and a daily file; never narration text, tokens or keys.
+- Serilog to stderr and, unless switched off, a daily file; never narration text, tokens or keys.
 - Errors in the `ERROR: <problem>. <next action>` form for tools, RFC 9457 problem details for HTTP.
-- One container per organization, single replica, SQLite on a mounted volume.
+- One gateway per organization: SQLite and audio on a mounted volume by default, or PostgreSQL and
+  S3 for a container with no local state; replica-safe, verified at one replica.
 - Tests use a fake OpenRouter and a stub OIDC issuer; never the real services.
 
 ## 7. Out of Scope for MVP
@@ -174,6 +211,14 @@ context, and the skill author writes one code path.
 - **Async jobs / polling** — one synchronous call per spine with progress notifications.
 - **Music, SFX, or anything other than speech.**
 - **Usage tracking on the stdio server** — the user's OpenRouter dashboard covers it.
+- **Moving an existing gateway's data from SQLite to PostgreSQL or S3** — a switched gateway starts
+  empty.
+- **Databases other than SQLite and PostgreSQL; object stores other than S3-compatible ones.**
+- **Presigned storage URLs** — clips always download through the gateway.
+- **A verified multi-replica deployment or autoscaling** — the gateway is replica-safe, but one
+  replica is the deployment that is tested.
+- **A dashboard without a live connection (static server rendering)** — it would lose in-place
+  month changes, loading and cancel states, and dialogs.
 
 ## 8. Key Business Scenarios
 
@@ -199,6 +244,13 @@ context, and the skill author writes one code path.
    clip 5. A retry a minute later finds clips 1–4 cached and pays only for 5–12.
 8. **Checking my usage in the browser.** A user opens the gateway's dashboard, signs in, and sees
    their own month on **My usage**; admin pages are not offered to them.
+9. **Operator deploys a stateless gateway.** An operator runs the gateway on a managed container
+   platform with PostgreSQL (signed in by an AWS RDS IAM token), an S3 bucket for audio, a
+   TLS-terminating proxy in front, no file log and a read-only root filesystem. The platform's
+   probes find `/healthz` and `/readyz` healthy, and narration lands in the bucket and the database.
+10. **Restart without losing state.** The platform restarts the gateway during a new version's
+    rollout. The admin's dashboard reconnects still signed in, Claude Code's token and recent
+    download URLs keep working, and the re-run spine is all cache hits.
 
 ## 9. Design Direction
 
@@ -220,14 +272,19 @@ context, and the skill author writes one code path.
 - **Source of audio:** OpenRouter `POST /api/v1/audio/speech`, `response_format: "pcm"` (16-bit
   mono, 24 kHz), wrapped in a WAV header before caching. Real per-clip cost is read from
   OpenRouter's generation statistics for the returned generation ID.
-- **Gateway database (SQLite at `Storage:DatabasePath`):**
+- **Gateway database (SQLite at `Storage:DatabasePath` by default, or PostgreSQL), the same tables
+  on both:**
   - users (OIDC subject, email, last seen),
   - quota overrides (subject, monthly USD, set by, set at),
   - usage log (subject, time, model, voice, characters, cost, cache key, hit/miss),
   - cache index (cache key, size, created by subject, created at, last used, hit count),
   - download tokens (token hash, cache key, subject, expires at),
-  - broker state (clients, sign-in transactions, issued tokens, signing key).
-- **Audio files:** on the mounted volume next to the database; the index enforces the size cap.
+  - broker state (clients, sign-in transactions, issued tokens, signing key),
+  - Data Protection keys (the keys that protect dashboard cookies and sign-in correlation).
+- **Audio files:** on the mounted volume next to the database, or as objects named
+  `<prefix><cacheKey>` in an S3 bucket; either way the index enforces the size cap.
+- **No local state in stateless mode:** with PostgreSQL, S3 and the file log off, the gateway
+  writes nothing to its own filesystem.
 - **Freshness:** month-to-date spend is computed from the usage log at call time; nothing is batched.
 - **Background work:** cache eviction and expired-token cleanup run in a lightweight background
   service; nothing else runs unattended.
@@ -244,3 +301,6 @@ context, and the skill author writes one code path.
 - Per-model allow-lists per user or group.
 - Resource-server mode for organizations whose Okta has a custom authorization server.
 - Usage tracking on the stdio server.
+- An import command that moves an existing SQLite gateway's data and audio into PostgreSQL and S3.
+- A verified multi-replica deployment, with autoscaling guidance.
+- More audio stores (Azure Blob Storage, Google Cloud Storage) and cloud identities for databases.

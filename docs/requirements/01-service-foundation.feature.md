@@ -52,8 +52,9 @@ Scenario: [TOR-01-VoM1MJ7] The gateway shall write every log record as plain tex
     When the client sends GET /version
     Then every record written to standard error should match /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} [+-]\d{2}:\d{2} \[(VRB|DBG|INF|WRN|ERR|FTL)\] .+/
 
-Scenario: [TOR-01-mDo59qy] The gateway shall write its log records to a daily rolling file under 'logs/' next to the binary as well as to standard error
-    Given the gateway is started on the UTC date 2026-11-12
+Scenario: [TOR-01-hKj2s2e] The gateway shall write its log records to a daily rolling file under 'logs/' next to the binary as well as to standard error, unless Logging:File:Enabled is false
+    Given Logging:File:Enabled is not set
+    And the gateway is started on the UTC date 2026-11-12
     When the client sends GET /version
     Then a file whose name contains "20261112" should exist under the 'logs/' directory next to the gateway binary
     And that file should contain a record matching /\[INF\] PeakMediaRemoteMcpServer v\d+\.\d+\.\d+ starting$/
@@ -136,8 +137,9 @@ Scenario: [TOR-01-x5DXvRT] The gateway shall never write the OpenRouter key or t
     Then neither the standard error nor any file under 'logs/' should contain the string "sk-or-test-SECRET-KEY-123"
     And neither the standard error nor any file under 'logs/' should contain the string "oidc-test-SECRET-456"
 
-Scenario: [TOR-01-65SaYiJ] The gateway shall keep its usage records, quota overrides and cached audio under the configured data directory so that a restart on the same volume preserves them
-    Given a caller has spent $0.52 this month and an administrator has set that caller's quota to $60.00
+Scenario: [TOR-01-2TwWK8P] The gateway shall keep its usage records, quota overrides and cached audio under the configured data directory when it runs with the default SQLite database and file-system audio store, so that a restart on the same volume preserves them
+    Given Storage:Database:Provider and Storage:Audio:Provider are not set
+    And a caller has spent $0.52 this month and an administrator has set that caller's quota to $60.00
     And one clip with cacheKey K is in the gateway cache
     When the gateway is stopped and started again with the same Storage:DatabasePath
     Then the caller's my_usage result should show spent "$0.52" and quota "$60.00"

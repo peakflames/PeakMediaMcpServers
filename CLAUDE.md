@@ -8,7 +8,9 @@ PeakMedia MCP Servers is a C# MCP gateway that lets Claude Code skills such as `
 `/plate-factory` (peak-media plugin) generate text-to-speech through one shared, server-held
 OpenRouter key, so individual users no longer need their own. Callers sign in through the
 organization's Okta tenant; the gateway logs each caller's usage, enforces per-user quotas, and
-caches generated audio. A stdio variant serves single users who bring their own OpenRouter key.
+caches generated audio. The gateway runs on one host with SQLite and a data volume (the default),
+or stateless on a managed container platform with PostgreSQL and S3. A stdio variant serves
+single users who bring their own OpenRouter key.
 Image generation is a planned later addition; the project layout and names leave room for it.
 
 ## Tech Stack
@@ -40,12 +42,13 @@ toolchain-table row "C# / .NET", with conventions taken from the Bitbucket repo)
 | Caller auth | `McpAuth` OAuth 2.1 resource-server gate + **Broker** ported from BitbucketMcpServers: the gateway is its own authorization server (DCR on, PKCE), delegating sign-in to any OIDC provider — Okta in practice, no custom authorization server needed; org-only via Okta app assignment; OIDC client secret from `Broker__UpstreamClientSecret`. Chosen in discovery 2026-11-12 because the launch customer's Okta capabilities are unknown |
 | Usage dashboard | Blazor (Interactive Server render mode) inside `PeakMediaRemoteMcpServer`, built with Blazor Blueprint UI (`BlazorBlueprint.Components` v4 + `BlazorBlueprint.Icons.Lucide`; see UX Baseline), OIDC cookie session through the same provider; **My usage** for everyone, **Usage / User detail / Cache** for admins. Built last, after narration and quotas |
 | Upstream | OpenRouter (`POST https://openrouter.ai/api/v1/audio/speech`), shared key from env var `OpenRouter__ApiKey` (gateway) / `PEAK_MEDIA_OPENROUTER_API_KEY` (stdio) |
-| Database | SQLite via `Microsoft.Data.Sqlite`, gateway only — `Storage:DatabasePath` default `data/peakmedia.db`: per-user usage log, per-user quotas, audio cache |
+| Database | Gateway only, raw ADO.NET behind one connection-factory interface plus a small SQL dialect seam (portable SQL, per-dialect DDL and locks). `Storage:Database:Provider` = `Sqlite` (default — `Microsoft.Data.Sqlite`, file at `Storage:DatabasePath`, default `data/peakmedia.db`) or `Postgres` (`Npgsql`, pooled `NpgsqlDataSource`, connection string `ConnectionStrings:PeakMedia`; password, or AWS RDS IAM auth through `AWSSDK.RDS`'s token generator with `Storage:Database:Postgres:UseIamAuth` / `:Region`). Holds users, quotas, usage log, cache index, download tokens, broker state, and Data Protection keys. *(Changed by `/peak-workflow:discover` 2026-12-11: was SQLite only.)* |
+| Audio store | `Storage:Audio:Provider` = `FileSystem` (default — WAVs next to the database) or `S3` (`AWSSDK.S3`; `Storage:Audio:Bucket`, `:Prefix`, `:Region`; S3-compatible endpoints accepted). Clips always download through the gateway's `/clips/{token}`; the bucket stays private. *(Added by `/peak-workflow:discover` 2026-12-11.)* |
 | Error handling | FluentResults |
-| Logging | Serilog — plain text to a daily file and stderr |
-| Tests | xUnit, `Microsoft.AspNetCore.Mvc.Testing` / `TestHost`; `tests/Fakes/` fake OpenRouter (canned audio); stub JWT issuer in place of Okta |
+| Logging | Serilog — plain text to stderr and, unless `Logging:File:Enabled` is `false`, a daily file |
+| Tests | xUnit, `Microsoft.AspNetCore.Mvc.Testing` / `TestHost`; `tests/Fakes/` fake OpenRouter (canned audio); stub JWT issuer in place of Okta. SQLite by default; the same suite runs against a throwaway PostgreSQL container and a MinIO container (Testcontainers; needs Docker) once the PostgreSQL provider exists |
 | Build helper | `build.py` (Python) adapted from Bitbucket; runs from the project venv `.venv/` holding `psutil` + `fastmcp` |
-| Container | .NET SDK container publish → Docker Hub `peakflames/peak-media-remote-mcp-server` |
+| Container | .NET SDK container publish → Docker Hub `peakflames/peak-media-remote-mcp-server`, non-root. Single host: data volume at `/app/data`. Stateless: PostgreSQL + S3 + file log off, no volume, read-only root filesystem; `GET /healthz` (liveness) and `GET /readyz` (database + audio store) for platform probes; `ForwardedHeaders:Enabled` behind a TLS-terminating proxy; dashboard live connection over WebSockets only (no sticky sessions); replica-safe, verified at one replica |
 | CI | GitHub Actions on `v*` tags: publish container (same as Bitbucket); no pull-request CI |
 
 ## Local Environment
@@ -113,7 +116,9 @@ tool name and semantic version, in the Logging format below:
 **Logging convention:**
 - Levels: Serilog `Verbose / Debug / Information / Warning / Error / Fatal` (minimum level from configuration)
 - Format: human-readable plain text, `{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}`
-- Sinks: daily rolling file under `logs/` next to the binary, plus console **to stderr only**
+- Sinks: console **to stderr only**, plus a daily rolling file under `logs/` next to the binary
+  when `Logging:File:Enabled` is `true` (the default; set it `false` for a read-only container
+  filesystem)
 - Configured at: `src/PeakMediaRemoteMcpServer/Program.cs` and `src/PeakMediaMcpServer/Program.cs`
 
 **Exit code convention:** (stdio server)
@@ -265,6 +270,14 @@ touches user data.
 - `appsettings*.json` is tracked and holds only non-secret values (model, default voice, `McpAuth`
   issuer/resource URIs, `Storage:*`). The OpenRouter key arrives only through `OpenRouter__ApiKey`;
   the gateway refuses to start without it.
+- A PostgreSQL password, when one is used, arrives only inside the `ConnectionStrings__PeakMedia`
+  environment variable — never in `appsettings*.json`. AWS credentials (RDS IAM token signing, S3)
+  come only from the identity the process runs under (the standard AWS credential chain), never
+  from configuration. Never log a connection string, an IAM token, or a storage URL.
+- `/healthz` and `/readyz` are the only endpoints besides `/version` that need no sign-in; they
+  return status only — no user data, no configuration values.
+- Upstream stays vendor-neutral: no organization hostnames, account IDs, bucket names, or ticket
+  keys in code, docs, tests, or examples — use `<gateway-host>`, `my-bucket` style placeholders.
 - Option classes holding secrets are `sealed class`, never `record` (a record's `ToString()` prints every property).
 
 ## Working with the Owner
@@ -316,6 +329,7 @@ Run every applicable check before marking an epic Implemented or Complete:
 
 - **Build:** `.venv/bin/python build.py build`
 - **Tests:** `.venv/bin/python build.py test` (tests/)
+- **Tests on PostgreSQL + S3 (from the PostgreSQL provider epic on; needs Docker):** the same suite with `PEAKMEDIA_TEST_DB=postgres`, against throwaway PostgreSQL and MinIO containers
 - **Lint / format:** `dotnet format PeakMediaMcpServers.sln --verify-no-changes`
 - **Live upstream:** `.venv/bin/python build.py test-live` — one real OpenRouter call (~$0.001); must report 1 passed, 0 skipped. Needs a real key in `.env` or `PEAK_MEDIA_LIVE_OPENROUTER_API_KEY`.
 - **Run the tool:** `.venv/bin/python build.py smoke` lists the tools (starts and stops its own gateway against the test sign-in server; no browser; needs port 5108 free, so it runs first); then `.venv/bin/python build.py start`, `curl http://localhost:5108/version` → `{"name":"PeakMediaRemoteMcpServer","version":"<semver>"}`, `.venv/bin/python build.py stop`; stdio: `dotnet run --project src/PeakMediaMcpServer -- --version` → `PeakMediaMcpServer v<semver>`, exit 0
@@ -328,10 +342,19 @@ Run every applicable check before marking an epic Implemented or Complete:
   server never touches the shared key — it reads the user's own `PEAK_MEDIA_OPENROUTER_API_KEY`
   (legacy fallback `TTS_OPENROUTER_API_KEY`, same as the peak-media skills) and has no database.
 - Every usage-log, quota, and cache record that belongs to a caller carries the caller's Okta subject.
-- SQLite lives at `Storage:DatabasePath` (default `data/peakmedia.db`; `/app/data` on a mounted
-  volume in the container). An unwritable directory falls back to a temp path with a loud warning,
-  as in Bitbucket — that fallback does not survive a restart.
-- Tests never call real OpenRouter or real Okta — use `tests/Fakes/` and the stub JWT issuer.
+- SQLite (the default provider) lives at `Storage:DatabasePath` (default `data/peakmedia.db`;
+  `/app/data` on a mounted volume in the container). An unwritable directory falls back to a temp
+  path with a loud warning, as in Bitbucket — that fallback does not survive a restart.
+- Every store, migration, and query works on both SQLite and PostgreSQL: portable SQL with `@name`
+  parameters, explicit `id` columns (no `rowid`), `lower()` in place of `COLLATE NOCASE`,
+  `CAST(SUM(...) AS BIGINT)`, `catch (DbException)`. Dialect differences (identity DDL, locks,
+  schema introspection) go through the dialect seam only.
+- Stateless mode keeps no state in process memory or on local disk that another copy of the
+  gateway would need: shared state goes in the database or the audio store; cross-copy work
+  (migrations, eviction) takes a database lock on PostgreSQL.
+- Switching an existing gateway to PostgreSQL or S3 starts with empty data — there is no import.
+- Tests never call real OpenRouter, real Okta, or real AWS — use `tests/Fakes/`, the stub JWT
+  issuer, a fake IAM token generator, and throwaway PostgreSQL / MinIO containers.
 - Image generation is a growth note only — do not build it until it is planned as an epic.
 - Dashboard work: look every Blazor Blueprint UI component up through the `blazorblueprint` MCP
   server before using it (see UX Baseline → Blazor Blueprint tooling); never write `Bb*` markup

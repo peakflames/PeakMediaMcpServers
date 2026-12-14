@@ -1,0 +1,26 @@
+id = "CR-uJKMKAN"
+date = 2026-12-11
+kind = "supersede"
+title = "Daily log file becomes optional through Logging:File:Enabled"
+reason = """
+A container with a read-only root filesystem cannot write a log file, so the gateway gains the
+Logging:File:Enabled switch (default true). The unconditional requirement became false when the
+switch is off; its successor keeps the daily file unless the switch is false, and the off case is a
+separate requirement (TOR-12-9KjRa1v)."""
+approved_via = "docs-branch"
+approved_by = "ebakkum"
+refs = []
+keywords = ["log file", "daily rolling file", "Logging:File:Enabled", "read-only filesystem"]
+
+[[changes]]
+tor = "TOR-01-mDo59qy"
+feature_file = "01-service-foundation.feature.md"
+fingerprint = "b870396eccb9"
+successors = ["TOR-01-hKj2s2e"]
+traced_to = ["vision §6", "CLAUDE.md Tool Hygiene & Operability: Logging convention"]
+text = '''
+Scenario: [TOR-01-mDo59qy] The gateway shall write its log records to a daily rolling file under 'logs/' next to the binary as well as to standard error
+    Given the gateway is started on the UTC date 2026-11-12
+    When the client sends GET /version
+    Then a file whose name contains "20261112" should exist under the 'logs/' directory next to the gateway binary
+    And that file should contain a record matching /\[INF\] PeakMediaRemoteMcpServer v\d+\.\d+\.\d+ starting$/'''
