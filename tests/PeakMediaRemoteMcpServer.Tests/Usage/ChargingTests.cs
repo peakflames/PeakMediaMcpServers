@@ -26,7 +26,7 @@ public class ChargingTests
         Assert.Equal("3", usage["clips synthesized"]);
     }
 
-    // TOR-05-dFazrDm (in-process half; ChargingProcessTests checks the [WRN] record in the gateway's log):
+    // TOR-05-dFazrDm (in part; UsageProcessTests checks the charge and the [WRN] record together):
     // every generation-statistics request fails, so a 1,000-character clip is charged the configured
     // price of the model for 1,000 characters.
     [Fact]

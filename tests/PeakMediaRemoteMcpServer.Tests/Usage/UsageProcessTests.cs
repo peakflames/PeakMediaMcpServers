@@ -44,21 +44,31 @@ public class UsageProcessTests
         }
     }
 
-    // TOR-05-dFazrDm (log half; ChargingTests checks the charged amount): every generation-statistics
-    // request fails, and the gateway's log holds a [WRN] record saying the cost was estimated from the
-    // configured price.
+    // TOR-05-dFazrDm: every generation-statistics request fails, so the 1,000-character clip's costUsd is
+    // the configured price of the default model (set here to $0.0037 per 1,000 characters), and the
+    // gateway's log holds a [WRN] record saying the cost was estimated from the configured price.
     [Fact]
     public async Task TOR_05_dFazrDm_estimated_cost_is_logged_as_a_warning()
     {
         await using var openRouter = await FakeOpenRouter.StartListeningAsync();
         openRouter.GenerationNotReadyFor = int.MaxValue;
         using var data = new TempDirectory();
+        var clipText = string.Concat(Enumerable.Repeat("Word ", 200));
+        Assert.Equal(1000, clipText.Length);
+        // Models[0] is the default model in appsettings.json.
+        var price = new Dictionary<string, string?> { ["Tts__Models__0__PriceUsdPerThousandCharacters"] = "0.0037" };
 
-        var (text, process) = await RunOneNarrationAsync(openRouter, data, string.Concat(Enumerable.Repeat("Word ", 200)));
+        var (text, process) = await RunOneNarrationAsync(openRouter, data, clipText, price);
 
         using (process)
         {
             Assert.False(text.StartsWith("ERROR:", StringComparison.Ordinal), text);
+            // Accepts CRLF: the result's JSON block uses the server's line ends (NarrationClient.Entries matches LF only).
+            var block = Assert.Single(Regex.Matches(text, "```json\\r?\\n(.*?)\\r?\\n```", RegexOptions.Singleline));
+            using var entries = JsonDocument.Parse(block.Groups[1].Value);
+            var entry = Assert.Single(entries.RootElement.EnumerateArray().ToList());
+            Assert.False(entry.GetProperty("cached").GetBoolean());
+            Assert.Equal(0.0037m, entry.GetProperty("costUsd").GetDecimal());
             Assert.Contains(
                 process.StderrLines,
                 line => line.Contains("[WRN]", StringComparison.Ordinal)
@@ -66,7 +76,8 @@ public class UsageProcessTests
         }
     }
 
-    private static async Task<(string Text, ServerProcess Process)> RunOneNarrationAsync(FakeOpenRouter openRouter, TempDirectory data, string clipText)
+    private static async Task<(string Text, ServerProcess Process)> RunOneNarrationAsync(
+        FakeOpenRouter openRouter, TempDirectory data, string clipText, IReadOnlyDictionary<string, string?>? settings = null)
     {
         await using var stub = await StubOidcIssuer.StartAsync();
         var port = FreePort.Next();
@@ -78,6 +89,11 @@ public class UsageProcessTests
         environment["OpenRouter__RetryDelayMs"] = "1";
         environment["OpenRouter__CostLookupDelaysMs__0"] = "1";
         environment["OpenRouter__CostLookupDelaysMs__1"] = "2";
+        foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
+        {
+            environment[key] = value;
+        }
+
         var process = GatewayProcess.Start(environment);
         try
         {
