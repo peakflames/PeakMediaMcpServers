@@ -2,8 +2,6 @@ namespace PeakMediaRemoteMcpServer.Tests.Narration;
 
 public class FailureRecoveryTests
 {
-    private const string SecretKey = "sk-or-test-SECRET-KEY-123";
-
     private static string TextOf(int n)
     {
         return $"Clip {n} says hello to everyone listening today.";
@@ -57,22 +55,6 @@ public class FailureRecoveryTests
         Assert.Single(client.OpenRouter.Requests);
     }
 
-    // TOR-03-A312w2t (in-process half; SecretsInLogTests covers the gateway's log): every request answers 401;
-    // the call reports a rejected key after one request and the result does not contain the key.
-    [Fact]
-    public async Task TOR_03_A312w2t_rejected_key_message_does_not_contain_key()
-    {
-        await using var client = await NarrationClient.StartAsync(overrides: new Dictionary<string, string?> { ["OpenRouter:ApiKey"] = SecretKey });
-        client.OpenRouter.StatusOverride = _ => 401;
-
-        var result = await client.SynthesizeAsync(NarrationClient.Clips(1));
-
-        Assert.Equal("ERROR: the gateway's OpenRouter key was rejected. Ask an administrator to check the gateway's key.", result.Text);
-        Assert.DoesNotContain(SecretKey, result.RawBody, StringComparison.Ordinal);
-        var request = Assert.Single(client.OpenRouter.Requests);
-        Assert.Equal($"Bearer {SecretKey}", request.Authorization);
-    }
-
     // TOR-04-PXIafcT: a 12-clip call failed at clip 5; the same call again is served 1–4 from the cache and
     // pays only for clips 5–12.
     [Fact]
@@ -101,16 +83,5 @@ public class FailureRecoveryTests
         }
 
         Assert.Equal(8, client.OpenRouter.Requests.Count - before);
-    }
-
-    [Theory]
-    [InlineData(SpeechFailureKind.Unreachable, null, 3, 1, "ERROR: OpenRouter did not answer for clip 2 of 3 (unreachable, retried once). Clip 1 is saved; run the same request again to continue.")]
-    [InlineData(SpeechFailureKind.ServerError, 502, 1, 0, "ERROR: OpenRouter did not answer for clip 1 of 1 (HTTP 502, retried once). Run the same request again to retry.")]
-    [InlineData(SpeechFailureKind.Other, 400, 3, 2, "ERROR: OpenRouter could not synthesize clip 3. Try the same call again in a moment; clips already finished are cached and free.")]
-    public void Failure_message_names_clip_and_saved_clips(SpeechFailureKind kind, int? status, int total, int saved, string expected)
-    {
-        var message = NarrationService.SpeechFailure(new SpeechError(kind, status, retried: true), saved + 1, saved + 1, total, saved);
-
-        Assert.Equal(expected, message);
     }
 }

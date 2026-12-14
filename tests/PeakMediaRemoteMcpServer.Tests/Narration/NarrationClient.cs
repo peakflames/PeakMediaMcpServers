@@ -203,21 +203,6 @@ public sealed class NarrationClient : IAsyncDisposable
         return [.. document.RootElement.GetProperty("result").GetProperty("tools").EnumerateArray().Select(t => t.Clone())];
     }
 
-    /// <summary>The tool names from a signed-in <c>tools/list</c>.</summary>
-    public async Task<IReadOnlyList<string>> ListToolNamesAsync()
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/mcp")
-        {
-            Content = new StringContent("""{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}""", Encoding.UTF8, "application/json"),
-        };
-        request.Headers.Accept.ParseAdd("application/json");
-        request.Headers.Accept.ParseAdd("text/event-stream");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", AccessToken);
-        using var response = await Host.Client.SendAsync(request);
-        using var document = await TestSignIn.ReadJsonRpcAsync(response);
-        return [.. document.RootElement.GetProperty("result").GetProperty("tools").EnumerateArray().Select(t => t.GetProperty("name").GetString()!)];
-    }
-
     /// <summary>The clip entries of the result's single fenced JSON block.</summary>
     public static IReadOnlyList<JsonElement> Entries(string text)
     {

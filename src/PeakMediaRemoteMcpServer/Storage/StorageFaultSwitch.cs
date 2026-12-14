@@ -21,8 +21,6 @@ public sealed class StorageFaultSwitch
 
     public TimeSpan Delay { get; }
 
-    public bool IsActive => Fail || Delay > TimeSpan.Zero;
-
     public static StorageFaultSwitch FromEnvironment(string? value, bool isProduction, Microsoft.Extensions.Logging.ILogger logger)
     {
         if (string.IsNullOrWhiteSpace(value))

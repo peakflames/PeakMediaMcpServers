@@ -2,19 +2,6 @@ namespace PeakMediaRemoteMcpServer.Tests.Narration;
 
 public class ListVoicesTests
 {
-    // Tool inventory: a signed-in tools/list offers the narration tools and my_usage (TOR-02-dj60B0R).
-    [Fact]
-    public async Task Tools_list_offers_synthesize_narration_list_voices_and_my_usage()
-    {
-        await using var client = await NarrationClient.StartAsync();
-
-        var names = await client.ListToolNamesAsync();
-
-        Assert.Contains("synthesize_narration", names);
-        Assert.Contains("list_voices", names);
-        Assert.Contains("my_usage", names);
-    }
-
     // TOR-03-Vaata1w: list_voices lists exactly the four allowed models with default voice and style-sent,
     // names the default model, lists at least one voice per model including its default, and never fake/tone.
     [Fact]

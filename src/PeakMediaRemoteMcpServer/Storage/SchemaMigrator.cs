@@ -9,7 +9,7 @@ namespace PeakMediaRemoteMcpServer.Storage;
 public sealed class SchemaMigrator
 {
     /// <summary>Ordered migrations: (version, SQL). Append only; never edit a shipped entry.</summary>
-    public static readonly IReadOnlyList<(int Version, string Sql)> Migrations =
+    private static readonly IReadOnlyList<(int Version, string Sql)> Migrations =
     [
         // 1 — sign-in (Epic 7BASFbp): key/value metadata (the token-signing key), the users table whose
         // subject is the owner key every later table carries, and the broker's OAuth state. Times are
