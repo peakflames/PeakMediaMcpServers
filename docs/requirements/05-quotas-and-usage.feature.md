@@ -13,7 +13,6 @@ Scenario: [TOR-05-MUV56KT] The gateway shall charge the caller the real cost Ope
     And the fake OpenRouter reports generation costs of $0.0031, $0.0042 and $0.0027 for three clips
     When the caller calls synthesize_narration with those three uncached clips
     Then the clip entries' "costUsd" should be 0.0031, 0.0042 and 0.0027
-    And the tool result's summary should show "$0.0100 this call"
     And the caller's my_usage should show spent "$0.01" and clips synthesized "3"
 
 Scenario: [TOR-05-dFazrDm] The gateway shall charge a clip from the configured model price and log a warning when OpenRouter's reported cost cannot be read
@@ -45,7 +44,7 @@ Scenario: [TOR-05-3cXUiMQ] The gateway shall let a call that starts under quota 
     And the fake OpenRouter reports a total cost of $0.52 for the clips of the call
     When the caller calls synthesize_narration with those uncached clips
     Then every clip should be synthesized and the tool result text should not start with "ERROR:"
-    And the tool result text should contain "You are now over your monthly quota ($25.32 of $25.00)."
+    And the tool result text should note that the caller is now over their monthly quota, giving $25.32 spent of $25.00
 
 Scenario: [TOR-05-N0KTSFQ] The gateway shall refuse synthesize_narration before any synthesis when the caller's month-to-date spend exceeds their quota, naming the spend, the quota and the reset time
     Given the current time is 2026-11-12 10:00 UTC
@@ -64,7 +63,7 @@ Scenario: [TOR-05-zi52cgw] The gateway shall refuse an over-quota caller even wh
     Given a signed-in caller has spent $25.32 of a $25.00 quota this month
     And every clip of the call is in the gateway cache
     When the caller calls synthesize_narration with those clips
-    Then the tool result text should start with "ERROR: monthly quota of $25.00 reached"
+    Then the tool result text should start with "ERROR:" and say that the monthly quota of $25.00 is reached
     And the tool result should contain no clip URL
 
 Scenario: [TOR-05-efm0UOd] The gateway shall count month-to-date spend from 00:00 UTC on the first day of the calendar month

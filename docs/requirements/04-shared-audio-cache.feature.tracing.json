@@ -90,6 +90,15 @@
         "conops": [{"scenario": "S3", "step": 2, "paraphrase": "Every cache hit has its last-used time refreshed as it is recorded."}],
         "claude_md": []
       }
+    },
+    {
+      "id": "TOR-04-G6tQLOx",
+      "rationale": "Split from TOR-04-csNgnyQ by CR-uoXRsbx: its second promise became a requirement of its own.",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: quotas and usage", "paraphrase": "The caller's my_usage counts a clip served from cache as a hit, and cache hits cost nothing, so the caller's spend does not rise."}],
+        "conops": [{"scenario": "S2", "step": 5, "paraphrase": "Every cache hit writes a usage row at zero cost, which is what lets the caller's count of hits rise without any spend."}],
+        "claude_md": []
+      }
     }
   ],
   "coverage_gaps": []

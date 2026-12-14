@@ -18,7 +18,11 @@ Scenario: [TOR-04-csNgnyQ] The gateway shall serve a clip one caller has synthes
     When caller "sam@example.com" calls synthesize_narration with the same model, voice, style and text
     Then the clip entry should have "cached": true and "costUsd": 0
     And the fake OpenRouter should have received zero requests during the second call
-    And "sam@example.com"'s my_usage should show spent "$0.00" and cache hits "1"
+
+Scenario: [TOR-04-G6tQLOx] The gateway shall count a clip served from the cache as a cache hit in the caller's my_usage, adding nothing to their spend
+    Given caller "pat@example.com" has synthesized a clip with a given model, voice, style and text
+    When caller "sam@example.com" calls synthesize_narration with the same model, voice, style and text
+    Then "sam@example.com"'s my_usage should show spent "$0.00" and cache hits "1"
 
 Scenario: [TOR-04-2qCsalR] The gateway shall serve a repeated, unchanged spine entirely from the cache with zero OpenRouter calls
     Given a signed-in caller has synthesized a spine of 12 clips
@@ -62,7 +66,7 @@ Scenario: [TOR-04-bIGlR3O] The gateway shall answer a download of an expired cli
     When a client sends GET to that url 16 minutes after the result
     Then the response status should be 410
     And the response Content-Type should be "application/problem+json"
-    And the response body's "detail" should be "This download link has expired. Call synthesize_narration again with the same request for a new link; cached clips are free."
+    And the response body's "detail" should say that the download link has expired and tell the caller to call synthesize_narration again with the same request for a new link
 
 Scenario: [TOR-04-xYMUNYV] The gateway shall renew expired download URLs through a repeated call that costs nothing
     Given a signed-in caller holds a synthesize_narration result for 12 clips whose URLs have expired

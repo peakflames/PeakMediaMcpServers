@@ -194,6 +194,15 @@
         "conops": [{"scenario": "S7", "step": 6, "paraphrase": "A 401 from OpenRouter returns an ERROR asking an administrator to check the key, and the key never appears in the message."}],
         "claude_md": []
       }
+    },
+    {
+      "id": "TOR-03-8QC2DvA",
+      "rationale": "Split from TOR-03-eKeTzs6 by CR-uoXRsbx: its second promise became a requirement of its own.",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Narration tools (gateway and stdio)", "paraphrase": "Each clip's result reports its audio length, so the caller can place every clip in the spine from the reported durations."}, {"section": "§10 — Data Strategy", "paraphrase": "The audio is 16-bit mono at 24 kHz, so the WAV data length converts to milliseconds at a fixed 48 bytes per millisecond."}],
+        "conops": [{"scenario": "S2", "step": 7, "paraphrase": "The per-clip JSON block the caller receives carries the audio duration that the skill uses to lay out the narration."}],
+        "claude_md": []
+      }
     }
   ],
   "coverage_gaps": []

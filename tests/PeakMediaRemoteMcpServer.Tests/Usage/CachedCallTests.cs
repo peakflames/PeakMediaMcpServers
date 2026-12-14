@@ -4,6 +4,7 @@ public class CachedCallTests
 {
     // TOR-04-csNgnyQ: pat synthesizes a clip; sam asks for the same model, voice, style and text and is
     // served from the cache at no cost, with no OpenRouter request; sam's my_usage shows $0.00 and 1 hit.
+    // Cites TOR-04-G6tQLOx
     [Fact]
     public async Task TOR_04_csNgnyQ_another_callers_clip_is_served_from_the_cache_for_free()
     {

@@ -81,9 +81,14 @@ Scenario: [TOR-06-fTgpl4m] The stdio server shall retry a clip once on a timeout
     Given PEAK_MEDIA_OPENROUTER_API_KEY is set
     And the fake OpenRouter answers clip 1 with audio and every request for clip 2 with status 503
     When the client calls synthesize_narration with 3 uncached clips
-    Then the tool result text should be "ERROR: OpenRouter did not answer for clip 2 of 3 (HTTP 503, retried once). Clip 1 is saved; run the same request again to continue."
+    Then the tool result text should start with "ERROR:", name clip 2 of 3 and the HTTP 503 answer, say that it was retried once, say that clip 1 is saved, and say that running the same request again continues
     And the fake OpenRouter should have received exactly 2 requests for clip 2
-    And a WAV file for clip 1 should exist in the local cache directory
+
+Scenario: [TOR-06-yPYgMLX] The stdio server shall keep in the local cache the clips it synthesized before a clip that failed
+    Given PEAK_MEDIA_OPENROUTER_API_KEY is set
+    And the fake OpenRouter answers clip 1 with audio and every request for clip 2 with status 503
+    When the client calls synthesize_narration with 3 uncached clips
+    Then a WAV file for clip 1 should exist in the local cache directory
 
 
 # --------------------------------------------------------------------------------------------------

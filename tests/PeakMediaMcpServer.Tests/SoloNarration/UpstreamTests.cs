@@ -37,6 +37,7 @@ public class UpstreamTests
     }
 
     // TOR-06-fTgpl4m: clip 2 always answers 503; it is retried once, then the call fails naming clip 2, with clip 1 saved.
+    // Cites TOR-06-yPYgMLX
     [Fact]
     public async Task TOR_06_fTgpl4m_retries_once_then_fails_naming_the_clip()
     {
