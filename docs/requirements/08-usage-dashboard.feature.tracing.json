@@ -614,6 +614,44 @@
         ],
         "claude_md": []
       }
+    },
+    {
+      "id": "TOR-08-eVJqZ9F",
+      "traces_to": {
+        "vision": [
+          {
+            "section": "§8 — Key Business Scenarios",
+            "paraphrase": "A person without the admin role is never offered admin pages, so the dashboard must also refuse them other users' email and usage on those addresses."
+          }
+        ],
+        "conops": [
+          {
+            "scenario": "S8",
+            "step": 4,
+            "paraphrase": "A non-admin who opens an admin address directly gets a refusal page instead of any other user's data."
+          }
+        ],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-08-alPEMO0",
+      "traces_to": {
+        "vision": [
+          {
+            "section": "§8 — Key Business Scenarios",
+            "paraphrase": "A user checking usage in the browser sees their own month on My usage, so other people's emails stay off that page."
+          }
+        ],
+        "conops": [
+          {
+            "scenario": "S8",
+            "step": 3,
+            "paraphrase": "My Usage presents only the signed-in person's own figures, with no other user's identity shown."
+          }
+        ],
+        "claude_md": []
+      }
     }
   ],
   "coverage_gaps": []

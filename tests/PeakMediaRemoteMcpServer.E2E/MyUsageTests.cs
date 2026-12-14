@@ -11,6 +11,7 @@ public sealed class MyUsageTests(BrowserFixture browser)
         return page.Locator($"main [data-stat='{card}'] .stat-value");
     }
 
+    // Cites TOR-08-alPEMO0
     [Fact]
     public async Task TOR_08_v8yv7CR_stat_cards_show_the_callers_own_figures()
     {

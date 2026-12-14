@@ -217,6 +217,7 @@ public sealed class UserDetailTests(BrowserFixture browser)
         await page.Context.CloseAsync();
     }
 
+    // Cites TOR-09-0ENTCY4
     [Fact]
     public async Task TOR_09_RA5qSsd_invalid_amount_is_named_next_to_the_field_and_focused()
     {

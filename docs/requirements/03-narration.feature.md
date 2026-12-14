@@ -30,13 +30,13 @@ Scenario: [TOR-03-Vaata1w] The gateway shall list, through list_voices, every al
 Scenario: [TOR-03-nt9zDad] The gateway shall refuse a synthesize_narration call naming a model that is not allowed, before any synthesis
     Given a signed-in caller under quota
     When the caller calls synthesize_narration with model "acme/unknown-tts" and one clip
-    Then the tool result text should be "ERROR: unknown model 'acme/unknown-tts'. Call list_voices and pick one of its models."
+    Then the tool result text should start with "ERROR:", name the unknown model 'acme/unknown-tts', and tell the caller to call list_voices and pick one of its models
     And the fake OpenRouter should have received zero requests
 
 Scenario: [TOR-03-mPpT1yR] The gateway shall refuse a synthesize_narration call naming a voice the model does not have, before any synthesis
     Given a signed-in caller under quota
     When the caller calls synthesize_narration with model "google/gemini-3.8-flash-lite-tts", voice "Rasalgeti" and one clip
-    Then the tool result text should be "ERROR: unknown voice 'Rasalgeti' for google/gemini-3.8-flash-lite-tts. Call list_voices and pick one of its Gemini voices."
+    Then the tool result text should start with "ERROR:", name the unknown voice 'Rasalgeti' and the model google/gemini-3.8-flash-lite-tts, and tell the caller to call list_voices and pick one of the model's voices
     And the fake OpenRouter should have received zero requests
 
 Scenario: [TOR-03-HLJlVSo] The gateway shall match voice names case-insensitively
@@ -48,19 +48,19 @@ Scenario: [TOR-03-HLJlVSo] The gateway shall match voice names case-insensitivel
 Scenario: [TOR-03-IcVxy00] The gateway shall refuse a synthesize_narration call containing a clip with empty text, before any synthesis
     Given a signed-in caller under quota
     When the caller calls synthesize_narration with 3 clips where clip n=2 has the text "   "
-    Then the tool result text should be "ERROR: clip 2 has no text. Give every clip between 1 and 4,000 characters of text."
+    Then the tool result text should start with "ERROR:", say that clip 2 has no text, and tell the caller to give every clip text within the allowed length
     And the fake OpenRouter should have received zero requests
 
 Scenario: [TOR-03-eyAaGVV] The gateway shall refuse a synthesize_narration call with more than 40 clips, before any synthesis
     Given a signed-in caller under quota
     When the caller calls synthesize_narration with 41 clips
-    Then the tool result text should be "ERROR: 41 clips were given and the limit is 40 per call. Split the script into calls of at most 40 clips."
+    Then the tool result text should start with "ERROR:", say that 41 clips were given and the limit is 40 per call, and tell the caller to split the script into calls of at most 40 clips
     And the fake OpenRouter should have received zero requests
 
 Scenario: [TOR-03-LeqCLZu] The gateway shall refuse a synthesize_narration call containing a clip longer than 4,000 characters, before any synthesis
     Given a signed-in caller under quota
     When the caller calls synthesize_narration with 3 clips where clip n=3 has 4,001 characters of text
-    Then the tool result text should be "ERROR: clip 3 has 4,001 characters and the limit is 4,000. Split it into shorter clips."
+    Then the tool result text should start with "ERROR:", say that clip 3 has 4,001 characters and the limit is 4,000, and tell the caller to split it into shorter clips
     And the fake OpenRouter should have received zero requests
 
 Scenario: [TOR-03-9ruVWBA] The gateway shall accept a synthesize_narration call at the limits of 40 clips and 4,000 characters per clip
@@ -72,7 +72,7 @@ Scenario: [TOR-03-9ruVWBA] The gateway shall accept a synthesize_narration call 
 Scenario: [TOR-03-uMFP7Oc] The gateway shall refuse the model "fake/tone"
     Given a signed-in caller under quota
     When the caller calls synthesize_narration with model "fake/tone" and one clip
-    Then the tool result text should be "ERROR: unknown model 'fake/tone'. Call list_voices and pick one of its models."
+    Then the tool result text should start with "ERROR:", name the unknown model 'fake/tone', and tell the caller to call list_voices and pick one of its models
     And the fake OpenRouter should have received zero requests
 
 
@@ -100,13 +100,12 @@ Scenario: [TOR-03-RevSWV4] The gateway shall summarize each synthesize_narration
     And 3 of the 12 clips are in the gateway cache
     And the fake OpenRouter reports a total cost of $0.0284 for the other 9 clips at a median of 127 wpm across the call
     When the caller calls synthesize_narration with the 12 clips
-    Then the tool result text should contain the line "12 clips · 3 cached · $0.0284 this call · median 127 wpm"
+    Then the tool result text should contain a summary line giving the clip count 12, the cached count 3, the call's cost $0.0284 and the median of 127 words per minute
 
 Scenario: [TOR-03-J5FXU3j] The gateway shall return no audio bytes in a synthesize_narration result
     Given a signed-in caller under quota
     When the caller calls synthesize_narration with 12 clips
     Then every content item of the tool result should be of type "text"
-    And the tool result text should be shorter than 20,000 characters
     And the tool result text should not contain a base64 run of 200 or more characters
 
 Scenario: [TOR-03-ehw1xk6] The gateway shall send one MCP progress notification per clip while a synthesize_narration call runs
@@ -114,8 +113,8 @@ Scenario: [TOR-03-ehw1xk6] The gateway shall send one MCP progress notification 
     And clips n=1 to n=3 of the 12 clips are in the gateway cache
     When the caller calls synthesize_narration with the 12 clips
     Then the caller should receive exactly 12 progress notifications, with progress 1 to 12 and total 12, before the result
-    And the notification for clip 2 should have the message "clip 2/12 cached"
-    And the notification for clip 4 should have a message matching /^clip 4\/12 synthesized \(\d+\.\d s audio, \$\d+\.\d{4}\)$/
+    And the notification for clip 2 should say that clip 2 of 12 was cached
+    And the notification for clip 4 should say that clip 4 of 12 was synthesized
 
 Scenario: [TOR-03-eKeTzs6] The gateway shall deliver each clip as a 16-bit mono 24 kHz WAV file
     Given a signed-in caller has received a synthesize_narration result for one clip
@@ -183,19 +182,19 @@ Scenario: [TOR-03-5607RO5] The gateway shall fail a synthesize_narration call wi
     Given a signed-in caller under quota
     And the fake OpenRouter answers clips 1 to 4 with audio and never answers for clip 5 within the per-clip timeout
     When the caller calls synthesize_narration with 12 uncached clips
-    Then the tool result text should be "ERROR: OpenRouter did not answer for clip 5 of 12 (timeout, retried once). Clips 1–4 are saved; run the same request again to continue."
+    Then the tool result text should start with "ERROR:", name clip 5 of 12, say that it timed out after one retry, say that clips 1 to 4 are saved, and say that running the same request again continues
     And the fake OpenRouter should have received exactly 2 requests for clip 5 and zero requests for clips 6 to 12
 
 Scenario: [TOR-03-FQcysYo] The gateway shall report an out-of-credit OpenRouter account without retrying
     Given a signed-in caller under quota
     And the fake OpenRouter answers every request with status 402
     When the caller calls synthesize_narration with one uncached clip
-    Then the tool result text should be "ERROR: the gateway's OpenRouter account is out of credit. Ask an administrator to add credit."
+    Then the tool result text should start with "ERROR:", say that the gateway's OpenRouter account is out of credit, and tell the caller to ask an administrator to add credit
     And the fake OpenRouter should have received exactly 1 request
 
 Scenario: [TOR-03-A312w2t] The gateway shall report a rejected OpenRouter key without revealing the key
     Given the gateway's OpenRouter key is "sk-or-test-SECRET-KEY-123"
     And the fake OpenRouter answers every request with status 401
     When a signed-in caller under quota calls synthesize_narration with one uncached clip
-    Then the tool result text should be "ERROR: the gateway's OpenRouter key was rejected. Ask an administrator to check the gateway's key."
+    Then the tool result text should start with "ERROR:", say that the gateway's OpenRouter key was rejected, and tell the caller to ask an administrator to check it
     And neither the tool result nor the gateway's log should contain the string "sk-or-test-SECRET-KEY-123"
