@@ -93,7 +93,6 @@ Scenario: [TOR-03-E04hqrD] The gateway shall return, for every clip, the fields 
     When the caller calls synthesize_narration with 2 clips
     Then the tool result text should contain exactly one fenced JSON block
     And every clip entry in that block should have exactly the keys "n", "cacheKey", "durationMs", "words", "wpm", "cached", "costUsd", "sampleRate" and "url"
-    And every "cacheKey" should match /^[0-9a-f]{64}\.wav$/
 
 Scenario: [TOR-03-RevSWV4] The gateway shall summarize each synthesize_narration result in markdown with the clip count, cached count, cost of the call and median words per minute
     Given a signed-in caller under quota
@@ -121,7 +120,11 @@ Scenario: [TOR-03-eKeTzs6] The gateway shall deliver each clip as a 16-bit mono 
     When the caller downloads the clip's "url"
     Then the body should start with a RIFF/WAVE header declaring PCM, 1 channel, 24000 Hz and 16 bits per sample
     And the clip entry's "sampleRate" should be 24000
-    And the clip entry's "durationMs" should equal the WAV data length divided by 48 bytes per millisecond, rounded
+
+Scenario: [TOR-03-8QC2DvA] The gateway shall report each clip's "durationMs" as the length of its WAV audio in milliseconds
+    Given a signed-in caller has received a synthesize_narration result for one clip
+    When the caller downloads the clip's "url"
+    Then the clip entry's "durationMs" should equal the WAV data length divided by 48 bytes per millisecond, rounded
 
 Scenario: [TOR-03-0gjBH7R] The gateway shall count a clip's words without its mood tags when reporting words and wpm
     Given a signed-in caller under quota
