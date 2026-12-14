@@ -1,5 +1,7 @@
 # Rewording review — the 9 requirements step 17 left out because their tests failed on Windows (2026-12-14)
 
+Applied in CR-uoXRsbx on 2026-12-14; left out: TOR-06-heFgF6C (its only citing test skips on Windows; plan step 17d applies it on macOS or Linux).
+
 Step 17a of [plan-2026-12-14-13-39.md](plan-2026-12-14-13-39.md). Nothing here is applied yet: the requirement files are unchanged. No requirement is deleted and no test is removed.
 
 **Where this list comes from.** Step 15 drafted these 9 entries in [rewording-review-2026-12-14-15-24.md](rewording-review-2026-12-14-15-24.md). A fresh agent checked them there, and step 16 marked them. Step 17 applied that list but left these 9 out, because their tests failed on Windows. Commit f657546 fixed the tests on Windows, so the 9 come back here. Each entry is copied from that list unchanged, except where this list says otherwise. Every requirement still reads exactly as it did then. Since then, three things changed:

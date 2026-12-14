@@ -141,6 +141,15 @@
         ],
         "claude_md": [{"section": "Tool Hygiene & Operability", "line": "Error message standard", "paraphrase": "The rejected-key error names the problem and the user's next action, and it leaves the key out."}]
       }
+    },
+    {
+      "id": "TOR-06-yPYgMLX",
+      "rationale": "Split from TOR-06-fTgpl4m by CR-uoXRsbx: its second promise became a requirement of its own.",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Narration tools (gateway and stdio)", "paraphrase": "Each clip is cached as soon as it is made and stays cached and charged when a later clip fails, so finished work is never lost."}, {"section": "§6 — MVP Scope Summary / Stdio server", "paraphrase": "The stdio server writes its WAV files into the local cache directory, which is where the finished clips must remain."}],
+        "conops": [{"scenario": "S7", "step": 1, "paraphrase": "Clips made before a failure are synthesized and cached, so the user keeps the finished work when a later clip fails."}],
+        "claude_md": []
+      }
     }
   ],
   "coverage_gaps": []

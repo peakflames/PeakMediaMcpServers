@@ -3,7 +3,7 @@ owner: Todd Schavey
 implemented: 2026-11-13
 completed: 2026-11-13
 handoff: session-handoffs/epic-EYGrros-complete.md
-requirements: TOR-05-MUV56KT, TOR-05-dFazrDm, TOR-05-DIrxTPy, TOR-05-3JuMxwL, TOR-05-3cXUiMQ, TOR-05-N0KTSFQ, TOR-05-HqJn98D, TOR-05-zi52cgw, TOR-05-efm0UOd, TOR-05-babYeNE, TOR-05-bLVMjT4, TOR-05-0pHv4Fb, TOR-05-WmxtWmi, TOR-05-ryNGNXA, TOR-04-csNgnyQ, TOR-04-2qCsalR, TOR-04-xYMUNYV, TOR-02-dj60B0R, TOR-02-Dc8Z0Ge, TOR-01-65SaYiJ
+requirements: TOR-05-MUV56KT, TOR-05-dFazrDm, TOR-05-DIrxTPy, TOR-05-3JuMxwL, TOR-05-3cXUiMQ, TOR-05-N0KTSFQ, TOR-05-HqJn98D, TOR-05-zi52cgw, TOR-05-efm0UOd, TOR-05-babYeNE, TOR-05-bLVMjT4, TOR-05-0pHv4Fb, TOR-05-WmxtWmi, TOR-05-ryNGNXA, TOR-04-csNgnyQ, TOR-04-2qCsalR, TOR-04-xYMUNYV, TOR-02-dj60B0R, TOR-02-Dc8Z0Ge, TOR-01-65SaYiJ, TOR-04-G6tQLOx
 reverified: 2026-12-14
 verified:
   TOR-05-MUV56KT: da0e193efe29
@@ -26,3 +26,4 @@ verified:
   TOR-02-dj60B0R: 6a2803d6bf22
   TOR-02-Dc8Z0Ge: 74c2c46ec413
   TOR-01-65SaYiJ: 59835f3c797d
+  TOR-04-G6tQLOx: 3ae731971652
