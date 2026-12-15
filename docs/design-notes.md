@@ -728,8 +728,8 @@ can name, rather than on an unnamed setup step before migrations begin.
 binds. The message names the database and the next action. On SQLite both log an error and the gateway keeps
 starting (§72).
 
-**Rationale:** Not recorded in the handoff. A PostgreSQL gateway holds no local state to fall back on, so
-serving requests against a database it cannot use would fail every call.
+**Rationale:** Required by TOR-10-AvgPOKq and TOR-10-Js32034: a gateway without its schema must not answer
+(`Program.cs` `PrepareStorage`). The SQLite behavior predates this epic and is unchanged.
 
 ---
 
