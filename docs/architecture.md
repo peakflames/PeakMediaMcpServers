@@ -1,7 +1,8 @@
 # PeakMedia MCP Servers — Architecture Document
 
-> **Status:** Describes the as-built system through the user-detail-and-quota-editing epic (EwgA3Zf, v0.1.0):
-> the admin User Detail screen with quota override and reset (EwgA3Zf); the admin Usage and Cache screens and
+> **Status:** Describes the as-built system through the PostgreSQL database epic (FTQI5Jg, v0.1.0): the PostgreSQL
+> provider with password or RDS IAM sign-in (FTQI5Jg); the failure-recovery and cache-eviction epic (8nPWJzI); the
+> admin User Detail screen with quota override and reset (EwgA3Zf); the admin Usage and Cache screens and
 > their admin gate (G8jMzOz); the usage dashboard shell, sign-in and My Usage screen (Ail1fOL); the gateway's
 > per-user usage log, monthly quotas and `my_usage` tool (EYGrros); the stdio server's local clip cache and shared
 > narration tools (YVOjXtI). Sections for capabilities not yet built say so explicitly. Run `/peak-workflow:refresh-docs`
@@ -45,7 +46,7 @@ console variant serves single users with their own OpenRouter key.
 - **Local clip cache (stdio)** — one WAV file per clip, named by its cache key, in `PEAK_MEDIA_TTS_CACHE` or `~/.cache/peak-media/tts`. The same directory the peak-media skills download gateway clips into. No index, no eviction; a file counts as a hit only when it is a complete WAV.
 - **Okta** — OIDC issuer whose discovery document and JWKS validate caller tokens.
 - **Database** — `Storage:Database:Provider` = `Sqlite` (default; the file at `Storage:DatabasePath`, default `data/peakmedia.db`) or `Postgres` (the database in `ConnectionStrings:PeakMedia`): usage log, quotas, audio cache index, download tokens, eviction history and broker state, each caller-owned row keyed by Okta subject. On PostgreSQL no database file is written.
-- **Audio files** — the cached WAV files under `Storage:AudioDirectory` (default `audio/` beside the database; `/app/data/audio` in the container). Bounded by `Storage:CacheMaxGb` (default 10): least-recently-used clips are evicted (see §7).
+- **Audio files** — the cached WAV files under `Storage:AudioDirectory` (default `audio/` beside the database; `/app/data/audio` in the container). Bounded by `Storage:CacheMaxGb` (default 10): least-recently-used clips are evicted (see §7). An S3 audio store (`Storage:Audio:Provider`) is planned and not built; audio stays on the file system.
 
 ---
 
@@ -122,7 +123,7 @@ tests/PeakMediaMcpServer.Tests/    stdio tests (process-level; SoloNarration/ dr
 tests/PeakMediaRemoteMcpServer.Tests/  gateway tests (in-process + process-level); Dashboard/ (usage service, admin role mapping, shell served)
 tests/PeakMediaRemoteMcpServer.E2E/  Playwright (Chromium) end-to-end tests: hosts the real gateway (`Program.BuildApp`, real Kestrel, real SQLite) in-process and signs in through the stub issuer's redirect flow
 tests/StubSignIn/                  PeakMediaStubSignIn — console helper for `build.py smoke` (stub issuer + broker sign-in over a line protocol)
-tests/TestSupport/                 ServerProcess harness, RepoPaths, FreePort, TempDirectory, LogPatterns, ListLogger
+tests/TestSupport/                 ServerProcess harness, RepoPaths, FreePort, TempDirectory, LogPatterns, ListLogger, PostgresTestServer (one throwaway `postgres:17-alpine` container per run; Testcontainers)
 tests/Fakes/                       FakeOpenRouter (canned PCM at POST /api/v1/audio/speech, cost via generation lookup)
 tests/PeakMediaRemoteMcpServer.Tests/Narration/  one test file per narration TOR group; NarrationClient signs in through the real broker
 tests/StubAuthorizationServer/     StubOidcIssuer — stub OIDC provider (Okta stand-in) on real Kestrel
@@ -221,8 +222,8 @@ key); `users(subject PK, email, is_admin, first_seen_utc, last_seen_utc)` — th
 table references; `oauth_clients`; `oauth_transactions` (incl. the gateway's upstream PKCE verifier and
 nonce, consent-cookie hash); `oauth_codes(code_hash, subject → users, …)`; `oauth_refresh_tokens(token_hash,
 subject → users, client_id, expires_utc)`. Times are Unix seconds; codes, refresh tokens, client secrets
-and the consent cookie are stored only as SHA-256 hashes; no upstream (Okta) token is stored. A migration failure logs an error and startup
-continues (Known Issue in design-notes §66). Every table that holds a caller's records carries the
+and the consent cookie are stored only as SHA-256 hashes; no upstream (Okta) token is stored. On SQLite a migration failure logs an error and startup
+continues; on PostgreSQL it stops startup (design-notes §68, known issue §72). Every table that holds a caller's records carries the
 caller's Okta subject. `StorageFaultSwitch` (`PEAKMEDIA_TEST_STORAGE_FAULT=fail|delay:<ms>`) makes
 storage fail or slow down for tests and screen-state checks; it is ignored, with a Warning, in Production.
 
@@ -305,6 +306,7 @@ Server**, built with Blazor Blueprint UI (`BlazorBlueprint.Components` 4.2, `Bla
 
 - `BrokerJanitor` (hosted service) — every 10 minutes deletes expired sign-in transactions,
   authorization codes and refresh tokens. A failed sweep logs a warning and retries next tick.
+- `RdsIamTokenRefresher` (not a hosted service; runs only with `Storage:Database:Postgres:UseIamAuth`) — a timer that obtains a new RDS IAM token every 10 minutes, and once at start (design-notes §69).
 - `CacheEvictionService` (hosted service) — every `Storage:EvictionIntervalMinutes` (default 10), starting one interval after startup, runs `CacheEvictor`. The pass removes least-recently-used clips (cache file and index row, with their download links) while the cache exceeds `Storage:CacheMaxGb`, and deletes download links that expired more than 24 hours ago. A failed pass logs a warning and retries next tick (design-notes §31–§33).
 
 ---
@@ -318,6 +320,7 @@ Server**, built with Blazor Blueprint UI (`BlazorBlueprint.Components` 4.2, `Bla
 - `.github/workflows/docker-publish.yml` runs on `v*` tags: fails unless the tag equals
   `<Version>` in `Directory.Build.props`, publishes the container to Docker Hub, tags `latest`, syncs
   the README. Secrets `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` (organization secrets).
+- Not yet built: the stateless container settings (`GET /healthz`, `GET /readyz`, the S3 audio store, a read-only root filesystem). No such endpoint or S3 client exists in the source yet.
 - Runtime environment: `OpenRouter__ApiKey`, `Broker__UpstreamClientSecret` (both required — the
   gateway refuses to start without them), `Broker__UpstreamAuthority`, `Broker__UpstreamClientId`,
   `Broker__IssuerUri` (the public URL), `McpAuth__Resource` (= IssuerUri + `/mcp`), `Admin__Group`,
@@ -336,6 +339,7 @@ Server**, built with Blazor Blueprint UI (`BlazorBlueprint.Components` 4.2, `Bla
   or `OpenRouter__ApiKey` is unset.
 - The gateway also refuses to start when the OIDC provider is not configured (`Broker:UpstreamAuthority`,
   `Broker:UpstreamClientId`) or `McpAuth:Resource` ≠ `Broker:IssuerUri + "/mcp"`, or when `Storage:CacheMaxGb` is not greater than 0.
+  It also refuses an unknown `Storage:Database:Provider`, `Postgres` without `ConnectionStrings__PeakMedia`, and RDS IAM without a region.
 - **Gate.** `/mcp` requires a gateway access token: RS256 JWT signed by the persisted key in `app_meta`,
   `iss` = G, `aud` = `McpAuth:Resource`, claims `sub` (OIDC subject), `email`, `role` (`admin`|`user`),
   `jti`, 60 minutes. Identity comes only from the validated token — no header, query parameter or cookie
@@ -368,7 +372,7 @@ Server**, built with Blazor Blueprint UI (`BlazorBlueprint.Components` 4.2, `Bla
   `UsageStore.ListUserMonthAsync`, `CacheStatsReader`) call `AccessRule.RequireAdmin` themselves. Non-administrators get 403 and no admin data.
 - **Quota editing.** Only administrators may set or clear a quota override (`QuotaStore.SetOverrideAsync`,
   `ClearOverrideAsync`, both `RequireAdmin`). Clearing an override deletes its row; the log line for that does not
-  name the administrator (see design-notes §66).
+  name the administrator (see design-notes §72).
 - **Test fault switch.** `PEAKMEDIA_TEST_STORAGE_FAULT` (`fail` | `delay:<ms>`, ignored in Production) is
   read once at startup; the delay honors cancellation. In-process end-to-end tests replace it through the
   internal `DbConnectionFactory.FaultSwitch` — no request can reach it.
