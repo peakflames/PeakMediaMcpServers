@@ -65,7 +65,10 @@ public static class DatabaseProviders
     /// <summary>The connection-string name read from <c>ConnectionStrings:PeakMedia</c> (env <c>ConnectionStrings__PeakMedia</c>).</summary>
     public const string ConnectionStringName = "PeakMedia";
 
-    /// <summary>Parses the setting: empty means SQLite; matching ignores case; anything else is null.</summary>
+    /// <summary>
+    /// Parses the setting: empty means SQLite; only the provider names match, ignoring case; anything else
+    /// (a number such as <c>1</c> included) is null.
+    /// </summary>
     public static DatabaseProvider? Parse(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -73,8 +76,15 @@ public static class DatabaseProviders
             return DatabaseProvider.Sqlite;
         }
 
-        return Enum.TryParse<DatabaseProvider>(value.Trim(), ignoreCase: true, out var provider) && Enum.IsDefined(provider)
-            ? provider
-            : null;
+        var name = value.Trim();
+        foreach (var provider in Enum.GetValues<DatabaseProvider>())
+        {
+            if (string.Equals(provider.ToString(), name, StringComparison.OrdinalIgnoreCase))
+            {
+                return provider;
+            }
+        }
+
+        return null;
     }
 }
