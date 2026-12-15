@@ -93,11 +93,12 @@
       }
     },
     {
-      "id": "TOR-10-kcURh2X",
+      "id": "TOR-10-6HqSl4M",
+      "rationale": "Supersedes TOR-10-kcURh2X (CR-OsbDCiT): RDS IAM signing is proven offline by an automated test, not by an operator run on real AWS",
       "traces_to": {
-        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "On AWS RDS the gateway signs in with the identity its container runs under, so the database needs no stored password."}],
-        "conops": [{"scenario": "S9", "step": 2, "paraphrase": "The gateway signs a database token with the container's AWS identity and connects to PostgreSQL with it."}],
-        "claude_md": [{"section": "Faked boundaries", "line": "AWS RDS IAM authentication", "paraphrase": "The real boundary is AWS token signing for an RDS for PostgreSQL instance under the container's AWS identity. Tests fake the token generator, so only an operator run on AWS proves the real sign-in."}]
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "The gateway signs its database token with the AWS identity it runs under, so the database needs no stored password."}],
+        "conops": [{"scenario": "S9", "step": 2, "paraphrase": "The gateway signs a database token with the container's AWS identity and presents it to PostgreSQL in place of a password."}],
+        "claude_md": [{"section": "Faked boundaries", "line": "AWS RDS IAM authentication", "paraphrase": "AWS token signing uses the standard AWS credential chain; the token is signed locally, so a test identity and a test server check the real signer without AWS."}]
       }
     },
     {

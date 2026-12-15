@@ -1,7 +1,7 @@
 # Epic FTQI5Jg: PostgreSQL database
 
 **Phase:** 5 — Stateless deployment
-**Status:** Implemented — 2026-12-15
+**Status:** Complete — 2026-12-15
 **Dependencies:** —
 **Planned by:** ebakkum
 **Planned:** 2026-12-11
@@ -15,7 +15,7 @@ The first step of vision goal G9 and ConOps Scenario 9: an operator can point th
 
 Every store keeps raw ADO.NET; the work is one connection-factory interface with a SQLite and an Npgsql implementation, a small SQL dialect seam for what really differs (identity DDL, the advisory lock, schema introspection in tests), and a rewrite of every query into SQL both databases accept (see CLAUDE.md → Important Reminders). Migrations keep one version list with per-dialect DDL; on PostgreSQL they run under a database lock so two gateways starting together migrate once, and a failed migration stops startup instead of only logging.
 
-The whole existing suite must pass on both databases: the default run stays on SQLite, and the same suite runs with `PEAKMEDIA_TEST_DB=postgres` against a throwaway PostgreSQL container (Testcontainers). That second run is what proves every earlier requirement still holds on PostgreSQL. The RDS IAM token generator is faked in tests; the real AWS RDS round-trip is the operator-observed `TOR-10-kcURh2X`.
+The whole existing suite must pass on both databases: the default run stays on SQLite, and the same suite runs with `PEAKMEDIA_TEST_DB=postgres` against a throwaway PostgreSQL container (Testcontainers). That second run is what proves every earlier requirement still holds on PostgreSQL. The RDS IAM token generator is faked in most tests; `TOR-10-6HqSl4M` checks the real AWS SDK signer offline, against a test AWS identity and a wire-protocol stub server (amended at wrapup, CR-OsbDCiT: replaces the operator-observed real-AWS round trip TOR-10-kcURh2X).
 
 ## Requirements Anchors
 
@@ -38,7 +38,7 @@ The whole existing suite must pass on both databases: the default run stays on S
 | TOR-10-Js32034 | `docs/requirements/10-postgresql-database.feature.md` |
 | TOR-10-2fD6FSA | `docs/requirements/10-postgresql-database.feature.md` |
 | TOR-10-z3L3Cen | `docs/requirements/10-postgresql-database.feature.md` |
-| TOR-10-kcURh2X | `docs/requirements/10-postgresql-database.feature.md` |
+| TOR-10-6HqSl4M | `docs/requirements/10-postgresql-database.feature.md` |
 | TOR-10-3VuUPA8 | `docs/requirements/10-postgresql-database.feature.md` |
 | TOR-10-DGZtbRA | `docs/requirements/10-postgresql-database.feature.md` |
 | TOR-10-R6FLRlp | `docs/requirements/10-postgresql-database.feature.md` |
@@ -58,7 +58,7 @@ The whole existing suite must pass on both databases: the default run stays on S
 ### Tests
 - `tests/TestSupport/` — a PostgreSQL Testcontainers fixture switched on by `PEAKMEDIA_TEST_DB=postgres`; a fake RDS token generator.
 - Port the SQLite-only seams: `GatewayTestHost`, `E2E/DashboardHost`, `Usage/SchemaTests` (`pragma_table_info` → dialect introspection), `StorageBootstrapTests` (`sqlite_master`).
-- `tests/manual/TOR-10-kcURh2X.md` — operator checklist for the real AWS RDS IAM round-trip (generic placeholders only: no organization hostnames, account IDs, or bucket names).
+- `tests/PeakMediaRemoteMcpServer.Tests/Storage/RdsIamSigningTests.cs` — the real RDS IAM signer under a test AWS identity, its token checked by SigV4 against a wire-protocol stub (amended at wrapup, CR-OsbDCiT: replaces the operator checklist `tests/manual/TOR-10-kcURh2X.md`).
 
 ### Docs
 - `docs/architecture.md` — the connection-factory and dialect pattern, and how to run the suite on PostgreSQL. CONTRIBUTING.md gains Docker as a prerequisite for the PostgreSQL run (owner follow-up if it touches CLAUDE.md).
