@@ -13,7 +13,7 @@ public sealed record CacheStats(long SizeBytes, long CapBytes, int Clips, int Hi
 /// principal and must hold the admin role (<see cref="AccessRule.RequireAdmin"/>) — the figures cover
 /// every user. Storage failures (including the test fault switch) come back as a failed result.
 /// </summary>
-public sealed class CacheStatsReader(SqliteConnectionFactory connections, CacheEvictor evictor, TimeProvider clock)
+public sealed class CacheStatsReader(IDbConnectionFactory connections, CacheEvictor evictor, TimeProvider clock)
 {
     public async Task<Result<CacheStats>> GetAsync(ClaimsPrincipal principal, CancellationToken cancellationToken)
     {
@@ -41,14 +41,14 @@ public sealed class CacheStatsReader(SqliteConnectionFactory connections, CacheE
             var month = UsageMonth.Current(clock);
             await using var command = connection.CreateCommand();
             command.CommandText = """
-                SELECT (SELECT COALESCE(SUM(size_bytes), 0) FROM audio_cache),
+                SELECT (SELECT CAST(COALESCE(SUM(size_bytes), 0) AS BIGINT) FROM audio_cache),
                        (SELECT COUNT(*) FROM audio_cache),
-                       (SELECT COALESCE(SUM(cache_hit), 0) FROM usage_log WHERE at_utc >= $start AND at_utc < $end),
-                       (SELECT COUNT(*) FROM usage_log WHERE at_utc >= $start AND at_utc < $end),
-                       (SELECT COUNT(*) FROM cache_evictions WHERE at_utc >= $start AND at_utc < $end);
+                       (SELECT CAST(COALESCE(SUM(cache_hit), 0) AS BIGINT) FROM usage_log WHERE at_utc >= @start AND at_utc < @end),
+                       (SELECT COUNT(*) FROM usage_log WHERE at_utc >= @start AND at_utc < @end),
+                       (SELECT COUNT(*) FROM cache_evictions WHERE at_utc >= @start AND at_utc < @end);
                 """;
-            command.Parameters.AddWithValue("$start", month.StartUtc.ToUnixTimeMilliseconds());
-            command.Parameters.AddWithValue("$end", month.ResetsUtc.ToUnixTimeMilliseconds());
+            command.AddParameter("@start", month.StartUtc.ToUnixTimeMilliseconds());
+            command.AddParameter("@end", month.ResetsUtc.ToUnixTimeMilliseconds());
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
             await reader.ReadAsync(cancellationToken);
             return Result.Ok(new CacheStats(
@@ -58,7 +58,7 @@ public sealed class CacheStatsReader(SqliteConnectionFactory connections, CacheE
                 AdminUsageService.Percent(reader.GetInt64(2), reader.GetInt64(3)),
                 (int)reader.GetInt64(4)));
         }
-        catch (SqliteException ex)
+        catch (DbException ex)
         {
             return Result.Fail<CacheStats>(new Error("cache statistics could not be read").CausedBy(ex));
         }

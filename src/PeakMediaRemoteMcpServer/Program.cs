@@ -34,6 +34,11 @@ public partial class Program
             app.Run();
             return 0;
         }
+        catch (StorageStartupException ex)
+        {
+            Log.Error(ex.Message);
+            return 1;
+        }
         catch (Exception ex)
         {
             Log.Fatal(ex, "{Server} stopped unexpectedly. Check the log file under logs/ and restart.", ServerName);
@@ -125,19 +130,46 @@ public partial class Program
         BlazorBlueprint.Components.ServiceCollectionExtensions.AddBlazorBlueprintComponents(services);
     }
 
+    /// <summary>
+    /// The database named by <c>Storage:Database:Provider</c>: the SQLite file at
+    /// <c>Storage:DatabasePath</c> (default), or the PostgreSQL database in <c>ConnectionStrings:PeakMedia</c>,
+    /// signed in to with a password or an RDS IAM token. <see cref="GatewayStartupValidator"/> has
+    /// already refused an unknown provider or a missing connection string.
+    /// </summary>
     private static void AddStorage(IServiceCollection services)
     {
+        services.TryAddSingleton(sp => FixedRdsAuthTokenGenerator.Select(
+            Environment.GetEnvironmentVariable(FixedRdsAuthTokenGenerator.VariableName),
+            sp.GetRequiredService<IHostEnvironment>().IsProduction(),
+            sp.GetRequiredService<ILoggerFactory>().CreateLogger("PeakMediaRemoteMcpServer.Storage")));
         services.AddSingleton(sp =>
         {
             var logger = sp.GetRequiredService<ILoggerFactory>().CreateLogger("PeakMediaRemoteMcpServer.Storage");
             var environment = sp.GetRequiredService<IHostEnvironment>();
-            var storage = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<StorageOptions>>().Value;
-            var path = DatabasePathResolver.Resolve(storage.DatabasePath, environment.ContentRootPath, logger);
+            var storage = sp.GetRequiredService<IOptions<StorageOptions>>().Value;
+            return new ResolvedDatabasePath(DatabasePathResolver.Resolve(storage.DatabasePath, environment.ContentRootPath, logger));
+        });
+        services.AddSingleton<IDbConnectionFactory>(sp =>
+        {
+            var logger = sp.GetRequiredService<ILoggerFactory>().CreateLogger("PeakMediaRemoteMcpServer.Storage");
+            var environment = sp.GetRequiredService<IHostEnvironment>();
+            var storage = sp.GetRequiredService<IOptions<StorageOptions>>().Value;
             var faultSwitch = StorageFaultSwitch.FromEnvironment(
                 Environment.GetEnvironmentVariable(StorageFaultSwitch.VariableName),
                 environment.IsProduction(),
                 logger);
-            return new SqliteConnectionFactory(path, faultSwitch);
+            if (DatabaseProviders.Parse(storage.Database.Provider) == DatabaseProvider.Postgres)
+            {
+                var connectionString = sp.GetRequiredService<IConfiguration>().GetConnectionString(DatabaseProviders.ConnectionStringName) ?? string.Empty;
+                return NpgsqlDbConnectionFactory.Create(
+                    connectionString,
+                    storage.Database.Postgres,
+                    sp.GetRequiredService<IRdsAuthTokenGenerator>(),
+                    sp.GetRequiredService<TimeProvider>(),
+                    faultSwitch);
+            }
+
+            return new SqliteDbConnectionFactory(sp.GetRequiredService<ResolvedDatabasePath>().Path, faultSwitch);
         });
         services.AddSingleton<SchemaMigrator>();
     }
@@ -153,7 +185,7 @@ public partial class Program
         services.AddSingleton(sp => new TtsCatalog(sp.GetRequiredService<IOptions<TtsOptions>>().Value));
         services.AddSingleton(sp => AudioDirectory.Resolve(
             sp.GetRequiredService<IOptions<StorageOptions>>().Value,
-            sp.GetRequiredService<SqliteConnectionFactory>().DatabasePath,
+            sp.GetRequiredService<ResolvedDatabasePath>().Path,
             sp.GetRequiredService<IHostEnvironment>().ContentRootPath));
         services.AddSingleton<DownloadTokens>();
         services.AddSingleton<IClipStore, ClipStore>();
@@ -182,9 +214,35 @@ public partial class Program
         services.AddHostedService<CacheEvictionService>();
     }
 
+    /// <summary>
+    /// Opens the database and applies pending migrations before Kestrel binds. On PostgreSQL a database
+    /// that cannot be reached or a failed migration stops startup (<see cref="StorageStartupException"/>,
+    /// exit 1): a gateway without its schema must not answer. SQLite keeps logging the problem and starting.
+    /// </summary>
     private static void PrepareStorage(WebApplication app)
     {
+        var connections = app.Services.GetRequiredService<IDbConnectionFactory>();
+        app.Logger.LogInformation("Storage: {Database}", connections.Description);
+        if (connections is NpgsqlDbConnectionFactory postgres)
+        {
+            var probe = connections.OpenAsync().GetAwaiter().GetResult();
+            if (probe.IsFailed)
+            {
+                throw new StorageStartupException(
+                    $"The PostgreSQL database at {postgres.Host}/{postgres.Database} could not be reached. Check ConnectionStrings__PeakMedia and that the database accepts connections, then restart.");
+            }
+
+            probe.Value.Dispose();
+        }
+
         var migrated = app.Services.GetRequiredService<SchemaMigrator>().MigrateAsync().GetAwaiter().GetResult();
+        if (migrated.IsFailed && connections is NpgsqlDbConnectionFactory)
+        {
+            var problem = migrated.Errors[0].Message;
+            throw new StorageStartupException(
+                $"{char.ToUpperInvariant(problem[0])}{problem[1..]}. Grant the database user permission to create tables in its schema (or apply the migration by hand), then restart.");
+        }
+
         if (migrated.IsFailed)
         {
             app.Logger.LogError("Storage could not be prepared: {Problem}. Check Storage:DatabasePath and restart.", migrated.Errors[0].Message);

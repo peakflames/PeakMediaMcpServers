@@ -10,7 +10,7 @@ internal static class GatewayProcess
     /// <summary>The environment of a correctly configured gateway; callers override or remove (null) entries.</summary>
     public static Dictionary<string, string?> ValidEnvironment(int port, TempDirectory data)
     {
-        return new Dictionary<string, string?>
+        var environment = new Dictionary<string, string?>
         {
             ["ASPNETCORE_URLS"] = $"http://127.0.0.1:{port}",
             ["ASPNETCORE_ENVIRONMENT"] = "Development",
@@ -23,6 +23,10 @@ internal static class GatewayProcess
             ["OpenRouter__ApiKey"] = "test-key",
             ["Storage__DatabasePath"] = data.File("peakmedia.db"),
         };
+
+        // The PostgreSQL suite run: a fresh database per gateway process.
+        PostgresTestServer.ApplyToAsync(environment, "__").GetAwaiter().GetResult();
+        return environment;
     }
 
     public static ServerProcess Start(IDictionary<string, string?> environment)

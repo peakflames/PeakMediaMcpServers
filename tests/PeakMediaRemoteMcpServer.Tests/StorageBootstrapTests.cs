@@ -1,5 +1,6 @@
 namespace PeakMediaRemoteMcpServer.Tests;
 
+/// <summary>The SQLite file bootstrap: pinned to the SQLite provider in both suite runs by design.</summary>
 public class StorageBootstrapTests
 {
     // Convention check: Important Reminders
@@ -9,7 +10,7 @@ public class StorageBootstrapTests
         using var directory = new TempDirectory();
         var path = Path.Combine(directory.Path, "nested", "peakmedia.db");
         var resolved = DatabasePathResolver.Resolve(path, directory.Path, new ListLogger());
-        var factory = new SqliteConnectionFactory(resolved, StorageFaultSwitch.None);
+        var factory = new SqliteDbConnectionFactory(resolved, StorageFaultSwitch.None);
 
         var migrated = await new SchemaMigrator(factory).MigrateAsync();
 
@@ -57,7 +58,11 @@ public class StorageBootstrapTests
         using var directory = new TempDirectory();
         var path = directory.File("gw.db");
 
-        await using var host = await GatewayTestHost.StartAsync(new Dictionary<string, string?> { ["Storage:DatabasePath"] = path });
+        await using var host = await GatewayTestHost.StartAsync(new Dictionary<string, string?>
+        {
+            ["Storage:DatabasePath"] = path,
+            ["Storage:Database:Provider"] = "Sqlite",
+        });
 
         Assert.True(File.Exists(path));
     }

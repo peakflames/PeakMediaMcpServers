@@ -2,7 +2,8 @@ namespace PeakMediaRemoteMcpServer.Tests;
 
 /// <summary>
 /// The gateway in-process: built through <see cref="Program.BuildApp"/> on a test server with
-/// in-memory configuration and a fresh temp database per host. Its public URL G is
+/// in-memory configuration and a fresh database per host (a temp SQLite file, or in the PostgreSQL
+/// suite run a fresh PostgreSQL database). Its public URL G is
 /// <c>http://localhost</c> (the test server's base address).
 /// </summary>
 public sealed class GatewayTestHost : IAsyncDisposable
@@ -68,18 +69,18 @@ public sealed class GatewayTestHost : IAsyncDisposable
     /// <summary>Counts rows in a gateway table (table names are test constants).</summary>
     public async Task<long> CountRowsAsync(string table, string? subject = null)
     {
-        var opened = await Services.GetRequiredService<SqliteConnectionFactory>().OpenAsync();
+        var opened = await Services.GetRequiredService<IDbConnectionFactory>().OpenAsync();
         await using var connection = opened.Value;
         await using var command = connection.CreateCommand();
         command.CommandText = subject is null
             ? $"SELECT COUNT(*) FROM {table};"
-            : $"SELECT COUNT(*) FROM {table} WHERE subject = $subject;";
+            : $"SELECT COUNT(*) FROM {table} WHERE subject = @subject;";
         if (subject is not null)
         {
-            command.Parameters.AddWithValue("$subject", subject);
+            command.AddParameter("@subject", subject);
         }
 
-        return (long)(await command.ExecuteScalarAsync())!;
+        return Convert.ToInt64(await command.ExecuteScalarAsync(), CultureInfo.InvariantCulture);
     }
 
     public async ValueTask DisposeAsync()
@@ -127,6 +128,9 @@ public sealed class GatewayTestHost : IAsyncDisposable
         {
             settings[key] = value;
         }
+
+        // The PostgreSQL suite run: a fresh database per host, unless the test chose a provider.
+        await PostgresTestServer.ApplyToAsync(settings);
 
         if (openRouter is not null)
         {

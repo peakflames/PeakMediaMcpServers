@@ -44,12 +44,24 @@ public sealed class NarrationClient : IAsyncDisposable
     /// Starts the gateway and signs <paramref name="email"/> in. <paramref name="now"/> sets the gateway's
     /// clock (cache, download links, usage month); sign-in tokens always use the real time.
     /// </summary>
-    public static async Task<NarrationClient> StartAsync(string email = "pat@example.com", IDictionary<string, string?>? overrides = null, DateTimeOffset? now = null)
+    public static async Task<NarrationClient> StartAsync(
+        string email = "pat@example.com",
+        IDictionary<string, string?>? overrides = null,
+        DateTimeOffset? now = null,
+        Action<IServiceCollection>? configureServices = null)
     {
         var stub = await StubOidcIssuer.StartAsync();
         var openRouter = await FakeOpenRouter.StartAsync();
         var clock = new FakeTimeProvider(now ?? DateTimeOffset.UtcNow);
-        var host = await GatewayTestHost.StartAsync(stub, openRouter, services => services.AddSingleton<TimeProvider>(clock), overrides);
+        var host = await GatewayTestHost.StartAsync(
+            stub,
+            openRouter,
+            services =>
+            {
+                services.AddSingleton<TimeProvider>(clock);
+                configureServices?.Invoke(services);
+            },
+            overrides);
         var signedIn = await TestSignIn.SignInAsync(host.Client, stub, StubUser.For(email));
         return new NarrationClient(stub, openRouter, host, clock, signedIn.AccessToken);
     }

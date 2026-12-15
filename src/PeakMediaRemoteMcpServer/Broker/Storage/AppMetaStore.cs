@@ -1,7 +1,7 @@
 namespace PeakMediaRemoteMcpServer.Broker.Storage;
 
 /// <summary>Key/value access to <c>app_meta</c> (the token-signing key lives here).</summary>
-public sealed class AppMetaStore(SqliteConnectionFactory connections)
+public sealed class AppMetaStore(IDbConnectionFactory connections)
 {
     public async Task<Result<string?>> TryGetAsync(string key, CancellationToken cancellationToken = default)
     {
@@ -13,8 +13,8 @@ public sealed class AppMetaStore(SqliteConnectionFactory connections)
 
         await using var connection = opened.Value;
         await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT value FROM app_meta WHERE key = $key;";
-        command.Parameters.AddWithValue("$key", key);
+        command.CommandText = "SELECT value FROM app_meta WHERE key = @key;";
+        command.AddParameter("@key", key);
         return Result.Ok(await command.ExecuteScalarAsync(cancellationToken) as string);
     }
 
@@ -30,15 +30,15 @@ public sealed class AppMetaStore(SqliteConnectionFactory connections)
         await using var connection = opened.Value;
         await using (var insert = connection.CreateCommand())
         {
-            insert.CommandText = "INSERT INTO app_meta (key, value) VALUES ($key, $value) ON CONFLICT(key) DO NOTHING;";
-            insert.Parameters.AddWithValue("$key", key);
-            insert.Parameters.AddWithValue("$value", value);
+            insert.CommandText = "INSERT INTO app_meta (key, value) VALUES (@key, @value) ON CONFLICT(key) DO NOTHING;";
+            insert.AddParameter("@key", key);
+            insert.AddParameter("@value", value);
             await insert.ExecuteNonQueryAsync(cancellationToken);
         }
 
         await using var read = connection.CreateCommand();
-        read.CommandText = "SELECT value FROM app_meta WHERE key = $key;";
-        read.Parameters.AddWithValue("$key", key);
+        read.CommandText = "SELECT value FROM app_meta WHERE key = @key;";
+        read.AddParameter("@key", key);
         return Result.Ok((string)(await read.ExecuteScalarAsync(cancellationToken))!);
     }
 }

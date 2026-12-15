@@ -329,7 +329,7 @@ Run every applicable check before marking an epic Implemented or Complete:
 
 - **Build:** `.venv/bin/python build.py build`
 - **Tests:** `.venv/bin/python build.py test` (tests/)
-- **Tests on PostgreSQL + S3 (from the PostgreSQL provider epic on; needs Docker):** the same suite with `PEAKMEDIA_TEST_DB=postgres`, against throwaway PostgreSQL and MinIO containers
+- **Tests on PostgreSQL (needs Docker):** `.venv/bin/python build.py test-postgres` — the gateway suite with `PEAKMEDIA_TEST_DB=postgres` against a throwaway PostgreSQL container; fails if a `[PostgresFact]` test is skipped. (S3 joins this run, against MinIO, from the S3 audio store epic on.)
 - **Lint / format:** `dotnet format PeakMediaMcpServers.sln --verify-no-changes`
 - **Live upstream:** `.venv/bin/python build.py test-live` — one real OpenRouter call (~$0.001); must report 1 passed, 0 skipped. Needs a real key in `.env` or `PEAK_MEDIA_LIVE_OPENROUTER_API_KEY`.
 - **Run the tool:** `.venv/bin/python build.py smoke` lists the tools (starts and stops its own gateway against the test sign-in server; no browser; needs port 5108 free, so it runs first); then `.venv/bin/python build.py start`, `curl http://localhost:5108/version` → `{"name":"PeakMediaRemoteMcpServer","version":"<semver>"}`, `.venv/bin/python build.py stop`; stdio: `dotnet run --project src/PeakMediaMcpServer -- --version` → `PeakMediaMcpServer v<semver>`, exit 0

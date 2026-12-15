@@ -21,7 +21,7 @@ public sealed record UserMonthClips(string Subject, string Email, bool Known, IR
 /// reaches only their own rows; an administrator may reach anyone's (the dashboard). Narration text is
 /// never stored: a row holds the character count and the cache key.
 /// </summary>
-public sealed class UsageStore(SqliteConnectionFactory connections, TimeProvider clock)
+public sealed class UsageStore(IDbConnectionFactory connections, TimeProvider clock)
 {
     public async Task<Result> RecordAsync(Caller actor, string ownerSubject, UsageEntry entry, CancellationToken cancellationToken)
     {
@@ -40,16 +40,16 @@ public sealed class UsageStore(SqliteConnectionFactory connections, TimeProvider
         await using var command = connection.CreateCommand();
         command.CommandText = """
             INSERT INTO usage_log (subject, at_utc, model, voice, characters, cost_nanousd, cache_key, cache_hit)
-            VALUES ($subject, $at, $model, $voice, $characters, $cost, $key, $hit);
+            VALUES (@subject, @at, @model, @voice, @characters, @cost, @key, @hit);
             """;
-        command.Parameters.AddWithValue("$subject", ownerSubject);
-        command.Parameters.AddWithValue("$at", clock.GetUtcNow().ToUnixTimeMilliseconds());
-        command.Parameters.AddWithValue("$model", entry.Model);
-        command.Parameters.AddWithValue("$voice", entry.Voice);
-        command.Parameters.AddWithValue("$characters", entry.Characters);
-        command.Parameters.AddWithValue("$cost", entry.CacheHit ? 0L : NanoUsd.From(entry.CostUsd));
-        command.Parameters.AddWithValue("$key", entry.CacheKey);
-        command.Parameters.AddWithValue("$hit", entry.CacheHit ? 1 : 0);
+        command.AddParameter("@subject", ownerSubject);
+        command.AddParameter("@at", clock.GetUtcNow().ToUnixTimeMilliseconds());
+        command.AddParameter("@model", entry.Model);
+        command.AddParameter("@voice", entry.Voice);
+        command.AddParameter("@characters", entry.Characters);
+        command.AddParameter("@cost", entry.CacheHit ? 0L : NanoUsd.From(entry.CostUsd));
+        command.AddParameter("@key", entry.CacheKey);
+        command.AddParameter("@hit", entry.CacheHit ? 1L : 0L);
         await command.ExecuteNonQueryAsync(cancellationToken);
         return Result.Ok();
     }
@@ -80,18 +80,18 @@ public sealed class UsageStore(SqliteConnectionFactory connections, TimeProvider
             SELECT l.subject,
                    COALESCE(u.email, l.subject),
                    q.monthly_nanousd,
-                   SUM(l.cost_nanousd),
-                   SUM(l.characters),
+                   CAST(SUM(l.cost_nanousd) AS BIGINT),
+                   CAST(SUM(l.characters) AS BIGINT),
                    COUNT(*),
-                   SUM(l.cache_hit)
+                   CAST(SUM(l.cache_hit) AS BIGINT)
             FROM usage_log l
             LEFT JOIN users u ON u.subject = l.subject
             LEFT JOIN quota_overrides q ON q.subject = l.subject
-            WHERE l.at_utc >= $start AND l.at_utc < $end
-            GROUP BY l.subject;
+            WHERE l.at_utc >= @start AND l.at_utc < @end
+            GROUP BY l.subject, u.email, q.monthly_nanousd;
             """;
-        command.Parameters.AddWithValue("$start", month.StartUtc.ToUnixTimeMilliseconds());
-        command.Parameters.AddWithValue("$end", month.ResetsUtc.ToUnixTimeMilliseconds());
+        command.AddParameter("@start", month.StartUtc.ToUnixTimeMilliseconds());
+        command.AddParameter("@end", month.ResetsUtc.ToUnixTimeMilliseconds());
         var rows = new List<UserMonthUsage>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
@@ -133,12 +133,12 @@ public sealed class UsageStore(SqliteConnectionFactory connections, TimeProvider
         await using (var who = connection.CreateCommand())
         {
             who.CommandText = """
-                SELECT subject, email FROM users WHERE subject = $user
+                SELECT subject, email FROM users WHERE subject = @user
                 UNION ALL
-                SELECT subject, email FROM users WHERE email = $user COLLATE NOCASE AND subject <> $user
-                    AND NOT EXISTS (SELECT 1 FROM users WHERE subject = $user);
+                SELECT subject, email FROM users WHERE lower(email) = lower(@user) AND subject <> @user
+                    AND NOT EXISTS (SELECT 1 FROM users WHERE subject = @user);
                 """;
-            who.Parameters.AddWithValue("$user", user);
+            who.AddParameter("@user", user);
             await using var found = await who.ExecuteReaderAsync(cancellationToken);
             var matches = 0;
             while (await found.ReadAsync(cancellationToken))
@@ -157,8 +157,8 @@ public sealed class UsageStore(SqliteConnectionFactory connections, TimeProvider
         if (subject is null)
         {
             await using var logged = connection.CreateCommand();
-            logged.CommandText = "SELECT EXISTS (SELECT 1 FROM usage_log WHERE subject = $user);";
-            logged.Parameters.AddWithValue("$user", user);
+            logged.CommandText = "SELECT CASE WHEN EXISTS (SELECT 1 FROM usage_log WHERE subject = @user) THEN 1 ELSE 0 END;";
+            logged.AddParameter("@user", user);
             if (Convert.ToInt64(await logged.ExecuteScalarAsync(cancellationToken), CultureInfo.InvariantCulture) == 0)
             {
                 return Result.Ok(new UserMonthClips(user, user, false, []));
@@ -171,12 +171,12 @@ public sealed class UsageStore(SqliteConnectionFactory connections, TimeProvider
         command.CommandText = """
             SELECT at_utc, model, voice, characters, cost_nanousd, cache_hit
             FROM usage_log
-            WHERE subject = $subject AND at_utc >= $start AND at_utc < $end
-            ORDER BY at_utc DESC, rowid DESC;
+            WHERE subject = @subject AND at_utc >= @start AND at_utc < @end
+            ORDER BY at_utc DESC, id DESC;
             """;
-        command.Parameters.AddWithValue("$subject", subject);
-        command.Parameters.AddWithValue("$start", month.StartUtc.ToUnixTimeMilliseconds());
-        command.Parameters.AddWithValue("$end", month.ResetsUtc.ToUnixTimeMilliseconds());
+        command.AddParameter("@subject", subject);
+        command.AddParameter("@start", month.StartUtc.ToUnixTimeMilliseconds());
+        command.AddParameter("@end", month.ResetsUtc.ToUnixTimeMilliseconds());
         var rows = new List<UsageClipRow>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
@@ -209,15 +209,15 @@ public sealed class UsageStore(SqliteConnectionFactory connections, TimeProvider
         await using var connection = opened.Value;
         await using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT COALESCE(SUM(cost_nanousd), 0),
-                   COALESCE(SUM(CASE WHEN cache_hit = 0 THEN 1 ELSE 0 END), 0),
-                   COALESCE(SUM(cache_hit), 0)
+            SELECT CAST(COALESCE(SUM(cost_nanousd), 0) AS BIGINT),
+                   CAST(COALESCE(SUM(CASE WHEN cache_hit = 0 THEN 1 ELSE 0 END), 0) AS BIGINT),
+                   CAST(COALESCE(SUM(cache_hit), 0) AS BIGINT)
             FROM usage_log
-            WHERE subject = $subject AND at_utc >= $start AND at_utc < $end;
+            WHERE subject = @subject AND at_utc >= @start AND at_utc < @end;
             """;
-        command.Parameters.AddWithValue("$subject", ownerSubject);
-        command.Parameters.AddWithValue("$start", month.StartUtc.ToUnixTimeMilliseconds());
-        command.Parameters.AddWithValue("$end", month.ResetsUtc.ToUnixTimeMilliseconds());
+        command.AddParameter("@subject", ownerSubject);
+        command.AddParameter("@start", month.StartUtc.ToUnixTimeMilliseconds());
+        command.AddParameter("@end", month.ResetsUtc.ToUnixTimeMilliseconds());
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         await reader.ReadAsync(cancellationToken);
         return Result.Ok(new UsageTotals(

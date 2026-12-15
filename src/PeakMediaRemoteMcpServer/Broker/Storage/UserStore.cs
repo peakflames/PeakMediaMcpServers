@@ -4,7 +4,7 @@ namespace PeakMediaRemoteMcpServer.Broker.Storage;
 public sealed record UserRecord(string Subject, string Email, bool IsAdmin, DateTimeOffset FirstSeenUtc, DateTimeOffset LastSeenUtc);
 
 /// <summary>The <c>users</c> table: written at each sign-in, read and touched at each refresh.</summary>
-public sealed class UserStore(SqliteConnectionFactory connections)
+public sealed class UserStore(IDbConnectionFactory connections)
 {
     /// <summary>Records a sign-in: creates the row or refreshes email, role and last-seen time.</summary>
     public async Task<Result> UpsertSignInAsync(string subject, string email, bool isAdmin, DateTimeOffset now, CancellationToken cancellationToken = default)
@@ -20,13 +20,13 @@ public sealed class UserStore(SqliteConnectionFactory connections)
         command.CommandText =
             """
             INSERT INTO users (subject, email, is_admin, first_seen_utc, last_seen_utc)
-            VALUES ($subject, $email, $is_admin, $now, $now)
-            ON CONFLICT(subject) DO UPDATE SET email = $email, is_admin = $is_admin, last_seen_utc = $now;
+            VALUES (@subject, @email, @is_admin, @now, @now)
+            ON CONFLICT(subject) DO UPDATE SET email = @email, is_admin = @is_admin, last_seen_utc = @now;
             """;
-        command.Parameters.AddWithValue("$subject", subject);
-        command.Parameters.AddWithValue("$email", email);
-        command.Parameters.AddWithValue("$is_admin", isAdmin ? 1 : 0);
-        command.Parameters.AddWithValue("$now", UnixTime.Of(now));
+        command.AddParameter("@subject", subject);
+        command.AddParameter("@email", email);
+        command.AddParameter("@is_admin", isAdmin ? 1L : 0L);
+        command.AddParameter("@now", UnixTime.Of(now));
         await command.ExecuteNonQueryAsync(cancellationToken);
         return Result.Ok();
     }
@@ -41,8 +41,8 @@ public sealed class UserStore(SqliteConnectionFactory connections)
 
         await using var connection = opened.Value;
         await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT subject, email, is_admin, first_seen_utc, last_seen_utc FROM users WHERE subject = $subject;";
-        command.Parameters.AddWithValue("$subject", subject);
+        command.CommandText = "SELECT subject, email, is_admin, first_seen_utc, last_seen_utc FROM users WHERE subject = @subject;";
+        command.AddParameter("@subject", subject);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         if (!await reader.ReadAsync(cancellationToken))
         {
@@ -67,9 +67,9 @@ public sealed class UserStore(SqliteConnectionFactory connections)
 
         await using var connection = opened.Value;
         await using var command = connection.CreateCommand();
-        command.CommandText = "UPDATE users SET last_seen_utc = $now WHERE subject = $subject;";
-        command.Parameters.AddWithValue("$subject", subject);
-        command.Parameters.AddWithValue("$now", UnixTime.Of(now));
+        command.CommandText = "UPDATE users SET last_seen_utc = @now WHERE subject = @subject;";
+        command.AddParameter("@subject", subject);
+        command.AddParameter("@now", UnixTime.Of(now));
         await command.ExecuteNonQueryAsync(cancellationToken);
         return Result.Ok();
     }

@@ -11,7 +11,7 @@ public sealed record EvictionReport(int ClipsEvicted, long BytesFreed, long Byte
 /// kept that long so an expired link still answers 410 rather than 404.
 /// </summary>
 public sealed class CacheEvictor(
-    SqliteConnectionFactory connections,
+    IDbConnectionFactory connections,
     AudioDirectory audio,
     IOptions<StorageOptions> storage,
     TimeProvider clock)
@@ -42,7 +42,7 @@ public sealed class CacheEvictor(
             var rows = new List<(string Key, long Size, string Owner)>();
             await using (var select = connection.CreateCommand())
             {
-                select.CommandText = "SELECT cache_key, size_bytes, created_by_subject FROM audio_cache ORDER BY last_used_utc, created_utc, rowid;";
+                select.CommandText = "SELECT cache_key, size_bytes, created_by_subject FROM audio_cache ORDER BY last_used_utc, created_utc, cache_key;";
                 await using var reader = await select.ExecuteReaderAsync(cancellationToken);
                 while (await reader.ReadAsync(cancellationToken))
                 {
@@ -63,18 +63,18 @@ public sealed class CacheEvictor(
 
                 await using (var delete = connection.CreateCommand())
                 {
-                    delete.CommandText = "DELETE FROM audio_cache WHERE cache_key = $key;";
-                    delete.Parameters.AddWithValue("$key", key);
+                    delete.CommandText = "DELETE FROM audio_cache WHERE cache_key = @key;";
+                    delete.AddParameter("@key", key);
                     await delete.ExecuteNonQueryAsync(cancellationToken);
                 }
 
                 await using (var record = connection.CreateCommand())
                 {
-                    record.CommandText = "INSERT INTO cache_evictions (cache_key, created_by_subject, at_utc, size_bytes) VALUES ($key, $owner, $at, $size);";
-                    record.Parameters.AddWithValue("$key", key);
-                    record.Parameters.AddWithValue("$owner", owner);
-                    record.Parameters.AddWithValue("$at", clock.GetUtcNow().ToUnixTimeMilliseconds());
-                    record.Parameters.AddWithValue("$size", size);
+                    record.CommandText = "INSERT INTO cache_evictions (cache_key, created_by_subject, at_utc, size_bytes) VALUES (@key, @owner, @at, @size);";
+                    record.AddParameter("@key", key);
+                    record.AddParameter("@owner", owner);
+                    record.AddParameter("@at", clock.GetUtcNow().ToUnixTimeMilliseconds());
+                    record.AddParameter("@size", size);
                     await record.ExecuteNonQueryAsync(cancellationToken);
                 }
 
@@ -93,7 +93,7 @@ public sealed class CacheEvictor(
 
             return Result.Ok(new EvictionReport(evicted, freed, total, linksRemoved));
         }
-        catch (SqliteException ex)
+        catch (DbException ex)
         {
             return Result.Fail<EvictionReport>(new Error("cache eviction failed").CausedBy(ex));
         }
@@ -103,11 +103,11 @@ public sealed class CacheEvictor(
         }
     }
 
-    private async Task<int> RemoveExpiredLinksAsync(SqliteConnection connection, CancellationToken cancellationToken)
+    private async Task<int> RemoveExpiredLinksAsync(DbConnection connection, CancellationToken cancellationToken)
     {
         await using var command = connection.CreateCommand();
-        command.CommandText = "DELETE FROM clip_downloads WHERE expires_utc < $cutoff;";
-        command.Parameters.AddWithValue("$cutoff", (clock.GetUtcNow() - ExpiredLinkRetention).ToUnixTimeMilliseconds());
+        command.CommandText = "DELETE FROM clip_downloads WHERE expires_utc < @cutoff;";
+        command.AddParameter("@cutoff", (clock.GetUtcNow() - ExpiredLinkRetention).ToUnixTimeMilliseconds());
         return await command.ExecuteNonQueryAsync(cancellationToken);
     }
 

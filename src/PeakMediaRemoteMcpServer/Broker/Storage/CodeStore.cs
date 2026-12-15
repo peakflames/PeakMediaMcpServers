@@ -8,7 +8,7 @@ public sealed record AuthorizationCodeRecord(string Subject, string ClientId, st
 /// <c>/oauth/callback</c>. Only the hash is stored; <see cref="TryConsumeAsync"/> deletes and returns
 /// in one statement so a code can never be redeemed twice.
 /// </summary>
-public sealed class CodeStore(SqliteConnectionFactory connections)
+public sealed class CodeStore(IDbConnectionFactory connections)
 {
     public async Task<Result> InsertAsync(string code, AuthorizationCodeRecord record, DateTimeOffset expiresUtc, CancellationToken cancellationToken = default)
     {
@@ -23,14 +23,14 @@ public sealed class CodeStore(SqliteConnectionFactory connections)
         command.CommandText =
             """
             INSERT INTO oauth_codes (code_hash, subject, client_id, client_redirect_uri, client_code_challenge, expires_utc)
-            VALUES ($code_hash, $subject, $client_id, $redirect_uri, $challenge, $expires);
+            VALUES (@code_hash, @subject, @client_id, @redirect_uri, @challenge, @expires);
             """;
-        command.Parameters.AddWithValue("$code_hash", TokenHashing.Hash(code));
-        command.Parameters.AddWithValue("$subject", record.Subject);
-        command.Parameters.AddWithValue("$client_id", record.ClientId);
-        command.Parameters.AddWithValue("$redirect_uri", record.ClientRedirectUri);
-        command.Parameters.AddWithValue("$challenge", record.ClientCodeChallenge);
-        command.Parameters.AddWithValue("$expires", UnixTime.Of(expiresUtc));
+        command.AddParameter("@code_hash", TokenHashing.Hash(code));
+        command.AddParameter("@subject", record.Subject);
+        command.AddParameter("@client_id", record.ClientId);
+        command.AddParameter("@redirect_uri", record.ClientRedirectUri);
+        command.AddParameter("@challenge", record.ClientCodeChallenge);
+        command.AddParameter("@expires", UnixTime.Of(expiresUtc));
         await command.ExecuteNonQueryAsync(cancellationToken);
         return Result.Ok();
     }
@@ -49,11 +49,11 @@ public sealed class CodeStore(SqliteConnectionFactory connections)
         command.CommandText =
             """
             DELETE FROM oauth_codes
-            WHERE code_hash = $code_hash AND expires_utc > $now
+            WHERE code_hash = @code_hash AND expires_utc > @now
             RETURNING subject, client_id, client_redirect_uri, client_code_challenge;
             """;
-        command.Parameters.AddWithValue("$code_hash", TokenHashing.Hash(code));
-        command.Parameters.AddWithValue("$now", UnixTime.Now);
+        command.AddParameter("@code_hash", TokenHashing.Hash(code));
+        command.AddParameter("@now", UnixTime.Now);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         if (!await reader.ReadAsync(cancellationToken))
         {

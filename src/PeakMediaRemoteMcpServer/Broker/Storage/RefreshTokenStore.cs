@@ -7,7 +7,7 @@ public sealed record RefreshTokenRecord(string Subject, string ClientId);
 /// The <c>oauth_refresh_tokens</c> table: the gateway's own opaque refresh tokens, stored hashed and
 /// rotated on every use (<see cref="TryConsumeAsync"/> deletes as it reads).
 /// </summary>
-public sealed class RefreshTokenStore(SqliteConnectionFactory connections)
+public sealed class RefreshTokenStore(IDbConnectionFactory connections)
 {
     public async Task<Result> InsertAsync(string refreshToken, RefreshTokenRecord record, DateTimeOffset expiresUtc, CancellationToken cancellationToken = default)
     {
@@ -22,12 +22,12 @@ public sealed class RefreshTokenStore(SqliteConnectionFactory connections)
         command.CommandText =
             """
             INSERT INTO oauth_refresh_tokens (token_hash, subject, client_id, expires_utc)
-            VALUES ($token_hash, $subject, $client_id, $expires);
+            VALUES (@token_hash, @subject, @client_id, @expires);
             """;
-        command.Parameters.AddWithValue("$token_hash", TokenHashing.Hash(refreshToken));
-        command.Parameters.AddWithValue("$subject", record.Subject);
-        command.Parameters.AddWithValue("$client_id", record.ClientId);
-        command.Parameters.AddWithValue("$expires", UnixTime.Of(expiresUtc));
+        command.AddParameter("@token_hash", TokenHashing.Hash(refreshToken));
+        command.AddParameter("@subject", record.Subject);
+        command.AddParameter("@client_id", record.ClientId);
+        command.AddParameter("@expires", UnixTime.Of(expiresUtc));
         await command.ExecuteNonQueryAsync(cancellationToken);
         return Result.Ok();
     }
@@ -46,11 +46,11 @@ public sealed class RefreshTokenStore(SqliteConnectionFactory connections)
         command.CommandText =
             """
             DELETE FROM oauth_refresh_tokens
-            WHERE token_hash = $token_hash AND expires_utc > $now
+            WHERE token_hash = @token_hash AND expires_utc > @now
             RETURNING subject, client_id;
             """;
-        command.Parameters.AddWithValue("$token_hash", TokenHashing.Hash(refreshToken));
-        command.Parameters.AddWithValue("$now", UnixTime.Now);
+        command.AddParameter("@token_hash", TokenHashing.Hash(refreshToken));
+        command.AddParameter("@now", UnixTime.Now);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         if (!await reader.ReadAsync(cancellationToken))
         {

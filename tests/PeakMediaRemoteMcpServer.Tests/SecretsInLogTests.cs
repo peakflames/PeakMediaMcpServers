@@ -42,6 +42,56 @@ public class SecretsInLogTests
         AssertNoSecrets(process, OpenRouterKey, ClientSecret);
     }
 
+    // TOR-10-3VuUPA8: Provider "Postgres" and ConnectionStrings__PeakMedia carries the password
+    // "pg-test-SECRET-789"; start, sign in, one successful synthesize_narration call, stop; neither stderr
+    // nor any file under logs/ holds the password.
+    [PostgresFact]
+    public async Task TOR_10_3VuUPA8_postgres_password_is_not_in_stderr_or_log_files()
+    {
+        const string password = "pg-test-SECRET-789";
+        var database = await PostgresDatabase.CreateAsync();
+        var role = await database.CreateRoleAsync(password, canCreate: true);
+        await using var openRouter = await FakeOpenRouter.StartListeningAsync();
+        using var data = new TempDirectory();
+
+        var (text, process) = await UsageProcessTests.RunOneNarrationAsync(openRouter, data, "One clip on PostgreSQL.", new Dictionary<string, string?>
+        {
+            ["Storage__Database__Provider"] = "Postgres",
+            ["ConnectionStrings__PeakMedia"] = database.Server.ConnectionString(database.Name, role, password),
+        });
+
+        Assert.False(text.StartsWith("ERROR:", StringComparison.Ordinal), text);
+        Assert.Equal(1L, await database.CountAsync("SELECT COUNT(*) FROM usage_log;"));
+        AssertNoSecrets(process, password);
+    }
+
+    // TOR-10-DGZtbRA: the gateway signs in to the test PostgreSQL server with RDS IAM tokens, and the test
+    // token generator (the PEAKMEDIA_TEST_RDS_TOKEN switch, honored outside Production) returns
+    // "iam-test-TOKEN-321"; start, sign in, one successful synthesize_narration call, stop; neither stderr
+    // nor any file under logs/ holds the token.
+    [PostgresFact]
+    public async Task TOR_10_DGZtbRA_rds_iam_token_is_not_in_stderr_or_log_files()
+    {
+        const string token = "iam-test-TOKEN-321";
+        var database = await PostgresDatabase.CreateAsync();
+        var role = await database.CreateRoleAsync(token, canCreate: true);
+        await using var openRouter = await FakeOpenRouter.StartListeningAsync();
+        using var data = new TempDirectory();
+
+        var (text, process) = await UsageProcessTests.RunOneNarrationAsync(openRouter, data, "One clip signed in with IAM.", new Dictionary<string, string?>
+        {
+            ["Storage__Database__Provider"] = "Postgres",
+            ["Storage__Database__Postgres__UseIamAuth"] = "true",
+            ["Storage__Database__Postgres__Region"] = "us-east-1",
+            ["ConnectionStrings__PeakMedia"] = database.Server.ConnectionString(database.Name, role, password: null),
+            [FixedRdsAuthTokenGenerator.VariableName] = token,
+        });
+
+        Assert.False(text.StartsWith("ERROR:", StringComparison.Ordinal), text);
+        Assert.Equal(1L, await database.CountAsync("SELECT COUNT(*) FROM usage_log;"));
+        AssertNoSecrets(process, token);
+    }
+
     private static async Task<(string Text, ServerProcess Process)> RunOneNarrationAsync(FakeOpenRouter openRouter)
     {
         await using var stub = await StubOidcIssuer.StartAsync(ClientSecret);

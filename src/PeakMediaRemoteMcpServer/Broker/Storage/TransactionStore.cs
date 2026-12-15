@@ -28,7 +28,7 @@ public sealed class OAuthTransaction
 }
 
 /// <summary>The <c>oauth_transactions</c> table.</summary>
-public sealed class TransactionStore(SqliteConnectionFactory connections)
+public sealed class TransactionStore(IDbConnectionFactory connections)
 {
     public async Task<Result> InsertAsync(OAuthTransaction transaction, CancellationToken cancellationToken = default)
     {
@@ -46,18 +46,18 @@ public sealed class TransactionStore(SqliteConnectionFactory connections)
                 (txn_id, client_id, client_redirect_uri, client_state, client_code_challenge,
                  upstream_code_verifier, nonce, consent_token_hash, created_utc, expires_utc)
             VALUES
-                ($txn_id, $client_id, $redirect_uri, $state, $challenge, $verifier, $nonce, $consent, $created, $expires);
+                (@txn_id, @client_id, @redirect_uri, @state, @challenge, @verifier, @nonce, @consent, @created, @expires);
             """;
-        command.Parameters.AddWithValue("$txn_id", transaction.TxnId);
-        command.Parameters.AddWithValue("$client_id", transaction.ClientId);
-        command.Parameters.AddWithValue("$redirect_uri", transaction.ClientRedirectUri);
-        command.Parameters.AddWithValue("$state", transaction.ClientState);
-        command.Parameters.AddWithValue("$challenge", transaction.ClientCodeChallenge);
-        command.Parameters.AddWithValue("$verifier", transaction.UpstreamCodeVerifier);
-        command.Parameters.AddWithValue("$nonce", transaction.Nonce);
-        command.Parameters.AddWithValue("$consent", transaction.ConsentTokenHash);
-        command.Parameters.AddWithValue("$created", UnixTime.Of(transaction.CreatedUtc));
-        command.Parameters.AddWithValue("$expires", UnixTime.Of(transaction.ExpiresUtc));
+        command.AddParameter("@txn_id", transaction.TxnId);
+        command.AddParameter("@client_id", transaction.ClientId);
+        command.AddParameter("@redirect_uri", transaction.ClientRedirectUri);
+        command.AddParameter("@state", transaction.ClientState);
+        command.AddParameter("@challenge", transaction.ClientCodeChallenge);
+        command.AddParameter("@verifier", transaction.UpstreamCodeVerifier);
+        command.AddParameter("@nonce", transaction.Nonce);
+        command.AddParameter("@consent", transaction.ConsentTokenHash);
+        command.AddParameter("@created", UnixTime.Of(transaction.CreatedUtc));
+        command.AddParameter("@expires", UnixTime.Of(transaction.ExpiresUtc));
         await command.ExecuteNonQueryAsync(cancellationToken);
         return Result.Ok();
     }
@@ -78,10 +78,10 @@ public sealed class TransactionStore(SqliteConnectionFactory connections)
             SELECT txn_id, client_id, client_redirect_uri, client_state, client_code_challenge,
                    upstream_code_verifier, nonce, consent_token_hash, created_utc, expires_utc
             FROM oauth_transactions
-            WHERE txn_id = $txn_id AND expires_utc > $now;
+            WHERE txn_id = @txn_id AND expires_utc > @now;
             """;
-        command.Parameters.AddWithValue("$txn_id", txnId);
-        command.Parameters.AddWithValue("$now", UnixTime.Now);
+        command.AddParameter("@txn_id", txnId);
+        command.AddParameter("@now", UnixTime.Now);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         if (!await reader.ReadAsync(cancellationToken))
         {
@@ -105,7 +105,7 @@ public sealed class TransactionStore(SqliteConnectionFactory connections)
 
     public async Task<Result> DeleteAsync(string txnId, CancellationToken cancellationToken = default)
     {
-        return await StoreSql.ExecuteAsync(connections, "DELETE FROM oauth_transactions WHERE txn_id = $p;", txnId, cancellationToken);
+        return await StoreSql.ExecuteAsync(connections, "DELETE FROM oauth_transactions WHERE txn_id = @p;", txnId, cancellationToken);
     }
 
     public async Task<Result<int>> DeleteExpiredAsync(CancellationToken cancellationToken = default)

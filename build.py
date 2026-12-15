@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Build script for PeakMediaMcpServers
-Supports: build, run, start, stop, status, test, test-live, smoke, mcp, log commands
+Supports: build, run, start, stop, status, test, test-postgres, test-live, smoke, mcp, log commands
 """
 
 import sys
@@ -57,6 +57,13 @@ LIVE_KEY_VARIABLE = "PEAK_MEDIA_LIVE_OPENROUTER_API_KEY"
 LIVE_TEST_PROJECT = "tests/PeakMediaRemoteMcpServer.Tests/PeakMediaRemoteMcpServer.Tests.csproj"
 LIVE_TEST_FILTER = "Category=LiveOpenRouter"
 ENV_FILE = Path(".env")
+# The PostgreSQL suite run: the gateway's test projects against a throwaway PostgreSQL container (needs Docker).
+POSTGRES_MODE_VARIABLE = "PEAKMEDIA_TEST_DB"
+POSTGRES_TEST_PROJECTS = [
+    "tests/PeakMediaRemoteMcpServer.Tests/PeakMediaRemoteMcpServer.Tests.csproj",
+    "tests/PeakMediaRemoteMcpServer.E2E/PeakMediaRemoteMcpServer.E2E.csproj",
+]
+POSTGRES_SKIP_REASON = "Runs in the PostgreSQL suite"
 # `build.py smoke`: the test sign-in tool (stub OIDC issuer + the gateway's real sign-in flow).
 STUB_SIGN_IN_PROJECT = "tests/StubSignIn/PeakMediaStubSignIn.csproj"
 
@@ -300,6 +307,55 @@ def run_live_tests() -> int:
               file=sys.stderr)
         return 1
     print("✓ Live OpenRouter gate passed")
+    return 0
+
+
+def run_postgres_tests() -> int:
+    """Run the gateway's whole suite on PostgreSQL; fail on any failure or any skipped PostgreSQL test."""
+    print("Running the gateway suite on PostgreSQL (throwaway container; needs Docker)...")
+    env = os.environ.copy()
+    env[POSTGRES_MODE_VARIABLE] = "postgres"
+    exit_code = 0
+    totals = {"passed": 0, "failed": 0, "skipped": 0}
+    pg_skips = []
+    with tempfile.TemporaryDirectory(prefix="peakmedia-pg-") as results_dir:
+        for index, project in enumerate(POSTGRES_TEST_PROJECTS):
+            trx_name = f"pg-{index}.trx"
+            completed = subprocess.run(
+                ["dotnet", "test", project, "--logger", f"trx;LogFileName={trx_name}", "--results-directory", results_dir],
+                env=env,
+            )
+            if completed.returncode != 0:
+                exit_code = 1
+            trx = Path(results_dir) / trx_name
+            if not trx.exists():
+                print(f"Error: {project} produced no results. Check the build output above and rerun.", file=sys.stderr)
+                return 1
+            root = ElementTree.parse(trx).getroot()
+            for result in root.iter():
+                if not result.tag.endswith("UnitTestResult"):
+                    continue
+                outcome = result.get("outcome", "")
+                if outcome == "Passed":
+                    totals["passed"] += 1
+                elif outcome == "NotExecuted":
+                    totals["skipped"] += 1
+                    reason = " ".join(t.text or "" for t in result.iter() if t.tag.endswith("Message") or t.tag.endswith("StdOut"))
+                    if POSTGRES_SKIP_REASON in reason:
+                        pg_skips.append(result.get("testName", "?"))
+                else:
+                    totals["failed"] += 1
+
+    print(f"PostgreSQL suite: {totals['passed']} passed, {totals['failed']} failed, {totals['skipped']} skipped")
+    if pg_skips:
+        print(f"Error: {len(pg_skips)} PostgreSQL test(s) were skipped: {', '.join(pg_skips)}. Check {POSTGRES_MODE_VARIABLE} and Docker.",
+              file=sys.stderr)
+        return 1
+    if exit_code != 0 or totals["failed"] > 0:
+        print("Error: the suite failed on PostgreSQL. Read the failures above: each is a portability bug or a broken requirement.",
+              file=sys.stderr)
+        return 1
+    print("✓ PostgreSQL suite passed")
     return 0
 
 
@@ -743,6 +799,7 @@ def print_usage() -> None:
     print("  stop         - Stop the background application")
     print("  status       - Check if application is running")
     print("  test         - Run the test suite (dotnet test)")
+    print("  test-postgres - Run the gateway suite on PostgreSQL (needs Docker; fails if a PostgreSQL test is skipped)")
     print("  test-live    - Run the live OpenRouter test (real spend; fails if skipped)")
     print("  smoke        - Start the gateway against the test sign-in server, sign in (no browser),")
     print("                 list the MCP tools, then stop everything (the Run-the-tool gate)")
@@ -847,6 +904,10 @@ def main() -> None:
     # Run-the-tool gate through the test sign-in server
     if command == "smoke":
         sys.exit(run_smoke())
+
+    # The whole gateway suite on PostgreSQL
+    if command == "test-postgres":
+        sys.exit(run_postgres_tests())
 
     # Live upstream gate
     if command == "test-live":
