@@ -30,12 +30,12 @@ console variant serves single users with their own OpenRouter key.
 | Stdio server | Console app, `ModelContextProtocol` | MCP over stdio, user's own key, local clip cache, no database |
 | Shared tools | `PeakMediaMcpTools` class library | MCP tools + OpenRouter client |
 | Caller auth | JwtBearer behind `McpAuth` options; Okta issuer | OAuth 2.1 resource-server gate, org-only |
-| Database | SQLite (`Microsoft.Data.Sqlite`, default) or PostgreSQL (`Npgsql`; RDS IAM tokens via `AWSSDK.RDS`), raw ADO.NET behind `IDbConnectionFactory` | Usage log, quotas, audio cache index, broker state (gateway only) |
+| Database | SQLite (`Microsoft.Data.Sqlite`, default) or PostgreSQL (`Npgsql`; RDS IAM tokens via `AWSSDK.RDS`), raw ADO.NET behind `IDbConnectionFactory` | Usage log, quotas, audio cache index, broker state, Data Protection keys (gateway only) |
 | Errors | FluentResults | Result pattern |
 | Logging | Serilog | Plain text to daily file + stderr |
 | Dashboard UI | Blazor Interactive Server, Blazor Blueprint UI 4.2 (`BlazorBlueprint.Components`, `BlazorBlueprint.Icons.Lucide`) | Usage dashboard inside the HTTP gateway (§6) |
 | Dashboard session | Cookie `pm_dashboard` + OpenID Connect (`Microsoft.AspNetCore.Authentication.OpenIdConnect`) | Browser sign-in through the same provider as the broker; never authenticates `/mcp` |
-| Tests | xUnit, ASP.NET TestHost; Microsoft.Playwright 1.64.1 (E2E); Testcontainers.PostgreSql | Fake OpenRouter + stub OIDC issuer (`StubOidcIssuer`); Chromium end-to-end tests; the whole gateway suite also runs on PostgreSQL (`build.py test-postgres`) |
+| Tests | xUnit, ASP.NET TestHost; Microsoft.Playwright 1.64.1 (E2E); Testcontainers (PostgreSQL, Adobe S3Mock) | Fake OpenRouter + stub OIDC issuer (`StubOidcIssuer`); Chromium end-to-end tests; the whole gateway suite also runs on PostgreSQL (`build.py test-postgres`) |
 | Container | .NET SDK container publish | Docker Hub image on `v*` tags |
 
 ---
@@ -46,7 +46,7 @@ console variant serves single users with their own OpenRouter key.
 - **Local clip cache (stdio)** — one WAV file per clip, named by its cache key, in `PEAK_MEDIA_TTS_CACHE` or `~/.cache/peak-media/tts`. The same directory the peak-media skills download gateway clips into. No index, no eviction; a file counts as a hit only when it is a complete WAV.
 - **Okta** — OIDC issuer whose discovery document and JWKS validate caller tokens.
 - **Database** — `Storage:Database:Provider` = `Sqlite` (default; the file at `Storage:DatabasePath`, default `data/peakmedia.db`) or `Postgres` (the database in `ConnectionStrings:PeakMedia`): usage log, quotas, audio cache index, download tokens, eviction history and broker state, each caller-owned row keyed by Okta subject. On PostgreSQL no database file is written.
-- **Audio files** — the cached WAV files under `Storage:AudioDirectory` (default `audio/` beside the database; `/app/data/audio` in the container). Bounded by `Storage:CacheMaxGb` (default 10): least-recently-used clips are evicted (see §7). An S3 audio store (`Storage:Audio:Provider`) is planned and not built; audio stays on the file system.
+- **Audio store** — `IAudioStore`, chosen by `Storage:Audio:Provider`: `FileSystem` (default; the cached WAV files under `Storage:AudioDirectory`, default `audio/` beside the database, `/app/data/audio` in the container) or `S3` (one object `<Storage:Audio:Prefix><cacheKey>` per clip in the private bucket `Storage:Audio:Bucket`; `:Region`; `:ServiceUrl` + `:ForcePathStyle` for an S3-compatible server). The S3 client carries no configured credentials: it signs with the AWS identity the process runs under (standard credential chain). Clips always download through `GET /clips/{token}`, streamed by the gateway — never a redirect to the bucket. A cache row whose bytes are missing from the store is a miss and is synthesized again. Bounded by `Storage:CacheMaxGb` (default 10): least-recently-used clips are evicted (see §7). The gateway refuses to start with an unknown audio provider or `S3` without a bucket.
 
 ---
 
@@ -110,7 +110,7 @@ src/PeakMediaMcpTools/             shared library: MCP tools (TtsTools, TtsTools
 src/PeakMediaMcpServer/            stdio console server (user's own OpenRouter key, local clip cache, no database): Program, OpenRouterKey, LocalClipStore, SoloSpeechClient (routes fake/tone offline), UnmeteredUsageLedger, SoloOpenRouterOptions, CommandLine
 src/PeakMediaRemoteMcpServer/      HTTP gateway (ASP.NET): Program.cs, Configuration/, Storage/, Auth/, Broker/, Cache/
   Auth/                            McpAuthSetup (JwtBearer + MCP challenge scheme, admin and dashboard policies), DashboardAuthSetup (cookie + OIDC dashboard session), AdminGroup (groups → admin rule, shared with the broker), Caller, AccessRule
-  Cache/                           ClipStore (shared audio cache index + WAV files), AudioDirectory, DownloadTokens, ClipEndpoints (GET /clips/{token}), CacheEvictor (LRU eviction + expired-link clean-up; records each evicted clip in `cache_evictions`), CacheEvictionService (hosted, periodic), CacheStatsReader (admin Cache statistics)
+  Cache/                           ClipStore (shared audio cache index; bytes through IAudioStore), IAudioStore with FileSystemAudioStore (AudioDirectory) and S3AudioStore (AWSSDK.S3), DownloadTokens, ClipEndpoints (GET /clips/{token}), CacheEvictor (LRU eviction + expired-link clean-up in one transaction under the dialect's eviction lock; records each evicted clip in `cache_evictions`), CacheEvictionService (hosted, periodic), CacheStatsReader (admin Cache statistics)
   Broker/                          the gateway's authorization server: SigningKeyProvider, JwtIssuer, PkceHelper,
                                    RedirectUriValidator, UpstreamOidcClient, BrokerJanitor
   Broker/Endpoints/                metadata, JWKS, register, authorize, callback, token, consent cookie
@@ -123,11 +123,11 @@ tests/PeakMediaMcpServer.Tests/    stdio tests (process-level; SoloNarration/ dr
 tests/PeakMediaRemoteMcpServer.Tests/  gateway tests (in-process + process-level); Dashboard/ (usage service, admin role mapping, shell served)
 tests/PeakMediaRemoteMcpServer.E2E/  Playwright (Chromium) end-to-end tests: hosts the real gateway (`Program.BuildApp`, real Kestrel, real SQLite) in-process and signs in through the stub issuer's redirect flow
 tests/StubSignIn/                  PeakMediaStubSignIn — console helper for `build.py smoke` (stub issuer + broker sign-in over a line protocol)
-tests/TestSupport/                 ServerProcess harness, RepoPaths, FreePort, TempDirectory, LogPatterns, ListLogger, PostgresTestServer (one throwaway `postgres:17-alpine` container per run; Testcontainers)
+tests/TestSupport/                 ServerProcess harness, RepoPaths, FreePort, TempDirectory, LogPatterns, ListLogger, PostgresTestServer (one throwaway `postgres:17-alpine` container per run; Testcontainers), S3TestServer (one throwaway `adobe/s3mock` container per run, a bucket per test)
 tests/Fakes/                       FakeOpenRouter (canned PCM at POST /api/v1/audio/speech, cost via generation lookup)
 tests/PeakMediaRemoteMcpServer.Tests/Narration/  one test file per narration TOR group; NarrationClient signs in through the real broker
 tests/StubAuthorizationServer/     StubOidcIssuer — stub OIDC provider (Okta stand-in) on real Kestrel
-tests/manual/                      operator-observed checklists (TOR-02-hKpbfCf: real Okta round-trip; TOR-08-nLHs0pq: admin landing after real Okta sign-in)
+tests/manual/                      operator-observed checklists (TOR-02-hKpbfCf: real Okta round-trip; TOR-08-nLHs0pq: admin landing after real Okta sign-in; TOR-11-1RFLvkB: real AWS S3 bucket with the gateway's own AWS identity)
 build.py                           build / start / stop / test / mcp / log helper (run from .venv); `start` and `run` load `.env` into the app's environment, an already-exported variable wins
 ```
 
@@ -173,7 +173,7 @@ EXISTS(...)`, `catch (DbException)`, `0`/`1` integers for flags, `ON CONFLICT �
 `DELETE … RETURNING` (both databases accept them). `Program.AddStorage` picks the factory by
 `Storage:Database:Provider` (case-insensitive): `SqliteDbConnectionFactory` (WAL + foreign keys) or
 `NpgsqlDbConnectionFactory` (one pooled `NpgsqlDataSource` from `ConnectionStrings:PeakMedia`). Only
-`ISqlDialect` differs per database: the `{INT}`/`{ID}` migration DDL tokens (SQLite `INTEGER` /
+`ISqlDialect` differs per database: the eviction lock (PostgreSQL `pg_try_advisory_xact_lock(EvictionLockKey)`, held for the eviction transaction; SQLite none), the `{INT}`/`{ID}` migration DDL tokens (SQLite `INTEGER` /
 `INTEGER PRIMARY KEY AUTOINCREMENT`; PostgreSQL `BIGINT` / `BIGINT GENERATED BY DEFAULT AS IDENTITY
 PRIMARY KEY`), the migration lock, and schema introspection (tables, columns) used by tests.
 
@@ -207,6 +207,12 @@ SQLite DDL is the DDL shipped before PostgreSQL existed, so existing SQLite file
 Switching an existing gateway to PostgreSQL starts with empty data (no import). **Schema v4** (Epic G8jMzOz): `cache_evictions(cache_key, created_by_subject, at_utc, size_bytes)` — one row per
 clip the eviction pass removes, owned by the subject that created the clip, indexed by time and owner. The Cache
 screen's "evictions this month" counts these rows, so counting starts when the migration is applied.
+**Schema v5** (Epic wGiLy2L): `data_protection_keys(id, friendly_name UNIQUE, xml, created_utc)` — the ASP.NET
+Data Protection key ring, read and written by `DatabaseXmlRepository` (`KeyManagementOptions.XmlRepository`,
+application name `PeakMediaRemoteMcpServer`). Every copy sharing the database, and a restart on a fresh
+filesystem, protects and reads the dashboard session, OIDC state/correlation and antiforgery cookies with the
+same keys; no machine key folder is used. Gateway-owned like `app_meta`: no caller owns a key and no route
+reads the table, so it has no owner column. Key XML is never logged.
 **Schema v3** (Epic EYGrros): `usage_log(id, subject, at_utc, model, voice, characters, cost_nanousd,
 cache_key, cache_hit)` — one row per clip charged or served from cache, owned by the caller's subject;
 it holds character counts and cache keys, never narration text. `quota_overrides(subject PK,
@@ -307,7 +313,7 @@ Server**, built with Blazor Blueprint UI (`BlazorBlueprint.Components` 4.2, `Bla
 - `BrokerJanitor` (hosted service) — every 10 minutes deletes expired sign-in transactions,
   authorization codes and refresh tokens. A failed sweep logs a warning and retries next tick.
 - `RdsIamTokenRefresher` (not a hosted service; runs only with `Storage:Database:Postgres:UseIamAuth`) — a timer that obtains a new RDS IAM token every 10 minutes, and once at start (design-notes §69).
-- `CacheEvictionService` (hosted service) — every `Storage:EvictionIntervalMinutes` (default 10), starting one interval after startup, runs `CacheEvictor`. The pass removes least-recently-used clips (cache file and index row, with their download links) while the cache exceeds `Storage:CacheMaxGb`, and deletes download links that expired more than 24 hours ago. A failed pass logs a warning and retries next tick (design-notes §31–§33).
+- `CacheEvictionService` (hosted service) — every `Storage:EvictionIntervalMinutes` (default 10), starting one interval after startup, runs `CacheEvictor`. The pass removes least-recently-used clips (index row, with their download links, then the clip's bytes in the audio store) while the cache exceeds `Storage:CacheMaxGb`, and deletes download links that expired more than 24 hours ago. One pass is one database transaction under the dialect's eviction lock: on PostgreSQL a transaction-scoped advisory lock, taken without waiting — a copy that does not get it skips the pass (Debug log), so copies sharing a database never trim the cache twice. Store objects are deleted only after the commit. Within one process a semaphore keeps passes from overlapping. A failed pass logs a warning and retries next tick (design-notes §31–§33).
 
 ---
 
@@ -320,11 +326,14 @@ Server**, built with Blazor Blueprint UI (`BlazorBlueprint.Components` 4.2, `Bla
 - `.github/workflows/docker-publish.yml` runs on `v*` tags: fails unless the tag equals
   `<Version>` in `Directory.Build.props`, publishes the container to Docker Hub, tags `latest`, syncs
   the README. Secrets `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` (organization secrets).
-- Not yet built: the stateless container settings (`GET /healthz`, `GET /readyz`, the S3 audio store, a read-only root filesystem). No such endpoint or S3 client exists in the source yet.
+- Stateless state: with PostgreSQL and `Storage:Audio:Provider=S3` the gateway keeps nothing on local disk that a restart or a second copy needs (database: usage, quotas, cache index, download tokens, signing key, Data Protection keys; bucket: clips). Verified with two in-process copies sharing one database and bucket; the supported deployment stays one replica.
+- Not yet built: `GET /healthz`, `GET /readyz`, a read-only root filesystem (Epic 7FjXrOd).
 - Runtime environment: `OpenRouter__ApiKey`, `Broker__UpstreamClientSecret` (both required — the
   gateway refuses to start without them), `Broker__UpstreamAuthority`, `Broker__UpstreamClientId`,
   `Broker__IssuerUri` (the public URL), `McpAuth__Resource` (= IssuerUri + `/mcp`), `Admin__Group`,
-  `Storage__AudioDirectory` (optional; defaults to `audio/` beside the database). PostgreSQL:
+  `Storage__AudioDirectory` (optional; defaults to `audio/` beside the database). S3 audio store:
+  `Storage__Audio__Provider=S3`, `Storage__Audio__Bucket`, optional `Storage__Audio__Prefix` and
+  `Storage__Audio__Region` (AWS credentials only from the process identity). PostgreSQL:
   `Storage__Database__Provider=Postgres`, `ConnectionStrings__PeakMedia`, and for RDS IAM
   `Storage__Database__Postgres__UseIamAuth=true` + `Storage__Database__Postgres__Region`.
 - Okta app redirect URIs: the sign-in redirect list needs both `<gateway>/oauth/callback` (broker) and

@@ -17,7 +17,8 @@ node --version                          # Node.js, for the Blazor Blueprint MCP 
 Optional, for dashboard work: `playwright-cli` (`npm install -g @playwright/cli@latest`).
 
 For the PostgreSQL suite run (`build.py test-postgres`): Docker (Docker Desktop, or any engine the
-`docker` CLI reaches). The run starts and removes its own throwaway PostgreSQL container.
+`docker` CLI reaches). The run starts and removes its own throwaway PostgreSQL container and S3-compatible
+container (`adobe/s3mock`).
 
 ### 2. Code and project venv
 

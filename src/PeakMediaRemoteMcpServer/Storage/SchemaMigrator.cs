@@ -135,6 +135,20 @@ public sealed class SchemaMigrator
             CREATE INDEX ix_cache_evictions_at ON cache_evictions(at_utc);
             CREATE INDEX ix_cache_evictions_created_by_subject ON cache_evictions(created_by_subject);
             """),
+
+        // 5 — stateless runtime (Epic wGiLy2L): the ASP.NET Data Protection key ring, so every copy of the
+        // gateway, and the same copy after a restart on a fresh filesystem, reads the dashboard session
+        // and sign-in cookies with the same keys. Gateway-owned, like app_meta and the oauth_* tables: no
+        // caller owns a key and no route reads this table, so it has no owner column. Each row is one key
+        // element's XML, named by its friendly name; times are Unix milliseconds (UTC).
+        (5, """
+            CREATE TABLE data_protection_keys (
+                id            {ID},
+                friendly_name TEXT NOT NULL UNIQUE,
+                xml           TEXT NOT NULL,
+                created_utc   {INT} NOT NULL
+            );
+            """),
     ];
 
     /// <summary>

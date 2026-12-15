@@ -14,7 +14,7 @@ public class SchemaTests
         var opened = await connections.OpenAsync();
         await using var connection = opened.Value;
 
-        Assert.Equal(4L, await ScalarAsync(connection, "SELECT MAX(version) FROM schema_version;"));
+        Assert.Equal(5L, await ScalarAsync(connection, "SELECT MAX(version) FROM schema_version;"));
         var usageColumns = await ColumnsAsync(connection, connections.Dialect, "usage_log");
         var quotaColumns = await ColumnsAsync(connection, connections.Dialect, "quota_overrides");
 

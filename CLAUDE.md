@@ -46,7 +46,7 @@ toolchain-table row "C# / .NET", with conventions taken from the Bitbucket repo)
 | Audio store | `Storage:Audio:Provider` = `FileSystem` (default — WAVs next to the database) or `S3` (`AWSSDK.S3`; `Storage:Audio:Bucket`, `:Prefix`, `:Region`; S3-compatible endpoints accepted). Clips always download through the gateway's `/clips/{token}`; the bucket stays private. *(Added by `/peak-workflow:discover` 2026-12-11.)* |
 | Error handling | FluentResults |
 | Logging | Serilog — plain text to stderr and, unless `Logging:File:Enabled` is `false`, a daily file |
-| Tests | xUnit, `Microsoft.AspNetCore.Mvc.Testing` / `TestHost`; `tests/Fakes/` fake OpenRouter (canned audio); stub JWT issuer in place of Okta. SQLite by default; the same suite runs against a throwaway PostgreSQL container and a MinIO container (Testcontainers; needs Docker) once the PostgreSQL provider exists |
+| Tests | xUnit, `Microsoft.AspNetCore.Mvc.Testing` / `TestHost`; `tests/Fakes/` fake OpenRouter (canned audio); stub JWT issuer in place of Okta. SQLite by default; the same suite runs against a throwaway PostgreSQL container and an S3-compatible container, Adobe S3Mock (Testcontainers; needs Docker) |
 | Build helper | `build.py` (Python) adapted from Bitbucket; runs from the project venv `.venv/` holding `psutil` + `fastmcp` |
 | Container | .NET SDK container publish → Docker Hub `peakflames/peak-media-remote-mcp-server`, non-root. Single host: data volume at `/app/data`. Stateless: PostgreSQL + S3 + file log off, no volume, read-only root filesystem; `GET /healthz` (liveness) and `GET /readyz` (database + audio store) for platform probes; `ForwardedHeaders:Enabled` behind a TLS-terminating proxy; dashboard live connection over WebSockets only (no sticky sessions); replica-safe, verified at one replica |
 | CI | GitHub Actions on `v*` tags: publish container (same as Bitbucket); no pull-request CI |
@@ -329,7 +329,7 @@ Run every applicable check before marking an epic Implemented or Complete:
 
 - **Build:** `.venv/bin/python build.py build`
 - **Tests:** `.venv/bin/python build.py test` (tests/)
-- **Tests on PostgreSQL (needs Docker):** `.venv/bin/python build.py test-postgres` — the gateway suite with `PEAKMEDIA_TEST_DB=postgres` against a throwaway PostgreSQL container; fails if a `[PostgresFact]` test is skipped. (S3 joins this run, against MinIO, from the S3 audio store epic on.)
+- **Tests on PostgreSQL (needs Docker):** `.venv/bin/python build.py test-postgres` — the gateway suite with `PEAKMEDIA_TEST_DB=postgres` against a throwaway PostgreSQL container; fails if a `[PostgresFact]` test is skipped. The S3 tests join this run against a throwaway Adobe S3Mock container (`[S3Fact]`, same skip rule).
 - **Lint / format:** `dotnet format PeakMediaMcpServers.sln --verify-no-changes`
 - **Live upstream:** `.venv/bin/python build.py test-live` — one real OpenRouter call (~$0.001); must report 1 passed, 0 skipped. Needs a real key in `.env` or `PEAK_MEDIA_LIVE_OPENROUTER_API_KEY`.
 - **Run the tool:** `.venv/bin/python build.py smoke` lists the tools (starts and stops its own gateway against the test sign-in server; no browser; needs port 5108 free, so it runs first); then `.venv/bin/python build.py start`, `curl http://localhost:5108/version` → `{"name":"PeakMediaRemoteMcpServer","version":"<semver>"}`, `.venv/bin/python build.py stop`; stdio: `dotnet run --project src/PeakMediaMcpServer -- --version` → `PeakMediaMcpServer v<semver>`, exit 0
@@ -354,7 +354,7 @@ Run every applicable check before marking an epic Implemented or Complete:
   (migrations, eviction) takes a database lock on PostgreSQL.
 - Switching an existing gateway to PostgreSQL or S3 starts with empty data — there is no import.
 - Tests never call real OpenRouter, real Okta, or real AWS — use `tests/Fakes/`, the stub JWT
-  issuer, a fake IAM token generator, and throwaway PostgreSQL / MinIO containers.
+  issuer, a fake IAM token generator, and throwaway PostgreSQL / S3Mock containers.
 - Image generation is a growth note only — do not build it until it is planned as an epic.
 - `docs/client-integration.md` is the contract the peak-media skills follow: it names every
   argument and result field of `synthesize_narration`, `list_voices` and `my_usage` as the running

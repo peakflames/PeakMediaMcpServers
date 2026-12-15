@@ -41,6 +41,9 @@ public static class GatewayStartupValidator
     private const string IamRegionMissingMessage =
         "Storage:Database:Postgres:Region is not set. Set it to the AWS region of the RDS database (e.g. us-east-1) when Storage:Database:Postgres:UseIamAuth is true, then restart.";
 
+    private const string AudioBucketMissingMessage =
+        "Storage:Audio:Bucket is not set. Set Storage__Audio__Bucket to the bucket name (Storage:Audio:Provider is S3) and restart.";
+
     public static Result Validate(IConfiguration configuration)
     {
         var mcpAuth = configuration.GetSection(McpAuthOptions.SectionName).Get<McpAuthOptions>() ?? new McpAuthOptions();
@@ -111,6 +114,18 @@ public static class GatewayStartupValidator
             {
                 return Result.Fail(IamRegionMissingMessage);
             }
+        }
+
+        var audioProvider = AudioProviders.Parse(storage.Audio.Provider);
+        if (audioProvider is null)
+        {
+            return Result.Fail(
+                $"Storage:Audio:Provider \"{storage.Audio.Provider}\" is not supported. Set it to \"FileSystem\" or \"S3\" and restart.");
+        }
+
+        if (audioProvider == AudioProvider.S3 && string.IsNullOrWhiteSpace(storage.Audio.Bucket))
+        {
+            return Result.Fail(AudioBucketMissingMessage);
         }
 
         return Result.Ok();

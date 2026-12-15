@@ -22,6 +22,13 @@ public interface ISqlDialect
     /// <summary>Releases the lock <see cref="AcquireMigrationLockAsync"/> took.</summary>
     Task ReleaseMigrationLockAsync(DbConnection connection, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Tries, without waiting, to take the cross-copy eviction lock for the life of
+    /// <paramref name="transaction"/> (released at commit or rollback). False means another copy of the
+    /// gateway is evicting now, so this pass is skipped. Always true where one process owns the file.
+    /// </summary>
+    Task<bool> TryAcquireEvictionLockAsync(DbConnection connection, DbTransaction transaction, CancellationToken cancellationToken);
+
     /// <summary>Lists the gateway's tables (one column: name), ordered by name.</summary>
     string ListTablesSql { get; }
 
@@ -59,6 +66,11 @@ public sealed class SqliteDialect : ISqlDialect
         return Task.CompletedTask;
     }
 
+    public Task<bool> TryAcquireEvictionLockAsync(DbConnection connection, DbTransaction transaction, CancellationToken cancellationToken)
+    {
+        return Task.FromResult(true);
+    }
+
     public bool IsTextType(string declaredType)
     {
         return declaredType.Contains("TEXT", StringComparison.OrdinalIgnoreCase)
@@ -72,6 +84,9 @@ public sealed class PostgresDialect : ISqlDialect
 {
     /// <summary>The advisory-lock key every gateway copy uses for migrations ("PeakMedia" in ASCII, as a number).</summary>
     public const long MigrationLockKey = 0x5065616B4D65;
+
+    /// <summary>The advisory-lock key every gateway copy uses for cache eviction (distinct from <see cref="MigrationLockKey"/>).</summary>
+    public const long EvictionLockKey = 0x5065616B4D65_01;
 
     public static PostgresDialect Instance { get; } = new();
 
@@ -97,6 +112,16 @@ public sealed class PostgresDialect : ISqlDialect
     public async Task ReleaseMigrationLockAsync(DbConnection connection, CancellationToken cancellationToken)
     {
         await ExecuteLockAsync(connection, "SELECT pg_advisory_unlock(@key);", cancellationToken);
+    }
+
+    public async Task<bool> TryAcquireEvictionLockAsync(DbConnection connection, DbTransaction transaction, CancellationToken cancellationToken)
+    {
+        // A transaction-scoped lock: released at commit or rollback, so a pooled connection never keeps it.
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT pg_try_advisory_xact_lock(@key);";
+        command.AddParameter("@key", EvictionLockKey);
+        return await command.ExecuteScalarAsync(cancellationToken) is true;
     }
 
     public bool IsTextType(string declaredType)

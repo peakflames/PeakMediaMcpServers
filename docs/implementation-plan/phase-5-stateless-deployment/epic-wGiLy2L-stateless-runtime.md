@@ -1,7 +1,7 @@
 # Epic wGiLy2L: Stateless runtime
 
 **Phase:** 5 — Stateless deployment
-**Status:** Not Started
+**Status:** Implemented — 2026-12-15
 **Dependencies:** Epic FTQI5Jg (PostgreSQL database — shared database for cross-copy keys, locks and restart)
 **Planned by:** ebakkum
 **Planned:** 2026-12-11
