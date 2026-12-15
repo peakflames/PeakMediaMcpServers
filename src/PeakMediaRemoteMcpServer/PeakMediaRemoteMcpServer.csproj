@@ -24,6 +24,8 @@
     <PackageReference Include="BlazorBlueprint.Icons.Lucide" Version="2.0.2" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.0" />
+    <!-- Pins the patched version (CVE-2026-128145); Microsoft.IdentityModel.Tokens still asks for 10.0.2. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
     <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
     <PackageReference Include="Serilog.Extensions.Hosting" Version="10.0.0" />
