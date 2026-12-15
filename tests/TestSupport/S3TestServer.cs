@@ -9,7 +9,7 @@ namespace PeakMediaTestSupport;
 /// <summary>
 /// The throwaway S3-compatible server for the PostgreSQL suite run (Adobe S3Mock, <see cref="Image"/>):
 /// one container per test run, started on first use, with a bucket per test. It stands in for AWS S3,
-/// a boundary the product does not own; the real AWS round trip is the operator checklist TOR-11-1RFLvkB.
+/// a boundary the product does not own; <see cref="S3RecordingProxy"/> in front of it shows what the gateway signs with.
 /// The in-process gateway reaches it through the standard AWS credential chain: the first use sets
 /// <c>AWS_ACCESS_KEY_ID</c> / <c>AWS_SECRET_ACCESS_KEY</c> in this test process (dummy values; no
 /// configuration ever carries them). Needs Docker.
@@ -22,7 +22,8 @@ public sealed class S3TestServer
 
     private const int HttpPort = 9090;
 
-    private const string AccessKeyId = "peakmedia-test-access";
+    /// <summary>The test AWS identity's access key, which the gateway finds through the standard credential chain.</summary>
+    public const string AccessKeyId = "peakmedia-test-access";
 
     private const string SecretAccessKey = "peakmedia-test-secret";
 

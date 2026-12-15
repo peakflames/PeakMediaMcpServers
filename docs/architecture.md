@@ -127,7 +127,7 @@ tests/TestSupport/                 ServerProcess harness, RepoPaths, FreePort, T
 tests/Fakes/                       FakeOpenRouter (canned PCM at POST /api/v1/audio/speech, cost via generation lookup)
 tests/PeakMediaRemoteMcpServer.Tests/Narration/  one test file per narration TOR group; NarrationClient signs in through the real broker
 tests/StubAuthorizationServer/     StubOidcIssuer — stub OIDC provider (Okta stand-in) on real Kestrel
-tests/manual/                      operator-observed checklists (TOR-02-hKpbfCf: real Okta round-trip; TOR-08-nLHs0pq: admin landing after real Okta sign-in; TOR-11-1RFLvkB: real AWS S3 bucket with the gateway's own AWS identity)
+tests/manual/                      operator-observed checklists (TOR-02-hKpbfCf: real Okta round-trip; TOR-08-nLHs0pq: admin landing after real Okta sign-in)
 build.py                           build / start / stop / test / mcp / log helper (run from .venv); `start` and `run` load `.env` into the app's environment, an already-exported variable wins
 ```
 
