@@ -2,7 +2,7 @@ namespace PeakMediaRemoteMcpServer.E2E;
 
 /// <summary>
 /// The real gateway — <see cref="Program.CreateBuilder"/> + <see cref="Program.BuildApp"/>, real Kestrel
-/// on a free port, real SQLite in a temp directory, Development environment — with the stub OIDC issuer
+/// on a free port, real SQLite in a temp directory (a fresh PostgreSQL database in the PostgreSQL suite run), Development environment — with the stub OIDC issuer
 /// as the organization's provider. The usage clock is fixed (default 2026-11-12 10:00 UTC) so the TORs'
 /// dated Givens hold; usage is seeded through the gateway's own <see cref="UsageStore"/> and
 /// <see cref="QuotaStore"/>, or narrated through MCP against the fake OpenRouter (<see cref="NarrateAsync"/>).
@@ -50,7 +50,7 @@ public sealed class DashboardHost : IAsyncDisposable
 
         var builder = Program.CreateBuilder(["--environment=Development"]);
         builder.WebHost.UseUrls(baseUrl);
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        var settings = new Dictionary<string, string?>
         {
             ["McpAuth:Enabled"] = "true",
             ["McpAuth:Resource"] = $"{baseUrl}/mcp",
@@ -63,12 +63,15 @@ public sealed class DashboardHost : IAsyncDisposable
             ["OpenRouter:BaseUrl"] = "http://openrouter.test/api/v1",
             ["OpenRouter:CostLookupDelaysMs:0"] = "1",
             ["Storage:DatabasePath"] = data.File("peakmedia.db"),
-        });
-        if (overrides is not null)
+        };
+        foreach (var (key, value) in overrides ?? new Dictionary<string, string?>())
         {
-            builder.Configuration.AddInMemoryCollection(overrides);
+            settings[key] = value;
         }
 
+        // The PostgreSQL suite run: a fresh database per host, unless the test chose a provider.
+        await PostgresTestServer.ApplyToAsync(settings);
+        builder.Configuration.AddInMemoryCollection(settings);
         builder.Services.AddSingleton<TimeProvider>(clock);
         builder.Services.AddHttpClient(Program.OpenRouterHttpClientName)
             .ConfigurePrimaryHttpMessageHandler(openRouter.CreateHandler);
@@ -80,7 +83,7 @@ public sealed class DashboardHost : IAsyncDisposable
     /// <summary>The test fault switch (<c>fail</c> / <c>delay:&lt;ms&gt;</c>); <see cref="StorageFaultSwitch.None"/> clears it.</summary>
     public void SetStorageFault(StorageFaultSwitch faultSwitch)
     {
-        Services.GetRequiredService<SqliteConnectionFactory>().FaultSwitch = faultSwitch;
+        ((DbConnectionFactory)Services.GetRequiredService<IDbConnectionFactory>()).FaultSwitch = faultSwitch;
     }
 
     /// <summary>Opens <c>/</c> as <paramref name="user"/>: the browser goes to the stub provider and back, then lands on My Usage.</summary>
@@ -103,17 +106,17 @@ public sealed class DashboardHost : IAsyncDisposable
     /// </summary>
     public async Task SeedCacheAsync(int clips, long totalBytes)
     {
-        var opened = await Services.GetRequiredService<SqliteConnectionFactory>().OpenAsync();
+        var opened = await Services.GetRequiredService<IDbConnectionFactory>().OpenAsync();
         await using var connection = opened.Value;
-        await using var transaction = (Microsoft.Data.Sqlite.SqliteTransaction)await connection.BeginTransactionAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
         var each = clips == 0 ? 0 : totalBytes / clips;
         for (var i = 0; i < clips; i++)
         {
             await using var command = connection.CreateCommand();
             command.Transaction = transaction;
-            command.CommandText = "INSERT INTO audio_cache (cache_key, size_bytes, duration_ms, created_by_subject, created_utc, last_used_utc) VALUES ($key, $size, 1000, 'seed', 0, 0);";
-            command.Parameters.AddWithValue("$key", $"seed-cache-{Guid.NewGuid():N}.wav");
-            command.Parameters.AddWithValue("$size", i == clips - 1 ? totalBytes - (each * (clips - 1)) : each);
+            command.CommandText = "INSERT INTO audio_cache (cache_key, size_bytes, duration_ms, created_by_subject, created_utc, last_used_utc) VALUES (@key, @size, 1000, 'seed', 0, 0);";
+            command.AddParameter("@key", $"seed-cache-{Guid.NewGuid():N}.wav");
+            command.AddParameter("@size", i == clips - 1 ? totalBytes - (each * (clips - 1)) : each);
             await command.ExecuteNonQueryAsync();
         }
 
@@ -123,14 +126,14 @@ public sealed class DashboardHost : IAsyncDisposable
     /// <summary>Records <paramref name="count"/> evicted clips at the host's clock.</summary>
     public async Task SeedEvictionsAsync(int count)
     {
-        var opened = await Services.GetRequiredService<SqliteConnectionFactory>().OpenAsync();
+        var opened = await Services.GetRequiredService<IDbConnectionFactory>().OpenAsync();
         await using var connection = opened.Value;
         for (var i = 0; i < count; i++)
         {
             await using var command = connection.CreateCommand();
-            command.CommandText = "INSERT INTO cache_evictions (cache_key, created_by_subject, at_utc, size_bytes) VALUES ($key, 'seed', $at, 1);";
-            command.Parameters.AddWithValue("$key", $"evicted-{i}.wav");
-            command.Parameters.AddWithValue("$at", Clock.GetUtcNow().ToUnixTimeMilliseconds());
+            command.CommandText = "INSERT INTO cache_evictions (cache_key, created_by_subject, at_utc, size_bytes) VALUES (@key, 'seed', @at, 1);";
+            command.AddParameter("@key", $"evicted-{i}.wav");
+            command.AddParameter("@at", Clock.GetUtcNow().ToUnixTimeMilliseconds());
             await command.ExecuteNonQueryAsync();
         }
     }

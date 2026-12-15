@@ -3,7 +3,7 @@ namespace PeakMediaRemoteMcpServer.Configuration;
 /// <summary>
 /// Checks, before Kestrel binds, that the gateway is safe to open: sign-in is on, the sign-in
 /// provider is fully configured, the shared OpenRouter key is present and the token audience matches
-/// the gateway's public URL. Any failure means the gateway refuses to start — an open or
+/// the gateway's public URL, and the database provider is known with its connection string set. Any failure means the gateway refuses to start — an open or
 /// misconfigured gateway would spend the shared OpenRouter credit for anyone, or lock everyone out.
 /// </summary>
 public static class GatewayStartupValidator
@@ -34,6 +34,12 @@ public static class GatewayStartupValidator
 
     private const string CacheMaxGbInvalidMessage =
         "Storage:CacheMaxGb must be greater than 0. Set it to the most disk space, in GB, the audio cache may use (e.g. 10) and restart.";
+
+    private const string ConnectionStringMissingMessage =
+        "ConnectionStrings__PeakMedia is not set. Set it in the environment to the PostgreSQL connection string and restart.";
+
+    private const string IamRegionMissingMessage =
+        "Storage:Database:Postgres:Region is not set. Set it to the AWS region of the RDS database (e.g. us-east-1) when Storage:Database:Postgres:UseIamAuth is true, then restart.";
 
     public static Result Validate(IConfiguration configuration)
     {
@@ -85,6 +91,26 @@ public static class GatewayStartupValidator
         if (!(storage.CacheMaxGb > 0) || double.IsInfinity(storage.CacheMaxGb))
         {
             return Result.Fail(CacheMaxGbInvalidMessage);
+        }
+
+        var provider = DatabaseProviders.Parse(storage.Database.Provider);
+        if (provider is null)
+        {
+            return Result.Fail(
+                $"Storage:Database:Provider \"{storage.Database.Provider}\" is not supported. Set it to \"Sqlite\" or \"Postgres\" and restart.");
+        }
+
+        if (provider == DatabaseProvider.Postgres)
+        {
+            if (string.IsNullOrWhiteSpace(configuration.GetConnectionString(DatabaseProviders.ConnectionStringName)))
+            {
+                return Result.Fail(ConnectionStringMissingMessage);
+            }
+
+            if (storage.Database.Postgres.UseIamAuth && string.IsNullOrWhiteSpace(storage.Database.Postgres.Region))
+            {
+                return Result.Fail(IamRegionMissingMessage);
+            }
         }
 
         return Result.Ok();

@@ -3,13 +3,15 @@ namespace PeakMediaRemoteMcpServer.Tests.Usage;
 public class RestartPersistenceTests
 {
     // TOR-01-2TwWK8P: a caller has spent $0.52 this month, an administrator set their quota to $60.00, and
-    // clip K is cached. After the gateway stops and starts again on the same Storage:DatabasePath,
+    // clip K is cached. After the gateway stops and starts again on the same database (Storage:DatabasePath),
     // my_usage shows $0.52 and $60.00, and a call for K reports "cached": true.
     [Fact]
     public async Task TOR_01_2TwWK8P_usage_overrides_and_cache_survive_a_restart()
     {
         using var data = new TempDirectory();
         var overrides = new Dictionary<string, string?> { ["Storage:DatabasePath"] = data.File("peakmedia.db") };
+        // The same database for both starts: the SQLite file above, or in the PostgreSQL suite run one database.
+        await PostgresTestServer.ApplyToAsync(overrides);
         var clipK = new[] { NarrationClient.Clip(1, "The clip with cache key K.") };
         string cacheKey;
 

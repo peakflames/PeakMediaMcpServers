@@ -13,7 +13,7 @@ public enum DownloadLookup
 /// the clip's cache key — issued fresh on every result, reusable for 15 minutes, and owned by the
 /// caller it was issued to. Only its SHA-256 hash is stored.
 /// </summary>
-public sealed class DownloadTokens(SqliteConnectionFactory connections, TimeProvider clock)
+public sealed class DownloadTokens(IDbConnectionFactory connections, TimeProvider clock)
 {
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(15);
 
@@ -31,13 +31,13 @@ public sealed class DownloadTokens(SqliteConnectionFactory connections, TimeProv
         await using var command = connection.CreateCommand();
         command.CommandText = """
             INSERT INTO clip_downloads (token_hash, cache_key, subject, created_utc, expires_utc)
-            VALUES ($hash, $key, $subject, $created, $expires);
+            VALUES (@hash, @key, @subject, @created, @expires);
             """;
-        command.Parameters.AddWithValue("$hash", TokenHashing.Hash(token));
-        command.Parameters.AddWithValue("$key", cacheKey);
-        command.Parameters.AddWithValue("$subject", owner.Subject);
-        command.Parameters.AddWithValue("$created", now.ToUnixTimeMilliseconds());
-        command.Parameters.AddWithValue("$expires", (now + Lifetime).ToUnixTimeMilliseconds());
+        command.AddParameter("@hash", TokenHashing.Hash(token));
+        command.AddParameter("@key", cacheKey);
+        command.AddParameter("@subject", owner.Subject);
+        command.AddParameter("@created", now.ToUnixTimeMilliseconds());
+        command.AddParameter("@expires", (now + Lifetime).ToUnixTimeMilliseconds());
         await command.ExecuteNonQueryAsync(cancellationToken);
         return Result.Ok(token);
     }
@@ -53,8 +53,8 @@ public sealed class DownloadTokens(SqliteConnectionFactory connections, TimeProv
 
         await using var connection = opened.Value;
         await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT cache_key, expires_utc FROM clip_downloads WHERE token_hash = $hash;";
-        command.Parameters.AddWithValue("$hash", TokenHashing.Hash(token));
+        command.CommandText = "SELECT cache_key, expires_utc FROM clip_downloads WHERE token_hash = @hash;";
+        command.AddParameter("@hash", TokenHashing.Hash(token));
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         if (!await reader.ReadAsync(cancellationToken))
         {

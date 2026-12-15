@@ -7,7 +7,7 @@ namespace PeakMediaRemoteMcpServer.Cache;
 /// signed-in caller resolved from the validated access token (<see cref="Caller.From"/>) and nothing else.
 /// </summary>
 public sealed class ClipStore(
-    SqliteConnectionFactory connections,
+    IDbConnectionFactory connections,
     AudioDirectory audio,
     DownloadTokens tokens,
     IHttpContextAccessor httpContext,
@@ -24,8 +24,8 @@ public sealed class ClipStore(
 
         await using var connection = opened.Value;
         await using var select = connection.CreateCommand();
-        select.CommandText = "SELECT duration_ms, size_bytes FROM audio_cache WHERE cache_key = $key;";
-        select.Parameters.AddWithValue("$key", cacheKey);
+        select.CommandText = "SELECT duration_ms, size_bytes FROM audio_cache WHERE cache_key = @key;";
+        select.AddParameter("@key", cacheKey);
         int durationMs;
         long sizeBytes;
         await using (var reader = await select.ExecuteReaderAsync(cancellationToken))
@@ -35,7 +35,7 @@ public sealed class ClipStore(
                 return Result.Ok<CachedClip?>(null);
             }
 
-            durationMs = reader.GetInt32(0);
+            durationMs = (int)reader.GetInt64(0);
             sizeBytes = reader.GetInt64(1);
         }
 
@@ -43,16 +43,16 @@ public sealed class ClipStore(
         {
             // The index outlived its file: treat as a miss so the clip is synthesized and stored again.
             await using var forget = connection.CreateCommand();
-            forget.CommandText = "DELETE FROM audio_cache WHERE cache_key = $key;";
-            forget.Parameters.AddWithValue("$key", cacheKey);
+            forget.CommandText = "DELETE FROM audio_cache WHERE cache_key = @key;";
+            forget.AddParameter("@key", cacheKey);
             await forget.ExecuteNonQueryAsync(cancellationToken);
             return Result.Ok<CachedClip?>(null);
         }
 
         await using var touch = connection.CreateCommand();
-        touch.CommandText = "UPDATE audio_cache SET last_used_utc = $now WHERE cache_key = $key;";
-        touch.Parameters.AddWithValue("$now", clock.GetUtcNow().ToUnixTimeMilliseconds());
-        touch.Parameters.AddWithValue("$key", cacheKey);
+        touch.CommandText = "UPDATE audio_cache SET last_used_utc = @now WHERE cache_key = @key;";
+        touch.AddParameter("@now", clock.GetUtcNow().ToUnixTimeMilliseconds());
+        touch.AddParameter("@key", cacheKey);
         await touch.ExecuteNonQueryAsync(cancellationToken);
         return Result.Ok<CachedClip?>(new CachedClip(cacheKey, durationMs, sizeBytes));
     }
@@ -80,14 +80,14 @@ public sealed class ClipStore(
         await using var command = connection.CreateCommand();
         command.CommandText = """
             INSERT INTO audio_cache (cache_key, size_bytes, duration_ms, created_by_subject, created_utc, last_used_utc)
-            VALUES ($key, $size, $duration, $subject, $now, $now)
-            ON CONFLICT(cache_key) DO UPDATE SET size_bytes = $size, duration_ms = $duration, last_used_utc = $now;
+            VALUES (@key, @size, @duration, @subject, @now, @now)
+            ON CONFLICT(cache_key) DO UPDATE SET size_bytes = @size, duration_ms = @duration, last_used_utc = @now;
             """;
-        command.Parameters.AddWithValue("$key", cacheKey);
-        command.Parameters.AddWithValue("$size", wav.LongLength);
-        command.Parameters.AddWithValue("$duration", durationMs);
-        command.Parameters.AddWithValue("$subject", caller.Value.Subject);
-        command.Parameters.AddWithValue("$now", clock.GetUtcNow().ToUnixTimeMilliseconds());
+        command.AddParameter("@key", cacheKey);
+        command.AddParameter("@size", wav.LongLength);
+        command.AddParameter("@duration", (long)durationMs);
+        command.AddParameter("@subject", caller.Value.Subject);
+        command.AddParameter("@now", clock.GetUtcNow().ToUnixTimeMilliseconds());
         await command.ExecuteNonQueryAsync(cancellationToken);
         return Result.Ok();
     }

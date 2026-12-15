@@ -18,7 +18,9 @@ public class UsageProcessTests
         await using var openRouter = await FakeOpenRouter.StartListeningAsync();
         using var data = new TempDirectory();
 
-        var (text, process) = await RunOneNarrationAsync(openRouter, data, $"{Marker} is the marker sentence.");
+        // The SQLite file is this requirement's subject; TOR-10-R6FLRlp covers PostgreSQL.
+        var (text, process) = await RunOneNarrationAsync(
+            openRouter, data, $"{Marker} is the marker sentence.", new Dictionary<string, string?> { ["Storage__Database__Provider"] = "Sqlite" });
 
         using (process)
         {
@@ -73,7 +75,11 @@ public class UsageProcessTests
         }
     }
 
-    private static async Task<(string Text, ServerProcess Process)> RunOneNarrationAsync(
+    /// <summary>
+    /// Starts the built gateway (stub issuer, <paramref name="openRouter"/>), signs in pat@example.com,
+    /// synthesizes one clip, stops the gateway, and returns the result text and the stopped process.
+    /// </summary>
+    internal static async Task<(string Text, ServerProcess Process)> RunOneNarrationAsync(
         FakeOpenRouter openRouter, TempDirectory data, string clipText, IReadOnlyDictionary<string, string?>? settings = null)
     {
         await using var stub = await StubOidcIssuer.StartAsync();

@@ -1,7 +1,8 @@
 # PeakMedia MCP Servers — Architecture Document
 
-> **Status:** Describes the as-built system through the user-detail-and-quota-editing epic (EwgA3Zf, v0.1.0):
-> the admin User Detail screen with quota override and reset (EwgA3Zf); the admin Usage and Cache screens and
+> **Status:** Describes the as-built system through the PostgreSQL database epic (FTQI5Jg, v0.1.0): the PostgreSQL
+> provider with password or RDS IAM sign-in (FTQI5Jg); the failure-recovery and cache-eviction epic (8nPWJzI); the
+> admin User Detail screen with quota override and reset (EwgA3Zf); the admin Usage and Cache screens and
 > their admin gate (G8jMzOz); the usage dashboard shell, sign-in and My Usage screen (Ail1fOL); the gateway's
 > per-user usage log, monthly quotas and `my_usage` tool (EYGrros); the stdio server's local clip cache and shared
 > narration tools (YVOjXtI). Sections for capabilities not yet built say so explicitly. Run `/peak-workflow:refresh-docs`
@@ -29,12 +30,12 @@ console variant serves single users with their own OpenRouter key.
 | Stdio server | Console app, `ModelContextProtocol` | MCP over stdio, user's own key, local clip cache, no database |
 | Shared tools | `PeakMediaMcpTools` class library | MCP tools + OpenRouter client |
 | Caller auth | JwtBearer behind `McpAuth` options; Okta issuer | OAuth 2.1 resource-server gate, org-only |
-| Database | SQLite (`Microsoft.Data.Sqlite`) | Usage log, quotas, audio cache (gateway only) |
+| Database | SQLite (`Microsoft.Data.Sqlite`, default) or PostgreSQL (`Npgsql`; RDS IAM tokens via `AWSSDK.RDS`), raw ADO.NET behind `IDbConnectionFactory` | Usage log, quotas, audio cache index, broker state (gateway only) |
 | Errors | FluentResults | Result pattern |
 | Logging | Serilog | Plain text to daily file + stderr |
 | Dashboard UI | Blazor Interactive Server, Blazor Blueprint UI 4.2 (`BlazorBlueprint.Components`, `BlazorBlueprint.Icons.Lucide`) | Usage dashboard inside the HTTP gateway (§6) |
 | Dashboard session | Cookie `pm_dashboard` + OpenID Connect (`Microsoft.AspNetCore.Authentication.OpenIdConnect`) | Browser sign-in through the same provider as the broker; never authenticates `/mcp` |
-| Tests | xUnit, ASP.NET TestHost; Microsoft.Playwright 1.64.1 (E2E) | Fake OpenRouter + stub OIDC issuer (`StubOidcIssuer`); Chromium end-to-end tests |
+| Tests | xUnit, ASP.NET TestHost; Microsoft.Playwright 1.64.1 (E2E); Testcontainers.PostgreSql | Fake OpenRouter + stub OIDC issuer (`StubOidcIssuer`); Chromium end-to-end tests; the whole gateway suite also runs on PostgreSQL (`build.py test-postgres`) |
 | Container | .NET SDK container publish | Docker Hub image on `v*` tags |
 
 ---
@@ -44,8 +45,8 @@ console variant serves single users with their own OpenRouter key.
 - **OpenRouter** — `POST https://openrouter.ai/api/v1/audio/speech` (one request per uncached clip, raw PCM output, zero data retention); `GET /generation?id=` for the real cost of each clip (the generation ID arrives in the `X-Generation-Id` response header). Shared key (`OpenRouter__ApiKey`) on the gateway; the user's own key (`PEAK_MEDIA_OPENROUTER_API_KEY`, legacy `TTS_OPENROUTER_API_KEY`) on stdio. Stdio clips never touch the shared key or the gateway.
 - **Local clip cache (stdio)** — one WAV file per clip, named by its cache key, in `PEAK_MEDIA_TTS_CACHE` or `~/.cache/peak-media/tts`. The same directory the peak-media skills download gateway clips into. No index, no eviction; a file counts as a hit only when it is a complete WAV.
 - **Okta** — OIDC issuer whose discovery document and JWKS validate caller tokens.
-- **SQLite** — `Storage:DatabasePath` (default `data/peakmedia.db`): usage log, quotas, audio cache index, download tokens, eviction history, each caller-owned row keyed by Okta subject.
-- **Audio files** — the cached WAV files under `Storage:AudioDirectory` (default `audio/` beside the database; `/app/data/audio` in the container). Bounded by `Storage:CacheMaxGb` (default 10): least-recently-used clips are evicted (see §7).
+- **Database** — `Storage:Database:Provider` = `Sqlite` (default; the file at `Storage:DatabasePath`, default `data/peakmedia.db`) or `Postgres` (the database in `ConnectionStrings:PeakMedia`): usage log, quotas, audio cache index, download tokens, eviction history and broker state, each caller-owned row keyed by Okta subject. On PostgreSQL no database file is written.
+- **Audio files** — the cached WAV files under `Storage:AudioDirectory` (default `audio/` beside the database; `/app/data/audio` in the container). Bounded by `Storage:CacheMaxGb` (default 10): least-recently-used clips are evicted (see §7). An S3 audio store (`Storage:Audio:Provider`) is planned and not built; audio stays on the file system.
 
 ---
 
@@ -122,7 +123,7 @@ tests/PeakMediaMcpServer.Tests/    stdio tests (process-level; SoloNarration/ dr
 tests/PeakMediaRemoteMcpServer.Tests/  gateway tests (in-process + process-level); Dashboard/ (usage service, admin role mapping, shell served)
 tests/PeakMediaRemoteMcpServer.E2E/  Playwright (Chromium) end-to-end tests: hosts the real gateway (`Program.BuildApp`, real Kestrel, real SQLite) in-process and signs in through the stub issuer's redirect flow
 tests/StubSignIn/                  PeakMediaStubSignIn — console helper for `build.py smoke` (stub issuer + broker sign-in over a line protocol)
-tests/TestSupport/                 ServerProcess harness, RepoPaths, FreePort, TempDirectory, LogPatterns, ListLogger
+tests/TestSupport/                 ServerProcess harness, RepoPaths, FreePort, TempDirectory, LogPatterns, ListLogger, PostgresTestServer (one throwaway `postgres:17-alpine` container per run; Testcontainers)
 tests/Fakes/                       FakeOpenRouter (canned PCM at POST /api/v1/audio/speech, cost via generation lookup)
 tests/PeakMediaRemoteMcpServer.Tests/Narration/  one test file per narration TOR group; NarrationClient signs in through the real broker
 tests/StubAuthorizationServer/     StubOidcIssuer — stub OIDC provider (Okta stand-in) on real Kestrel
@@ -162,9 +163,48 @@ The stdio server opens no database.
 
 **Storage.** `Storage:DatabasePath` (relative → content root). `DatabasePathResolver` creates the
 directory and probes writability; unwritable → `<temp>/peakmedia/peakmedia.db` with a Warning that it
-does not survive a restart. `SqliteConnectionFactory` opens WAL connections and returns
-`Result<SqliteConnection>`. `SchemaMigrator` runs at startup: creates `schema_version` and applies
-the append-only `Migrations` list. **Schema v4** (Epic G8jMzOz): `cache_evictions(cache_key, created_by_subject, at_utc, size_bytes)` — one row per
+does not survive a restart (on PostgreSQL the resolved directory only places the default audio directory).
+
+*Connection factory and dialect (Epic FTQI5Jg).* Every store takes `IDbConnectionFactory`
+(`OpenAsync` → `Result<DbConnection>`, `Dialect`, a loggable `Description`, the test `FaultSwitch`) and
+writes portable SQL: `@name` parameters through `DbCommand.AddParameter`, explicit `id` columns (never
+`rowid`), `lower(x) = lower(@y)` in place of `COLLATE NOCASE`, `CAST(SUM(...) AS BIGINT)`, `CASE WHEN
+EXISTS(...)`, `catch (DbException)`, `0`/`1` integers for flags, `ON CONFLICT … DO UPDATE/NOTHING` and
+`DELETE … RETURNING` (both databases accept them). `Program.AddStorage` picks the factory by
+`Storage:Database:Provider` (case-insensitive): `SqliteDbConnectionFactory` (WAL + foreign keys) or
+`NpgsqlDbConnectionFactory` (one pooled `NpgsqlDataSource` from `ConnectionStrings:PeakMedia`). Only
+`ISqlDialect` differs per database: the `{INT}`/`{ID}` migration DDL tokens (SQLite `INTEGER` /
+`INTEGER PRIMARY KEY AUTOINCREMENT`; PostgreSQL `BIGINT` / `BIGINT GENERATED BY DEFAULT AS IDENTITY
+PRIMARY KEY`), the migration lock, and schema introspection (tables, columns) used by tests.
+
+*RDS IAM sign-in.* With `Storage:Database:Postgres:UseIamAuth` (and `:Region`), the connection string
+carries no password: `RdsIamTokenRefresher` asks `IRdsAuthTokenGenerator` (production:
+`RDSAuthTokenGenerator`, signed by the process's AWS identity through the standard credential chain) for
+a token at start and every 10 minutes on the injected `TimeProvider` — inside the token's 15-minute
+lifetime — and Npgsql's password provider hands the current token to each new physical connection. A
+failed refresh logs an Error naming the next action (never the token) and keeps the previous token.
+`PEAKMEDIA_TEST_RDS_TOKEN` (ignored in Production) swaps in a fixed token for process-level tests.
+
+*Startup.* `PrepareStorage` logs `Storage: <description>` (provider and file, or host/database — never a
+connection string), then migrates. On PostgreSQL an unreachable database or a failed migration throws
+`StorageStartupException`; `Main` logs it as an Error naming the problem and next action and exits 1
+before Kestrel binds. The validator refuses an unknown provider, `Postgres` without
+`ConnectionStrings__PeakMedia`, and IAM without a region.
+
+*Running the suite on PostgreSQL.* `build.py test-postgres` (needs Docker) runs the gateway test projects
+with `PEAKMEDIA_TEST_DB=postgres`: `PostgresTestServer` starts one throwaway `postgres:17-alpine`
+container per test run and gives each gateway host or process a fresh database; `[PostgresFact]` tests
+(skipped in the SQLite run) cover the PostgreSQL-only requirements. The command fails when a
+`[PostgresFact]` test is skipped. Tests that are about the SQLite file pin `Storage:Database:Provider` to
+`Sqlite` in both runs.
+
+*Migrations.* `SchemaMigrator` takes the dialect's migration lock on its connection
+(`pg_advisory_lock` on PostgreSQL, a no-op on SQLite), reads the version inside the lock, and applies
+each pending entry of the append-only `Migrations` list in its own transaction — creating
+`schema_version` in the same transaction as the first migration, so a user who may not create tables
+fails on "schema migration 1". Two gateways starting together apply each migration once. The rendered
+SQLite DDL is the DDL shipped before PostgreSQL existed, so existing SQLite files migrate unchanged.
+Switching an existing gateway to PostgreSQL starts with empty data (no import). **Schema v4** (Epic G8jMzOz): `cache_evictions(cache_key, created_by_subject, at_utc, size_bytes)` — one row per
 clip the eviction pass removes, owned by the subject that created the clip, indexed by time and owner. The Cache
 screen's "evictions this month" counts these rows, so counting starts when the migration is applied.
 **Schema v3** (Epic EYGrros): `usage_log(id, subject, at_utc, model, voice, characters, cost_nanousd,
@@ -182,8 +222,8 @@ key); `users(subject PK, email, is_admin, first_seen_utc, last_seen_utc)` — th
 table references; `oauth_clients`; `oauth_transactions` (incl. the gateway's upstream PKCE verifier and
 nonce, consent-cookie hash); `oauth_codes(code_hash, subject → users, …)`; `oauth_refresh_tokens(token_hash,
 subject → users, client_id, expires_utc)`. Times are Unix seconds; codes, refresh tokens, client secrets
-and the consent cookie are stored only as SHA-256 hashes; no upstream (Okta) token is stored. A migration failure logs an error and startup
-continues (Known Issue in design-notes §66). Every table that holds a caller's records carries the
+and the consent cookie are stored only as SHA-256 hashes; no upstream (Okta) token is stored. On SQLite a migration failure logs an error and startup
+continues; on PostgreSQL it stops startup (design-notes §68, known issue §72). Every table that holds a caller's records carries the
 caller's Okta subject. `StorageFaultSwitch` (`PEAKMEDIA_TEST_STORAGE_FAULT=fail|delay:<ms>`) makes
 storage fail or slow down for tests and screen-state checks; it is ignored, with a Warning, in Production.
 
@@ -258,7 +298,7 @@ Server**, built with Blazor Blueprint UI (`BlazorBlueprint.Components` 4.2, `Bla
 - **Tests.** `tests/PeakMediaRemoteMcpServer.E2E` hosts the real gateway (`Program.BuildApp`) on real
   Kestrel in-process with a fixed usage clock, signs in through the stub issuer's real redirect flow,
   and drives Chromium with Microsoft.Playwright (installed on first run). The test fault switch is
-  replaced in-process (`SqliteConnectionFactory.FaultSwitch`, internal) to clear a fault mid-test.
+  replaced in-process (`DbConnectionFactory.FaultSwitch`, internal) to clear a fault mid-test.
 
 ---
 
@@ -266,6 +306,7 @@ Server**, built with Blazor Blueprint UI (`BlazorBlueprint.Components` 4.2, `Bla
 
 - `BrokerJanitor` (hosted service) — every 10 minutes deletes expired sign-in transactions,
   authorization codes and refresh tokens. A failed sweep logs a warning and retries next tick.
+- `RdsIamTokenRefresher` (not a hosted service; runs only with `Storage:Database:Postgres:UseIamAuth`) — a timer that obtains a new RDS IAM token every 10 minutes, and once at start (design-notes §69).
 - `CacheEvictionService` (hosted service) — every `Storage:EvictionIntervalMinutes` (default 10), starting one interval after startup, runs `CacheEvictor`. The pass removes least-recently-used clips (cache file and index row, with their download links) while the cache exceeds `Storage:CacheMaxGb`, and deletes download links that expired more than 24 hours ago. A failed pass logs a warning and retries next tick (design-notes §31–§33).
 
 ---
@@ -279,10 +320,13 @@ Server**, built with Blazor Blueprint UI (`BlazorBlueprint.Components` 4.2, `Bla
 - `.github/workflows/docker-publish.yml` runs on `v*` tags: fails unless the tag equals
   `<Version>` in `Directory.Build.props`, publishes the container to Docker Hub, tags `latest`, syncs
   the README. Secrets `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` (organization secrets).
+- Not yet built: the stateless container settings (`GET /healthz`, `GET /readyz`, the S3 audio store, a read-only root filesystem). No such endpoint or S3 client exists in the source yet.
 - Runtime environment: `OpenRouter__ApiKey`, `Broker__UpstreamClientSecret` (both required — the
   gateway refuses to start without them), `Broker__UpstreamAuthority`, `Broker__UpstreamClientId`,
   `Broker__IssuerUri` (the public URL), `McpAuth__Resource` (= IssuerUri + `/mcp`), `Admin__Group`,
-  `Storage__AudioDirectory` (optional; defaults to `audio/` beside the database).
+  `Storage__AudioDirectory` (optional; defaults to `audio/` beside the database). PostgreSQL:
+  `Storage__Database__Provider=Postgres`, `ConnectionStrings__PeakMedia`, and for RDS IAM
+  `Storage__Database__Postgres__UseIamAuth=true` + `Storage__Database__Postgres__Region`.
 - Okta app redirect URIs: the sign-in redirect list needs both `<gateway>/oauth/callback` (broker) and
   `<gateway>/signin-oidc` (dashboard). The second is a release check, not yet confirmed on a real Okta tenant.
 - Downloads are served from the gateway itself; `Broker__IssuerUri` must be the public URL that clients can reach, since download links are built from it.
@@ -295,6 +339,7 @@ Server**, built with Blazor Blueprint UI (`BlazorBlueprint.Components` 4.2, `Bla
   or `OpenRouter__ApiKey` is unset.
 - The gateway also refuses to start when the OIDC provider is not configured (`Broker:UpstreamAuthority`,
   `Broker:UpstreamClientId`) or `McpAuth:Resource` ≠ `Broker:IssuerUri + "/mcp"`, or when `Storage:CacheMaxGb` is not greater than 0.
+  It also refuses an unknown `Storage:Database:Provider`, `Postgres` without `ConnectionStrings__PeakMedia`, and RDS IAM without a region.
 - **Gate.** `/mcp` requires a gateway access token: RS256 JWT signed by the persisted key in `app_meta`,
   `iss` = G, `aud` = `McpAuth:Resource`, claims `sub` (OIDC subject), `email`, `role` (`admin`|`user`),
   `jti`, 60 minutes. Identity comes only from the validated token — no header, query parameter or cookie
@@ -327,10 +372,14 @@ Server**, built with Blazor Blueprint UI (`BlazorBlueprint.Components` 4.2, `Bla
   `UsageStore.ListUserMonthAsync`, `CacheStatsReader`) call `AccessRule.RequireAdmin` themselves. Non-administrators get 403 and no admin data.
 - **Quota editing.** Only administrators may set or clear a quota override (`QuotaStore.SetOverrideAsync`,
   `ClearOverrideAsync`, both `RequireAdmin`). Clearing an override deletes its row; the log line for that does not
-  name the administrator (see design-notes §66).
+  name the administrator (see design-notes §72).
 - **Test fault switch.** `PEAKMEDIA_TEST_STORAGE_FAULT` (`fail` | `delay:<ms>`, ignored in Production) is
   read once at startup; the delay honors cancellation. In-process end-to-end tests replace it through the
-  internal `SqliteConnectionFactory.FaultSwitch` — no request can reach it.
+  internal `DbConnectionFactory.FaultSwitch` — no request can reach it.
+- **Database secrets.** A PostgreSQL password arrives only inside `ConnectionStrings__PeakMedia`; with
+  RDS IAM the token comes from the process's AWS identity and lives only in memory. Neither is logged:
+  storage log lines name the provider and host/database only, and Npgsql's own logging is not wired to
+  Serilog (no parameter or connection-string logging).
 - **Quotas.** Every usage and quota read or write goes through `UsageStore`/`QuotaStore` with the caller
   from the validated token (`UsageLedger`), so the owner-or-admin rule of `AccessRule` applies. Only
   administrators may set quota overrides. Usage and quota records never carry narration text.

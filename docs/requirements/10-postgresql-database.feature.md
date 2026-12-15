@@ -96,14 +96,13 @@ Scenario: [TOR-10-z3L3Cen] The gateway shall get a new RDS IAM token before the 
     Then the tool result text should not start with "ERROR:"
     And the test token generator should have been called again before 15 minutes of gateway time had passed
 
-Scenario: [TOR-10-kcURh2X] The gateway shall connect to an AWS RDS for PostgreSQL database with an RDS IAM token signed by the AWS identity it runs under
-    # Verification: operator-observed
-    Given the gateway is deployed with Storage:Database:Provider "Postgres" and Storage:Database:Postgres:UseIamAuth true
-    And ConnectionStrings:PeakMedia names an AWS RDS for PostgreSQL instance and a database user allowed to sign in with IAM
-    And no database password appears anywhere in the gateway's configuration or environment
-    When a signed-in caller completes one synthesize_narration call
-    Then the call should succeed
-    And the RDS database should hold that call's usage row
+Scenario: [TOR-10-6HqSl4M] The gateway shall sign in to PostgreSQL with an RDS IAM token signed by the AWS identity it runs under
+    Given Storage:Database:Provider is "Postgres" and Storage:Database:Postgres:UseIamAuth is true
+    And Storage:Database:Postgres:Region is "us-east-1"
+    And ConnectionStrings:PeakMedia names a test PostgreSQL server and a database user, and carries no password
+    And the gateway runs under a test AWS identity taken from the standard AWS credential chain
+    When the gateway is started
+    Then the password the test PostgreSQL server receives should be an RDS IAM token for that server and user in "us-east-1", signed with the test AWS identity's secret key
 
 
 # --------------------------------------------------------------------------------------------------

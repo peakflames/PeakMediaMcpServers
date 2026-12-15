@@ -10,7 +10,7 @@ public sealed record QuotaInfo(decimal Usd, bool IsDefault);
 /// (<see cref="AccessRule.RequireAdmin"/>). The dashboard calls <see cref="SetOverrideAsync"/> and
 /// <see cref="ClearOverrideAsync"/>.
 /// </summary>
-public sealed class QuotaStore(SqliteConnectionFactory connections, IOptions<QuotaOptions> options, TimeProvider clock)
+public sealed class QuotaStore(IDbConnectionFactory connections, IOptions<QuotaOptions> options, TimeProvider clock)
 {
     public decimal DefaultMonthlyUsd => options.Value.DefaultMonthlyUsd;
 
@@ -36,8 +36,8 @@ public sealed class QuotaStore(SqliteConnectionFactory connections, IOptions<Quo
 
         await using var connection = opened.Value;
         await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT monthly_nanousd FROM quota_overrides WHERE subject = $subject;";
-        command.Parameters.AddWithValue("$subject", subject);
+        command.CommandText = "SELECT monthly_nanousd FROM quota_overrides WHERE subject = @subject;";
+        command.AddParameter("@subject", subject);
         var value = await command.ExecuteScalarAsync(cancellationToken);
         return Result.Ok(value is long nano ? new QuotaInfo(NanoUsd.ToUsd(nano), false) : new QuotaInfo(DefaultMonthlyUsd, true));
     }
@@ -65,13 +65,13 @@ public sealed class QuotaStore(SqliteConnectionFactory connections, IOptions<Quo
         await using var command = connection.CreateCommand();
         command.CommandText = """
             INSERT INTO quota_overrides (subject, monthly_nanousd, set_by_subject, set_at_utc)
-            VALUES ($subject, $quota, $by, $at)
-            ON CONFLICT(subject) DO UPDATE SET monthly_nanousd = $quota, set_by_subject = $by, set_at_utc = $at;
+            VALUES (@subject, @quota, @by, @at)
+            ON CONFLICT(subject) DO UPDATE SET monthly_nanousd = @quota, set_by_subject = @by, set_at_utc = @at;
             """;
-        command.Parameters.AddWithValue("$subject", subject);
-        command.Parameters.AddWithValue("$quota", NanoUsd.From(monthlyUsd));
-        command.Parameters.AddWithValue("$by", admin.Subject);
-        command.Parameters.AddWithValue("$at", clock.GetUtcNow().ToUnixTimeMilliseconds());
+        command.AddParameter("@subject", subject);
+        command.AddParameter("@quota", NanoUsd.From(monthlyUsd));
+        command.AddParameter("@by", admin.Subject);
+        command.AddParameter("@at", clock.GetUtcNow().ToUnixTimeMilliseconds());
         await command.ExecuteNonQueryAsync(cancellationToken);
         Log.Information("Monthly quota override set for a caller by an administrator");
         return Result.Ok();
@@ -94,8 +94,8 @@ public sealed class QuotaStore(SqliteConnectionFactory connections, IOptions<Quo
 
         await using var connection = opened.Value;
         await using var command = connection.CreateCommand();
-        command.CommandText = "DELETE FROM quota_overrides WHERE subject = $subject;";
-        command.Parameters.AddWithValue("$subject", subject);
+        command.CommandText = "DELETE FROM quota_overrides WHERE subject = @subject;";
+        command.AddParameter("@subject", subject);
         await command.ExecuteNonQueryAsync(cancellationToken);
         Log.Information("Monthly quota override cleared for a caller by an administrator");
         return Result.Ok();

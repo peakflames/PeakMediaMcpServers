@@ -49,6 +49,67 @@ public class GatewayStartupRefusalTests
         process.Dispose();
     }
 
+    // TOR-10-1rEKrTK: Storage:Database:Provider is "Postgres", ConnectionStrings:PeakMedia is not set, the
+    // sign-in settings and OpenRouter key are set → non-zero exit; stderr names ConnectionStrings__PeakMedia
+    // as the missing setting and says how to set it.
+    [Fact]
+    public async Task TOR_10_1rEKrTK_refuses_postgres_without_connection_string()
+    {
+        var process = await RunRefusedAsync(
+            env =>
+            {
+                env["Storage__Database__Provider"] = "Postgres";
+                env["ConnectionStrings__PeakMedia"] = null;
+            },
+            out _);
+
+        Assert.NotEqual(0, process.ExitCode);
+        Assert.Contains(
+            "ConnectionStrings__PeakMedia is not set. Set it in the environment to the PostgreSQL connection string and restart.",
+            process.Stderr);
+        process.Dispose();
+    }
+
+    // TOR-10-pwbTDd3: Storage:Database:Provider is "Oracle" → non-zero exit; stderr names the value "Oracle"
+    // and the allowed values "Sqlite" and "Postgres".
+    [Fact]
+    public async Task TOR_10_pwbTDd3_refuses_unknown_database_provider()
+    {
+        var process = await RunRefusedAsync(env => env["Storage__Database__Provider"] = "Oracle", out _);
+
+        Assert.NotEqual(0, process.ExitCode);
+        var refusal = Assert.Single(process.StderrLines, line => line.Contains("Storage:Database:Provider", StringComparison.Ordinal));
+        Assert.Contains("\"Oracle\"", refusal, StringComparison.Ordinal);
+        Assert.Contains("\"Sqlite\"", refusal, StringComparison.Ordinal);
+        Assert.Contains("\"Postgres\"", refusal, StringComparison.Ordinal);
+        process.Dispose();
+    }
+
+    // TOR-10-Js32034: ConnectionStrings:PeakMedia names a host and port where no database answers → non-zero
+    // exit; stderr says the PostgreSQL database could not be reached and names the next action, and never
+    // the connection string's password.
+    [Fact]
+    public async Task TOR_10_Js32034_refuses_when_postgres_cannot_be_reached()
+    {
+        var deadPort = FreePort.Next();
+        var process = await RunRefusedAsync(
+            env =>
+            {
+                env["Storage__Database__Provider"] = "Postgres";
+                env["ConnectionStrings__PeakMedia"] = $"Host=127.0.0.1;Port={deadPort};Database=peakmedia;Username=gateway;Password=unreachable-pw-555;Timeout=3";
+            },
+            out var port);
+
+        Assert.NotEqual(0, process.ExitCode);
+        Assert.Contains(
+            "The PostgreSQL database at 127.0.0.1/peakmedia could not be reached. Check ConnectionStrings__PeakMedia and that the database accepts connections, then restart.",
+            process.Stderr);
+        Assert.DoesNotContain("unreachable-pw-555", process.Stderr, StringComparison.Ordinal);
+        using var client = GatewayProcess.ClientFor(port);
+        await Assert.ThrowsAsync<HttpRequestException>(() => client.GetAsync("/version"));
+        process.Dispose();
+    }
+
     private static Task<ServerProcess> RunRefusedAsync(Action<Dictionary<string, string?>> configure, out int port)
     {
         port = FreePort.Next();

@@ -16,6 +16,9 @@ node --version                          # Node.js, for the Blazor Blueprint MCP 
 
 Optional, for dashboard work: `playwright-cli` (`npm install -g @playwright/cli@latest`).
 
+For the PostgreSQL suite run (`build.py test-postgres`): Docker (Docker Desktop, or any engine the
+`docker` CLI reaches). The run starts and removes its own throwaway PostgreSQL container.
+
 ### 2. Code and project venv
 
 ```bash
@@ -59,6 +62,7 @@ redirect URI in the client app settings"* when opening the dashboard.
 ```bash
 .venv/bin/python build.py build
 .venv/bin/python build.py test
+.venv/bin/python build.py test-postgres # the same gateway suite on PostgreSQL (needs Docker)
 .venv/bin/python build.py start        # start/run load .env themselves; an already-exported variable wins
 curl http://localhost:5108/version     # {"name":"PeakMediaRemoteMcpServer","version":"0.1.0"}
 ```

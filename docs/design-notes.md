@@ -1,6 +1,6 @@
 # PeakMedia MCP Servers — Design Decision Notes
 
-> **Status:** Decisions as built through the user-detail-and-quota-editing epic (EwgA3Zf, v0.1.0).
+> **Status:** Decisions as built through the PostgreSQL database epic (FTQI5Jg, v0.1.0).
 > Decisions from later epics are added by `/peak-workflow:refresh-docs` from their session handoffs.
 
 ---
@@ -39,11 +39,12 @@ same for every signed-in caller. The gateway refuses to start with `McpAuth:Enab
 reach it, and per-user usage and quotas need a real caller identity. Admin-only views (all users'
 usage, quota edits, cache statistics) need a role; tools do not, because limits are per-user quotas.
 
-## 4. SQLite From Day One (Gateway Only)
+## 4. SQLite by Default, PostgreSQL Optional (Gateway Only)
 
 **Decision:** `Storage:DatabasePath` (default `data/peakmedia.db`) holds a per-user usage log,
-per-user quotas, and an audio cache. Unwritable directory → temp-path fallback with a loud warning,
-as in Bitbucket's Broker.
+per-user quotas, and an audio cache when `Storage:Database:Provider` is `Sqlite` (the default). Unwritable
+directory → temp-path fallback with a loud warning, as in Bitbucket's Broker. `Postgres` is a second
+provider (§66).
 
 **Rationale:** Accountability for shared credit (who spent what), cost control (quotas), and
 avoiding paying twice for identical narration (cache).
@@ -162,8 +163,8 @@ own RS256 access tokens, delegating the actual sign-in to any OIDC provider (Okt
 server in practice). Differences from Bitbucket: upstream is OIDC (discovery from
 `<UpstreamAuthority>/.well-known/openid-configuration`, read lazily so startup never contacts Okta);
 identity comes from the validated ID token (`sub`, `email`, `groups`, nonce) with no user-info call; no
-upstream tokens are stored; DCR is always on; no anonymous mode and no static clients; one SQLite
-database (schema v1 in `SchemaMigrator`).
+upstream tokens are stored; DCR is always on; no anonymous mode and no static clients; one database,
+SQLite or PostgreSQL (schema v1 in `SchemaMigrator`; §66).
 
 **Rationale:** The launch customer's Okta capabilities are unknown (custom authorization servers and DCR
 are paid Okta features); a plain OIDC web app works on every Okta tier. Claude Code needs DCR to connect
@@ -273,7 +274,7 @@ When the cost cannot be read, the clip is charged at the model's configured pric
 
 **Rationale:** The speech response does not carry its price; the generation record does. Charging the
 configured price keeps a synthesis from failing over an unreadable cost and stops a caller's spend from
-being understated. The live header and lookup are confirmed by the live gate (`build.py test-live`, see §66).
+being understated. The live header and lookup are confirmed by the live gate (`build.py test-live`, see §72).
 
 ---
 
@@ -314,7 +315,8 @@ clips still missing (TOR-04-PXIafcT).
 ## 31. LRU Eviction Bounded by Storage:CacheMaxGb
 
 **Decision:** A background pass removes the least-recently-used clips once the cache exceeds `Storage:CacheMaxGb`.
-Order is `last_used_utc`, then `created_utc`, then `rowid`. `ClipStore.FindAsync` refreshes `last_used_utc` on every
+Order is `last_used_utc`, then `created_utc`, then `cache_key`. (The tie-break was `rowid` until the PostgreSQL
+epic removed `rowid` from portable SQL, §66.) `ClipStore.FindAsync` refreshes `last_used_utc` on every
 hit. An evicted clip's download links go with it through `ON DELETE CASCADE`. The gateway refuses to start when
 `Storage:CacheMaxGb` is not greater than 0.
 
@@ -356,7 +358,7 @@ only at call start; a call that starts under quota runs to completion and notes 
 
 **Rationale:** A quota that only limited uncached calls would let a caller with a full cache keep spending through
 repeat calls, so the gate applies to every call. Checking at the start (not per clip) keeps a call whole once begun;
-the trade-off is bounded overspend under concurrency (§66).
+the trade-off is bounded overspend under concurrency (§72).
 
 ---
 
@@ -377,7 +379,7 @@ quota comparison in §34 is decided on exact values. Rounding happens only at th
 cost is charged that cost, and cache hits are charged nothing.
 
 **Rationale:** Charging $0 on a read failure let the spend under-count against the quota. The configured price is
-an estimate, so the fallback is visible in the log and is listed in §66 for calibration.
+an estimate, so the fallback is visible in the log and is listed in §72 for calibration.
 
 ---
 
@@ -399,7 +401,7 @@ audio. The clip is not charged.
 
 **Rationale:** The audio has already been synthesized and paid for upstream; failing the caller's call over a
 bookkeeping write would hide the audio without refunding the cost. The trade-off is an uncharged clip, recorded in
-§66 as a known gap.
+§72 as a known gap.
 
 ---
 
@@ -474,7 +476,7 @@ both messages, so the failure is handled the same way and only its advice differ
 `status <code>`.
 
 **Rationale:** One format for every host means a client parses one string. No requirement pinned the old wording, so the change
-was low-risk. Any client that parsed `status <code>` would need updating (see §66).
+was low-risk. Any client that parsed `status <code>` would need updating (see §72).
 
 ---
 
@@ -698,8 +700,90 @@ document title). The earlier em-dash form on the Usage page was changed to match
 
 ---
 
-## 66. Known Issues and Deferred Work
+## 66. PostgreSQL Is a Second Provider Behind One Connection Seam
 
+**Decision:** `Storage:Database:Provider` selects `Sqlite` (default) or `Postgres`. Every store takes
+`IDbConnectionFactory` and writes portable SQL (`@name` parameters, explicit `id` columns, no `rowid`). Only
+`ISqlDialect` differs per database: the migration DDL tokens, the migration lock, and schema introspection.
+PostgreSQL connects through one pooled `NpgsqlDataSource` built from `ConnectionStrings:PeakMedia`.
+
+**Rationale:** A stateless container keeps no data on its own disk, so the gateway needs a remote database.
+One store code path for both providers keeps them in step, and the whole gateway suite runs on both
+(`build.py test-postgres`). The SQLite file stays the default, so an existing install keeps its data.
+
+---
+
+## 67. The Schema Version Table Is Created Inside the First Migration
+
+**Decision:** `schema_version` is created in the same transaction as migration 1.
+
+**Rationale:** A database user without CREATE rights fails on a numbered migration, which the startup error
+can name, rather than on an unnamed setup step before migrations begin.
+
+---
+
+## 68. PostgreSQL Refuses to Start on an Unreachable Database or a Failed Migration
+
+**Decision:** On PostgreSQL, an unreachable database or a failed schema migration stops startup before Kestrel
+binds. The message names the database and the next action. On SQLite both log an error and the gateway keeps
+starting (§72).
+
+**Rationale:** Required by TOR-10-AvgPOKq and TOR-10-Js32034: a gateway without its schema must not answer
+(`Program.cs` `PrepareStorage`). The SQLite behavior predates this epic and is unchanged.
+
+---
+
+## 69. IAM Tokens Refresh Every 10 Minutes; Open Connections Keep Their Token
+
+**Decision:** With `Storage:Database:Postgres:UseIamAuth`, `RdsIamTokenRefresher` obtains an RDS IAM token at
+start and every 10 minutes, inside the token's 15-minute lifetime. Npgsql's password provider hands the current
+token to each new physical connection. A failed refresh logs an Error that names the next action, never the
+token, and keeps the previous token. Open pooled connections stay signed in past their token's expiry; only new
+connections use the newer token.
+
+**Rationale:** A 10-minute interval refreshes with about 5 minutes to spare before the token expires. A failed
+refresh keeps the previous token, so one missed refresh does not stop new connections until that token expires.
+
+---
+
+## 70. The Real-AWS Sign-In Check Is Replaced by an Offline Signing Test
+
+**Decision:** The operator-run check against a real RDS instance, recorded in CR-OsbDCiT, is superseded by
+TOR-10-6HqSl4M. `RdsIamSigningTests` runs the real AWS SDK signer under a test AWS identity and verifies the
+SigV4 signature of the produced token with that identity's key and not with another key. A PostgreSQL
+wire-protocol stub stands in for the database. The manual checklist was removed.
+
+**Rationale:** An RDS IAM token is a presigned URL that the SDK signs locally, so the signing identity can be
+proven without an AWS account. The public project has no RDS instance to run the observation against. The
+owner approved the change at wrapup.
+
+---
+
+## 71. Migrations Serialize on a Fixed Advisory Lock
+
+**Decision:** On PostgreSQL, `SchemaMigrator` takes a session advisory lock under the fixed key
+`ISqlDialect.MigrationLockKey` before it reads the schema version. It applies each pending migration in its own
+transaction. Two gateways that start together apply each migration once. On SQLite the lock is a no-op.
+
+**Rationale:** Stateless copies share one database, so the database lock is the only thing that orders migrations
+across copies. A process-local lock would not stop two containers from migrating at once.
+
+---
+
+## 72. Known Issues and Deferred Work
+
+- **Migration failure does not stop startup on SQLite.** `PrepareStorage` logs an error and keeps starting when
+  the schema migration fails on SQLite. PostgreSQL stops (§68). Decide whether SQLite should refuse to start once
+  real tables exist.
+- **Provider parsing accepts numbers.** `DatabaseProviders.Parse` uses `Enum.TryParse`, so the value `"1"` reads
+  as `Postgres`. Accept names only.
+- **Migration lock sits outside the named-failure path.** `SchemaMigrator.MigrateAsync` takes the migration lock
+  before its `try`, so a database error there reaches the generic "stopped unexpectedly" message instead of the
+  named one (`SchemaMigrator.cs:168`).
+- **Test IAM switch lives in product code.** `PEAKMEDIA_TEST_RDS_TOKEN` is read outside Production, where it is
+  ignored with a warning, like the storage fault switch.
+- **IAM test asserts details the requirement dropped.** The test for TOR-10-2fD6FSA still checks the region, host,
+  port and user given to the token generator. CR-9VvqXJx removed that detail from the requirement.
 - **Quota is checked only at call start.** Concurrent calls can each start under quota, so overspend is bounded by
   concurrency × 40 clips (§34).
 - **Fallback prices are uncalibrated.** The `PriceUsdPerThousandCharacters` values in `appsettings.json` are
@@ -726,8 +810,6 @@ document title). The earlier em-dash form on the Usage page was changed to match
   request with no `client_id`. PKCE and refresh-token rotation still protect both paths; consider tightening.
 - **A Debug-level log line records the Okta subject.** The subject is an opaque ID, not an email, and the
   line is not emitted at the default Information level.
-- **Migration failure does not stop startup.** `PrepareStorage` logs an error and keeps starting when the
-  schema migration fails. Decide whether to refuse to start once real tables exist.
 - **Log directory must be writable in the container.** If `/app/logs` is not writable, the file sink fails
   silently; stderr still carries every record. Check on first deployment.
 - **Startup-log test reads a shared file.** The startup-log test reads the first record of the shared daily

@@ -14,11 +14,11 @@ internal static class UsageSeed
     /// <summary>The OIDC subject the gateway recorded for <paramref name="email"/> at sign-in.</summary>
     public static async Task<string> SubjectOfAsync(GatewayTestHost host, string email = "pat@example.com")
     {
-        var opened = await host.Services.GetRequiredService<SqliteConnectionFactory>().OpenAsync();
+        var opened = await host.Services.GetRequiredService<IDbConnectionFactory>().OpenAsync();
         await using var connection = opened.Value;
         await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT subject FROM users WHERE email = $email;";
-        command.Parameters.AddWithValue("$email", email);
+        command.CommandText = "SELECT subject FROM users WHERE email = @email;";
+        command.AddParameter("@email", email);
         var subject = await command.ExecuteScalarAsync() as string;
         Assert.False(string.IsNullOrEmpty(subject), $"{email} has not signed in");
         return subject!;
