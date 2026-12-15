@@ -1,14 +1,14 @@
 namespace PeakMediaRemoteMcpServer.Cache;
 
 /// <summary>
-/// The gateway's shared audio cache: an <c>audio_cache</c> row per clip and its WAV file in the audio
-/// directory. The cache is shared by design — any signed-in caller's identical request is a hit — so
+/// The gateway's shared audio cache: an <c>audio_cache</c> row per clip and its WAV bytes in the
+/// <see cref="IAudioStore"/> (the audio directory or an S3 bucket). The cache is shared by design — any signed-in caller's identical request is a hit — so
 /// it is read by key; each row records the subject that created it. Download links are issued to the
 /// signed-in caller resolved from the validated access token (<see cref="Caller.From"/>) and nothing else.
 /// </summary>
 public sealed class ClipStore(
     IDbConnectionFactory connections,
-    AudioDirectory audio,
+    IAudioStore audio,
     DownloadTokens tokens,
     IHttpContextAccessor httpContext,
     IOptions<McpAuthOptions> mcpAuth,
@@ -39,9 +39,16 @@ public sealed class ClipStore(
             sizeBytes = reader.GetInt64(1);
         }
 
-        if (!File.Exists(audio.FileFor(cacheKey)))
+        var exists = await audio.ExistsAsync(cacheKey, cancellationToken);
+        if (exists.IsFailed)
         {
-            // The index outlived its file: treat as a miss so the clip is synthesized and stored again.
+            return Result.Fail<CachedClip?>(exists.Errors);
+        }
+
+        if (!exists.Value)
+        {
+            // The index outlived its bytes (a deleted file or S3 object): treat as a miss so the clip is
+            // synthesized and stored again.
             await using var forget = connection.CreateCommand();
             forget.CommandText = "DELETE FROM audio_cache WHERE cache_key = @key;";
             forget.AddParameter("@key", cacheKey);
@@ -65,10 +72,11 @@ public sealed class ClipStore(
             return Result.Fail(caller.Errors);
         }
 
-        var path = audio.FileFor(cacheKey);
-        var temporary = $"{path}.{Guid.NewGuid():N}.tmp";
-        await File.WriteAllBytesAsync(temporary, wav, cancellationToken);
-        File.Move(temporary, path, overwrite: true);
+        var stored = await audio.PutAsync(cacheKey, wav, cancellationToken);
+        if (stored.IsFailed)
+        {
+            return stored;
+        }
 
         var opened = await connections.OpenAsync(cancellationToken);
         if (opened.IsFailed)

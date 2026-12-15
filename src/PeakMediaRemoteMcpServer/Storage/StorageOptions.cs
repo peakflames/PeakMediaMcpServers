@@ -28,6 +28,67 @@ public sealed class StorageOptions
 
     /// <summary>The <c>Storage:Database</c> section: which database holds the gateway's tables.</summary>
     public DatabaseOptions Database { get; set; } = new();
+
+    /// <summary>The <c>Storage:Audio</c> section: where the cached WAV files are kept.</summary>
+    public AudioOptions Audio { get; set; } = new();
+}
+
+/// <summary>
+/// The <c>Storage:Audio</c> section. No secrets: S3 credentials come only from the AWS identity the
+/// process runs under (the standard AWS credential chain).
+/// </summary>
+public sealed class AudioOptions
+{
+    /// <summary><c>FileSystem</c> (default — <see cref="StorageOptions.AudioDirectory"/>) or <c>S3</c>, case-insensitive.</summary>
+    public string Provider { get; set; } = string.Empty;
+
+    /// <summary>The S3 bucket; required with <c>S3</c>. The bucket stays private: clips download through <c>/clips/{token}</c>.</summary>
+    public string Bucket { get; set; } = string.Empty;
+
+    /// <summary>Prepended to each cache key to form the object key (e.g. <c>clips/</c>).</summary>
+    public string Prefix { get; set; } = string.Empty;
+
+    /// <summary>The bucket's AWS region (e.g. <c>us-east-1</c>); empty uses the SDK's region chain.</summary>
+    public string Region { get; set; } = string.Empty;
+
+    /// <summary>An S3-compatible endpoint (e.g. MinIO) in place of AWS; empty means AWS S3.</summary>
+    public string ServiceUrl { get; set; } = string.Empty;
+
+    /// <summary>Path-style addressing (<c>host/bucket/key</c>), which most S3-compatible servers need.</summary>
+    public bool ForcePathStyle { get; set; }
+}
+
+/// <summary>The audio stores <c>Storage:Audio:Provider</c> accepts.</summary>
+public enum AudioProvider
+{
+    FileSystem,
+    S3,
+}
+
+public static class AudioProviders
+{
+    /// <summary>
+    /// Parses the setting: empty means the file system; only the provider names match, ignoring case;
+    /// anything else (a number such as <c>1</c> included) is null.
+    /// </summary>
+    public static AudioProvider? Parse(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return AudioProvider.FileSystem;
+        }
+
+        var name = value.Trim();
+        foreach (var provider in Enum.GetValues<AudioProvider>())
+        {
+            if (string.Equals(provider.ToString(), name, StringComparison.OrdinalIgnoreCase))
+            {
+                return provider;
+            }
+        }
+
+        return null;
+    }
 }
 
 /// <summary>The <c>Storage:Database</c> section.</summary>

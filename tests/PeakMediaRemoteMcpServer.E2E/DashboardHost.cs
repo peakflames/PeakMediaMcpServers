@@ -19,13 +19,15 @@ public sealed class DashboardHost : IAsyncDisposable
     private readonly WebApplication _app;
     private readonly TempDirectory _data;
     private readonly FakeOpenRouter _openRouter;
+    private readonly bool _ownsStub;
     private int _nextRpcId = 10;
 
-    private DashboardHost(WebApplication app, TempDirectory data, FakeOpenRouter openRouter, StubOidcIssuer stub, FakeTimeProvider clock, string baseUrl)
+    private DashboardHost(WebApplication app, TempDirectory data, FakeOpenRouter openRouter, StubOidcIssuer stub, bool ownsStub, FakeTimeProvider clock, string baseUrl)
     {
         _app = app;
         _data = data;
         _openRouter = openRouter;
+        _ownsStub = ownsStub;
         Stub = stub;
         Clock = clock;
         BaseUrl = baseUrl;
@@ -41,10 +43,24 @@ public sealed class DashboardHost : IAsyncDisposable
 
     public static async Task<DashboardHost> StartAsync(DateTimeOffset? now = null, IDictionary<string, string?>? overrides = null)
     {
-        var stub = await StubOidcIssuer.StartAsync();
+        return await StartAsync(await StubOidcIssuer.StartAsync(), ownsStub: true, now, overrides, port: null);
+    }
+
+    /// <summary>
+    /// A host that signs in through <paramref name="sharedStub"/> (owned by the caller, not disposed with the
+    /// host), with <paramref name="overrides"/> as given — the same database for two hosts when both get the
+    /// same settings — on <paramref name="port"/> (a free one when null). Its temp directory is always fresh.
+    /// </summary>
+    public static Task<DashboardHost> StartSharedAsync(StubOidcIssuer sharedStub, IDictionary<string, string?> overrides, int? port = null)
+    {
+        return StartAsync(sharedStub, ownsStub: false, now: null, overrides, port);
+    }
+
+    private static async Task<DashboardHost> StartAsync(StubOidcIssuer stub, bool ownsStub, DateTimeOffset? now, IDictionary<string, string?>? overrides, int? port)
+    {
         var openRouter = await FakeOpenRouter.StartAsync();
         var data = new TempDirectory();
-        var port = FreePort.Next();
+        port ??= FreePort.Next();
         var baseUrl = $"http://127.0.0.1:{port}";
         var clock = new FakeTimeProvider(now ?? DefaultNow);
 
@@ -77,7 +93,7 @@ public sealed class DashboardHost : IAsyncDisposable
             .ConfigurePrimaryHttpMessageHandler(openRouter.CreateHandler);
         var app = Program.BuildApp(builder);
         await app.StartAsync();
-        return new DashboardHost(app, data, openRouter, stub, clock, baseUrl);
+        return new DashboardHost(app, data, openRouter, stub, ownsStub, clock, baseUrl);
     }
 
     /// <summary>The test fault switch (<c>fail</c> / <c>delay:&lt;ms&gt;</c>); <see cref="StorageFaultSwitch.None"/> clears it.</summary>
@@ -235,7 +251,11 @@ public sealed class DashboardHost : IAsyncDisposable
         await _app.StopAsync();
         await _app.DisposeAsync();
         await _openRouter.DisposeAsync();
-        await Stub.DisposeAsync();
+        if (_ownsStub)
+        {
+            await Stub.DisposeAsync();
+        }
+
         _data.Dispose();
     }
 }

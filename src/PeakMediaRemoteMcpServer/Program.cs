@@ -172,6 +172,14 @@ public partial class Program
             return new SqliteDbConnectionFactory(sp.GetRequiredService<ResolvedDatabasePath>().Path, faultSwitch);
         });
         services.AddSingleton<SchemaMigrator>();
+
+        // The Data Protection key ring lives in the database (data_protection_keys), never in the machine's
+        // key folder: a restart on a fresh filesystem, and every copy sharing the database, read the same
+        // dashboard session and sign-in cookies.
+        services.AddSingleton<DatabaseXmlRepository>();
+        services.AddDataProtection().SetApplicationName(ServerName);
+        services.AddOptions<KeyManagementOptions>()
+            .Configure<DatabaseXmlRepository>((options, repository) => options.XmlRepository = repository);
     }
 
     /// <summary>
@@ -183,10 +191,21 @@ public partial class Program
         services.TryAddSingleton(TimeProvider.System);
         services.AddHttpContextAccessor();
         services.AddSingleton(sp => new TtsCatalog(sp.GetRequiredService<IOptions<TtsOptions>>().Value));
-        services.AddSingleton(sp => AudioDirectory.Resolve(
-            sp.GetRequiredService<IOptions<StorageOptions>>().Value,
-            sp.GetRequiredService<ResolvedDatabasePath>().Path,
-            sp.GetRequiredService<IHostEnvironment>().ContentRootPath));
+        // Storage:Audio:Provider: the audio directory (default) or an S3 bucket. GatewayStartupValidator has
+        // already refused an unknown provider or S3 without a bucket.
+        services.AddSingleton<IAudioStore>(sp =>
+        {
+            var storage = sp.GetRequiredService<IOptions<StorageOptions>>().Value;
+            if (AudioProviders.Parse(storage.Audio.Provider) == AudioProvider.S3)
+            {
+                return new S3AudioStore(storage.Audio);
+            }
+
+            return new FileSystemAudioStore(AudioDirectory.Resolve(
+                storage,
+                sp.GetRequiredService<ResolvedDatabasePath>().Path,
+                sp.GetRequiredService<IHostEnvironment>().ContentRootPath));
+        });
         services.AddSingleton<DownloadTokens>();
         services.AddSingleton<IClipStore, ClipStore>();
         services.AddSingleton(sp => CostLookupSchedule.FromMilliseconds(
@@ -223,6 +242,7 @@ public partial class Program
     {
         var connections = app.Services.GetRequiredService<IDbConnectionFactory>();
         app.Logger.LogInformation("Storage: {Database}", connections.Description);
+        app.Logger.LogInformation("Audio store: {Audio}", app.Services.GetRequiredService<IAudioStore>().Description);
         if (connections is NpgsqlDbConnectionFactory postgres)
         {
             var probe = connections.OpenAsync().GetAwaiter().GetResult();

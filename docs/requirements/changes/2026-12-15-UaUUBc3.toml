@@ -1,0 +1,31 @@
+id = "CR-UaUUBc3"
+date = 2026-12-15
+kind = "supersede"
+title = "S3 signing with the gateway's own AWS identity is proven by an automated test, not by an operator run on real AWS"
+reason = """
+The old requirement could only be verified by a person with a real AWS S3 bucket, which this public
+open-source project does not have, so it blocked completing epic wGiLy2L. Storing, serving, cache
+misses and eviction against a bucket are already proven on the S3-compatible test server
+(TOR-11-LQ2vBxp, TOR-11-XcDjHW7, TOR-11-jea2qMm, TOR-11-o6zO2mU). The successor keeps the promise
+the real bucket added (the gateway signs its S3 requests with the AWS identity it runs under, from
+the standard credential chain, with no key in its configuration) and states it so an automated test
+proves it without AWS, as CR-OsbDCiT did for RDS IAM signing."""
+approved_via = "wrapup"
+approved_by = "ebakkum"
+refs = ["epic wGiLy2L", "CR-OsbDCiT"]
+keywords = ["S3", "AWS identity", "credential chain", "request signing", "operator-observed", "real AWS"]
+
+[[changes]]
+tor = "TOR-11-1RFLvkB"
+feature_file = "11-stateless-runtime.feature.md"
+fingerprint = "6987dd872d30"
+successors = ["TOR-11-yXbR1Lr"]
+traced_to = ["vision §6 — MVP Scope Summary / Gateway: deployment and storage", "conops S9.8", "faked boundary — AWS S3 object store"]
+text = """
+Scenario: [TOR-11-1RFLvkB] The gateway shall store and serve clips in an AWS S3 bucket using the AWS identity it runs under
+    # Verification: operator-observed
+    Given the gateway is deployed with Storage:Audio:Provider \"S3\" naming a private AWS S3 bucket
+    And no AWS access key appears anywhere in the gateway's configuration or environment
+    When a signed-in caller completes one synthesize_narration call and downloads one clip url
+    Then the bucket should hold that clip's object
+    And the download should return the clip's WAV"""

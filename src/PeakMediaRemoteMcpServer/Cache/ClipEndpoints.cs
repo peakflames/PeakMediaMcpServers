@@ -19,15 +19,18 @@ public static class ClipEndpoints
         return endpoints;
     }
 
-    private static async Task<IResult> DownloadAsync(string token, DownloadTokens tokens, AudioDirectory audio, CancellationToken cancellationToken)
+    private const string UnavailableDetail = "The gateway's audio cache is unavailable. Try the download again in a moment.";
+
+    /// <summary>
+    /// Streams the clip's bytes from the <see cref="IAudioStore"/> through the gateway — never a redirect,
+    /// so an S3 bucket stays private.
+    /// </summary>
+    private static async Task<IResult> DownloadAsync(string token, DownloadTokens tokens, IAudioStore audio, CancellationToken cancellationToken)
     {
         var resolved = await tokens.ResolveAsync(token, cancellationToken);
         if (resolved.IsFailed)
         {
-            return Results.Problem(
-                title: "Service Unavailable",
-                statusCode: StatusCodes.Status503ServiceUnavailable,
-                detail: "The gateway's audio cache is unavailable. Try the download again in a moment.");
+            return Unavailable();
         }
 
         var (lookup, cacheKey) = resolved.Value;
@@ -36,12 +39,28 @@ public static class ClipEndpoints
             return Results.Problem(title: "Gone", statusCode: StatusCodes.Status410Gone, detail: ExpiredDetail);
         }
 
-        var path = cacheKey is null ? null : audio.FileFor(cacheKey);
-        if (lookup == DownloadLookup.Unknown || path is null || !File.Exists(path))
+        if (lookup == DownloadLookup.Unknown || cacheKey is null)
         {
-            return Results.Problem(title: "Not Found", statusCode: StatusCodes.Status404NotFound, detail: NotFoundDetail);
+            return NotFound();
         }
 
-        return Results.File(path, "audio/wav");
+        var opened = await audio.OpenReadAsync(cacheKey, cancellationToken);
+        if (opened.IsFailed)
+        {
+            Log.Warning("A clip download could not be read from the audio store: {Problem}", opened.Errors[0].Message);
+            return Unavailable();
+        }
+
+        return opened.Value is null ? NotFound() : Results.Stream(opened.Value, "audio/wav");
+    }
+
+    private static IResult NotFound()
+    {
+        return Results.Problem(title: "Not Found", statusCode: StatusCodes.Status404NotFound, detail: NotFoundDetail);
+    }
+
+    private static IResult Unavailable()
+    {
+        return Results.Problem(title: "Service Unavailable", statusCode: StatusCodes.Status503ServiceUnavailable, detail: UnavailableDetail);
     }
 }

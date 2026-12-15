@@ -104,10 +104,10 @@ Scenario: [TOR-11-U1BIteO] The gateway shall honor access tokens and clip downlo
     Then a tool call with that access token should succeed
     And GET on that download url should return 200 with the clip's WAV
 
-Scenario: [TOR-11-1RFLvkB] The gateway shall store and serve clips in an AWS S3 bucket using the AWS identity it runs under
-    # Verification: operator-observed
-    Given the gateway is deployed with Storage:Audio:Provider "S3" naming a private AWS S3 bucket
-    And no AWS access key appears anywhere in the gateway's configuration or environment
-    When a signed-in caller completes one synthesize_narration call and downloads one clip url
-    Then the bucket should hold that clip's object
+Scenario: [TOR-11-yXbR1Lr] The gateway shall sign its S3 requests with the AWS identity it runs under
+    Given Storage:Audio:Provider is "S3" on the test S3-compatible server
+    And no AWS access key appears in the gateway's configuration
+    And the gateway runs under a test AWS identity taken from the standard AWS credential chain
+    When a signed-in caller synthesizes a clip and downloads its url
+    Then every request the test S3-compatible server receives from the gateway should carry an AWS Signature Version 4 signature naming the test AWS identity's access key
     And the download should return the clip's WAV

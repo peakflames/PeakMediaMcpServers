@@ -103,11 +103,12 @@
       }
     },
     {
-      "id": "TOR-11-1RFLvkB",
+      "id": "TOR-11-yXbR1Lr",
+      "rationale": "Supersedes TOR-11-1RFLvkB (CR-UaUUBc3): S3 signing with the gateway's own AWS identity is proven by an automated test, not by an operator run on real AWS",
       "traces_to": {
         "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "The S3 audio store keeps the bucket private behind the gateway, so clips survive a container with no local volume."}],
-        "conops": [{"scenario": "S9", "step": 8, "paraphrase": "Each clip is stored in the bucket and streamed back through the gateway, which requires the gateway to reach the private bucket."}],
-        "claude_md": [{"section": "Faked boundaries", "line": "AWS S3 object store", "paraphrase": "The real boundary is a private AWS S3 bucket that the container reaches under its own AWS identity. Tests fake it with an S3-compatible server, so only an operator run on AWS proves the real bucket access."}]
+        "conops": [{"scenario": "S9", "step": 8, "paraphrase": "Each clip is stored in the bucket and streamed back through the gateway, which requires the gateway to reach the private bucket under its own AWS identity."}],
+        "claude_md": [{"section": "Faked boundaries", "line": "AWS S3 object store", "paraphrase": "S3 requests are signed with the standard AWS credential chain; a test identity and a recording proxy in front of the S3-compatible test server check the signature names that identity without AWS."}]
       }
     }
   ],

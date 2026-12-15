@@ -1,6 +1,6 @@
 # PeakMedia MCP Servers — Design Decision Notes
 
-> **Status:** Decisions as built through the PostgreSQL database epic (FTQI5Jg, v0.1.0).
+> **Status:** Decisions as built through the stateless runtime epic (wGiLy2L, v0.1.0).
 > Decisions from later epics are added by `/peak-workflow:refresh-docs` from their session handoffs.
 
 ---
@@ -274,7 +274,7 @@ When the cost cannot be read, the clip is charged at the model's configured pric
 
 **Rationale:** The speech response does not carry its price; the generation record does. Charging the
 configured price keeps a synthesis from failing over an unreadable cost and stops a caller's spend from
-being understated. The live header and lookup are confirmed by the live gate (`build.py test-live`, see §72).
+being understated. The live header and lookup are confirmed by the live gate (`build.py test-live`, see §78).
 
 ---
 
@@ -358,7 +358,7 @@ only at call start; a call that starts under quota runs to completion and notes 
 
 **Rationale:** A quota that only limited uncached calls would let a caller with a full cache keep spending through
 repeat calls, so the gate applies to every call. Checking at the start (not per clip) keeps a call whole once begun;
-the trade-off is bounded overspend under concurrency (§72).
+the trade-off is bounded overspend under concurrency (§78).
 
 ---
 
@@ -379,7 +379,7 @@ quota comparison in §34 is decided on exact values. Rounding happens only at th
 cost is charged that cost, and cache hits are charged nothing.
 
 **Rationale:** Charging $0 on a read failure let the spend under-count against the quota. The configured price is
-an estimate, so the fallback is visible in the log and is listed in §72 for calibration.
+an estimate, so the fallback is visible in the log and is listed in §78 for calibration.
 
 ---
 
@@ -401,7 +401,7 @@ audio. The clip is not charged.
 
 **Rationale:** The audio has already been synthesized and paid for upstream; failing the caller's call over a
 bookkeeping write would hide the audio without refunding the cost. The trade-off is an uncharged clip, recorded in
-§72 as a known gap.
+§78 as a known gap.
 
 ---
 
@@ -476,7 +476,7 @@ both messages, so the failure is handled the same way and only its advice differ
 `status <code>`.
 
 **Rationale:** One format for every host means a client parses one string. No requirement pinned the old wording, so the change
-was low-risk. Any client that parsed `status <code>` would need updating (see §72).
+was low-risk. Any client that parsed `status <code>` would need updating (see §78).
 
 ---
 
@@ -726,7 +726,7 @@ can name, rather than on an unnamed setup step before migrations begin.
 
 **Decision:** On PostgreSQL, an unreachable database or a failed schema migration stops startup before Kestrel
 binds. The message names the database and the next action. On SQLite both log an error and the gateway keeps
-starting (§72).
+starting (§78).
 
 **Rationale:** Required by TOR-10-AvgPOKq and TOR-10-Js32034: a gateway without its schema must not answer
 (`Program.cs` `PrepareStorage`). The SQLite behavior predates this epic and is unchanged.
@@ -770,7 +770,72 @@ across copies. A process-local lock would not stop two containers from migrating
 
 ---
 
-## 72. Known Issues and Deferred Work
+## 72. S3 Tests Run Against S3Mock Behind a Recording Proxy
+
+**Decision:** The S3-compatible test server is Adobe S3Mock (`adobe/s3mock`), replacing MinIO, whose images no longer
+pull. S3Mock accepts any credentials, so `S3RecordingProxy` sits in front of it and records every request the gateway
+makes; the tests check the SigV4 signature of those requests. The test process sets dummy AWS keys so the gateway's
+standard credential chain resolves. The real AWS round trip is no longer a requirement: CR-UaUUBc3 replaced it with
+TOR-11-yXbR1Lr, an automated check that every S3 request is signed with the AWS identity the process runs under.
+
+**Rationale:** S3Mock does not validate credentials, so signing needs its own proof. The real round trip needs a person
+with a bucket and a credential, and none was available to the epic. The owner approved the automated check at wrapup.
+The trade-off is that no test reaches a real bucket; bucket policy and AWS-side validation are unverified.
+
+## 73. Clip Bytes Sit Behind `IAudioStore`; Clients Download Only Through the Gateway
+
+**Decision:** Clip bytes live behind `IAudioStore` (`Put`, `Exists`, `OpenRead`, `Delete`), chosen by
+`Storage:Audio:Provider`. `FileSystem` (default) writes to a temporary file and moves it into place. `S3` writes one
+object `<prefix><cacheKey>` to the private bucket. `GET /clips/{token}` streams from the store with `Results.Stream`
+and never redirects to the bucket.
+
+**Rationale:** The bucket stays private, and one download link works for both stores, so clients need no AWS access.
+Streaming through the gateway means S3 downloads carry no `Content-Length` and no range support (§78).
+
+## 74. A Missing Object Is a Cache Miss; Other Store Failures Are Errors
+
+**Decision:** A cached clip whose object is missing from the store is a cache miss, and the clip is synthesized again.
+Any other read failure is a tool error (`ERROR:`), and a download answers 503. A store object is deleted only after the
+index transaction commits. A failed delete logs a warning and leaves the object behind.
+
+**Rationale:** A missing object means the index is stale, and synthesizing again repairs it. Reporting any other failure
+keeps an unreadable store visible instead of silently re-synthesizing. Deleting after commit means a rolled-back pass
+never removes bytes the index still lists. The trade-off is an orphaned object after a failed delete (§78).
+
+## 75. ASP.NET Data Protection Keys Live in the Database
+
+**Decision:** The Data Protection key ring is stored in `data_protection_keys` (migration 5) through
+`DatabaseXmlRepository`, registered as the `XmlRepository`. Every copy that shares the database protects and reads the
+dashboard session, OIDC state and antiforgery cookies with the same keys. The table has no owner column: no caller owns a
+key, and no route reads it. A racing write under the same friendly name does not overwrite the stored key
+(`ON CONFLICT(friendly_name) DO NOTHING`).
+
+**Rationale:** A restart on a fresh filesystem, or a second copy, must read the cookies the first copy issued. A key
+folder on one machine would not meet that. The table follows the gateway-owned pattern of `app_meta` and `oauth_*`. The
+trade-off is that the keys are stored without an XML encryptor (§78).
+
+## 76. Eviction Lock Skips a Pass Instead of Waiting
+
+**Decision:** On PostgreSQL, one eviction pass runs in one transaction under `pg_try_advisory_xact_lock(EvictionLockKey)`.
+A copy that does not get the lock skips that pass and logs at Debug; it does not wait. On SQLite, `TryAcquireEvictionLockAsync`
+always returns true. The in-process semaphore stays, so passes within one process still never overlap.
+
+**Rationale:** Copies that share a database never trim the cache twice, and a copy never queues behind another copy's
+long pass. A skipped pass costs nothing, because the next scheduled pass runs one interval later. A test forces the lock to
+"always granted" and confirms the two-copy test then fails, so the test detects a missing lock.
+
+## 77. Unknown Audio Providers Refuse Startup
+
+**Decision:** `Storage:Audio:Provider` accepts `FileSystem` or `S3`. Any other value refuses startup, and so does `S3`
+without `Storage:Audio:Bucket`. The message names the value and the allowed values, in the style of TOR-10-pwbTDd3. No
+requirement names this rule; it is a design choice.
+
+**Rationale:** A misspelled provider fails at the first start rather than running with a store the operator did not
+choose. The gateway refuses to start before Kestrel binds, the same as its other configuration checks.
+
+---
+
+## 78. Known Issues and Deferred Work
 
 - **Migration failure does not stop startup on SQLite.** `PrepareStorage` logs an error and keeps starting when
   the schema migration fails on SQLite. PostgreSQL stops (§68). Decide whether SQLite should refuse to start once
@@ -845,6 +910,11 @@ across copies. A process-local lock would not stop two containers from migrating
 - **Quota field shows a red border while a save is in progress.** Cosmetic; seen in `.autopilot/look/05`.
 - **Usage (S-02) table clips between about 480 and 630 CSS px.** Outside the declared layout-floor points (320 px and 200%
   zoom), so it passes the floor; the User Detail table does not clip there (§63).
+- **S3 downloads have no `Content-Length` and no range support.** File-system downloads keep `Content-Length` (§73).
+- **Data Protection keys have no XML encryptor.** Keys sit in `data_protection_keys` as plain XML (`Program.cs:179-182`). Read access to that table would allow forging dashboard cookies. This matches the ASP.NET default on Linux containers (§75).
+- **A failed S3 delete leaves an orphaned object.** The eviction pass logs a warning after commit and keeps going (`CacheEvictor.cs:111`, §74).
+- **The real AWS S3 round trip has not run.** S3 signing is checked by TOR-11-yXbR1Lr (CR-UaUUBc3) against S3Mock (§72). Bucket policy and AWS-side validation are unverified.
+- **Pre-existing analyzer warning BL0012** at `Components/Pages/AdminUserDetail.razor:362`, not from the stateless epic.
 - **Blazor Blueprint MCP server was unreachable in the implementing session.** Components were taken from the
   library's llms.txt and checked against its XML docs, the fallback CLAUDE.md allows. Re-check each `Bb*` usage through
   the `blazorblueprint` server once it connects.

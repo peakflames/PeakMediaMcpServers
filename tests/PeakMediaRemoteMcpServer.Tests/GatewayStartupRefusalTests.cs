@@ -110,6 +110,28 @@ public class GatewayStartupRefusalTests
         process.Dispose();
     }
 
+    // TOR-11-QhDwkwJ: Storage:Audio:Provider is "S3", Storage:Audio:Bucket is not set, and the sign-in
+    // settings and OpenRouter__ApiKey are set → non-zero exit; stderr names Storage:Audio:Bucket as the
+    // missing setting and says how to set it.
+    [Fact]
+    public async Task TOR_11_QhDwkwJ_refuses_s3_without_bucket()
+    {
+        var process = await RunRefusedAsync(
+            env =>
+            {
+                env["Storage__Audio__Provider"] = "S3";
+                env["Storage__Audio__Bucket"] = null;
+            },
+            out var port);
+
+        Assert.NotEqual(0, process.ExitCode);
+        var refusal = Assert.Single(process.StderrLines, line => line.Contains("Storage:Audio:Bucket is not set", StringComparison.Ordinal));
+        Assert.Contains("Set Storage__Audio__Bucket to the bucket name", refusal, StringComparison.Ordinal);
+        using var client = GatewayProcess.ClientFor(port);
+        await Assert.ThrowsAsync<HttpRequestException>(() => client.GetAsync("/version"));
+        process.Dispose();
+    }
+
     private static Task<ServerProcess> RunRefusedAsync(Action<Dictionary<string, string?>> configure, out int port)
     {
         port = FreePort.Next();

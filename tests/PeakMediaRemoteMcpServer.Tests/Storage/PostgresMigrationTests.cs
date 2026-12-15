@@ -20,7 +20,7 @@ public class PostgresMigrationTests
 
         Assert.Contains("usage_log", first.Keys);
         Assert.Contains("oauth_clients", first.Keys);
-        Assert.Equal(4, first["schema_version"].Count);
+        Assert.Equal(5, first["schema_version"].Count);
         Assert.Equal(first.Keys.Order(), second.Keys.Order());
         foreach (var (table, rows) in first)
         {
@@ -55,9 +55,9 @@ public class PostgresMigrationTests
             await gatewayB.StopAsync();
         }
 
-        Assert.Equal(4L, await database.CountAsync("SELECT COUNT(*) FROM schema_version;"));
-        Assert.Equal(4L, await database.CountAsync("SELECT COUNT(DISTINCT version) FROM schema_version;"));
-        Assert.Equal(10L, await database.CountAsync("SELECT CAST(SUM(version) AS BIGINT) FROM schema_version;"));
+        Assert.Equal(5L, await database.CountAsync("SELECT COUNT(*) FROM schema_version;"));
+        Assert.Equal(5L, await database.CountAsync("SELECT COUNT(DISTINCT version) FROM schema_version;"));
+        Assert.Equal(15L, await database.CountAsync("SELECT CAST(SUM(version) AS BIGINT) FROM schema_version;"));
     }
 
     // TOR-10-AvgPOKq: Provider "Postgres" and a database user that may not create tables. The process exits
