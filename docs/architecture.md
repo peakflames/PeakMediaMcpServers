@@ -1,6 +1,8 @@
 # PeakMedia MCP Servers — Architecture Document
 
-> **Status:** Describes the as-built system through the PostgreSQL database epic (FTQI5Jg, v0.1.0): the PostgreSQL
+> **Status:** Describes the as-built system through the stateless runtime epic (wGiLy2L, v0.1.0): the audio store seam
+> with a local or S3 provider, Data Protection keys in the database, and the PostgreSQL advisory-locked cache eviction
+> (wGiLy2L); the PostgreSQL
 > provider with password or RDS IAM sign-in (FTQI5Jg); the failure-recovery and cache-eviction epic (8nPWJzI); the
 > admin User Detail screen with quota override and reset (EwgA3Zf); the admin Usage and Cache screens and
 > their admin gate (G8jMzOz); the usage dashboard shell, sign-in and My Usage screen (Ail1fOL); the gateway's
@@ -16,7 +18,8 @@ PeakMedia MCP Servers is a C# MCP gateway that lets Claude Code skills (`/web2vi
 `/plate-factory`) generate text-to-speech through one shared, server-held OpenRouter key instead of
 each user supplying their own. Callers authenticate with the organization's Okta tenant; the
 gateway records per-user usage, enforces per-user quotas, and caches audio. It deploys as a single
-Linux container (`peakflames/peak-media-remote-mcp-server`) with a mounted data volume. A stdio
+Linux container (`peakflames/peak-media-remote-mcp-server`) with a mounted data volume, or stateless on PostgreSQL
+and S3 with no volume. A stdio
 console variant serves single users with their own OpenRouter key.
 
 ---
@@ -31,6 +34,7 @@ console variant serves single users with their own OpenRouter key.
 | Shared tools | `PeakMediaMcpTools` class library | MCP tools + OpenRouter client |
 | Caller auth | JwtBearer behind `McpAuth` options; Okta issuer | OAuth 2.1 resource-server gate, org-only |
 | Database | SQLite (`Microsoft.Data.Sqlite`, default) or PostgreSQL (`Npgsql`; RDS IAM tokens via `AWSSDK.RDS`), raw ADO.NET behind `IDbConnectionFactory` | Usage log, quotas, audio cache index, broker state, Data Protection keys (gateway only) |
+| Audio store | `IAudioStore`: local files (default) or S3 (`AWSSDK.S3`, 4.1.4.4) | Clip WAV bytes; clients download them only through `/clips/{token}` |
 | Errors | FluentResults | Result pattern |
 | Logging | Serilog | Plain text to daily file + stderr |
 | Dashboard UI | Blazor Interactive Server, Blazor Blueprint UI 4.2 (`BlazorBlueprint.Components`, `BlazorBlueprint.Icons.Lucide`) | Usage dashboard inside the HTTP gateway (§6) |
@@ -61,7 +65,7 @@ console variant serves single users with their own OpenRouter key.
 | `GET /.well-known/oauth-authorization-server` | none | RFC 8414 metadata: `G/authorize`, `G/token`, `G/register`, `jwks_uri`, `code_challenge_methods_supported:["S256"]`, `response_types_supported:["code"]`, grants `authorization_code refresh_token`, token auth `none client_secret_post client_secret_basic`, `authorization_response_iss_parameter_supported:true` |
 | `GET /.well-known/jwks.json` | none | Public half of the token-signing key (RS256) |
 | `POST /register` | none | RFC 7591 dynamic client registration, always on. 201 with `client_id`, `client_secret` (issued even for `none`), `redirect_uris`. Redirect URIs must be loopback (any port) or in `Broker:AllowedRedirectUris`, else 400 `invalid_redirect_uri` |
-| `GET /clips/{token}` | none (the token is the credential) | Serves the WAV behind a download URL: 200 `audio/wav` for a live token, repeatedly, for 15 minutes; 404 for an unknown token; 410 Gone with an RFC 9457 problem-details body telling the caller to run `synthesize_narration` again for an expired one; 503 if the cache index cannot be read. Tokens are 43-character base64url values stored only as SHA-256 |
+| `GET /clips/{token}` | none (the token is the credential) | Serves the WAV behind a download URL: 200 `audio/wav` for a live token, repeatedly, for 15 minutes; 404 for an unknown token; 410 Gone with an RFC 9457 problem-details body telling the caller to run `synthesize_narration` again for an expired one; 503 if the cache index or the audio store cannot be read. Tokens are 43-character base64url values stored only as SHA-256 |
 | `GET /authorize` | none | Unknown client / unregistered redirect → bare 400 JSON. Missing `response_type=code` or S256 `code_challenge` → redirect to the client with `error`. Otherwise stores a transaction, sets the `pm_consent` cookie, 302 to the OIDC provider with `redirect_uri=G/oauth/callback`, scopes, `state`=transaction ID, nonce, the gateway's own S256 challenge |
 | `GET /oauth/callback` | none (consent cookie) | Unknown state → 400; cookie mismatch → 403; provider `error` → redirect to the client with that error, nothing stored; success → ID token validated, `users` upserted, one-time code → redirect `?code&state&iss` |
 | `POST /token` | client auth | `authorization_code` (PKCE S256 verified, single-use code) and `refresh_token` (rotated). Response `access_token` (RS256 JWT, 60 min), `token_type`, `expires_in`, `refresh_token`. Failures: 400 `invalid_grant` / `invalid_request`, 401 `invalid_client` |
@@ -117,13 +121,14 @@ src/PeakMediaRemoteMcpServer/      HTTP gateway (ASP.NET): Program.cs, Configura
   Broker/Storage/                  AppMetaStore, UserStore, ClientStore, TransactionStore, CodeStore, RefreshTokenStore, TokenHashing
   Usage/                           UsageStore (usage log reads/writes; admin-gated `ListMonthAsync` and per-user `ListUserMonthAsync`), QuotaStore (default quota, admin overrides; `GetQuotaInfoAsync`, admin-gated `ClearOverrideAsync`), UsageLedger (binds stores to the caller from the token), UsageMonth (UTC calendar-month window, NanoUsd money type), UsageStatusReader (month-parameterized reader shared by `my_usage` and My Usage), DashboardUsageService (dashboard facade over the reader), AdminUsageService (admin Usage report: sort, OVER, totals, hit rates), UserDetailService (admin User Detail: report, save and reset quota, amount parsing, display name)
   Components/                      Blazor root (`App.razor`, `Routes.razor`, `_Imports.razor`, `RedirectToSignIn.razor`), `AdminOnly.razor` (admin gate for the admin pages), `SetStatus.razor` (sets the HTTP status of the server render; Not Authorized uses it for its 404), `PageLoad.cs` (shared load state: loading → loaded / error / cancelled, Cancel after 10 s), `Layout/` (MainLayout app shell, AuthLayout brand-only), `Pages/` (MyUsage, AdminUsage, AdminUserDetail, AdminCache, NotAuthorized, SignedOut)
+  Storage/                         IDbConnectionFactory (SQLite and Npgsql factories), ISqlDialect (eviction lock, migration DDL), SchemaMigrator (migrations 1–5), DatabaseXmlRepository (Data Protection keys), DatabasePathResolver, StorageOptions, StorageFaultSwitch, RdsIamTokenProvider
   Dashboard/                       DashboardEndpoints (`POST /signout`)
   wwwroot/                         theme.css (design tokens), app.css (app layout), js/theme-choice.js (light / dark / system), js/menu-focus.js (focus return for the menu sheet and dialogs; `peakFocus.restore`, `peakForm.value`)
 tests/PeakMediaMcpServer.Tests/    stdio tests (process-level; SoloNarration/ drives the built binary over stdin/stdout via tests/TestSupport/StdioClient.cs)
 tests/PeakMediaRemoteMcpServer.Tests/  gateway tests (in-process + process-level); Dashboard/ (usage service, admin role mapping, shell served)
 tests/PeakMediaRemoteMcpServer.E2E/  Playwright (Chromium) end-to-end tests: hosts the real gateway (`Program.BuildApp`, real Kestrel, real SQLite) in-process and signs in through the stub issuer's redirect flow
 tests/StubSignIn/                  PeakMediaStubSignIn — console helper for `build.py smoke` (stub issuer + broker sign-in over a line protocol)
-tests/TestSupport/                 ServerProcess harness, RepoPaths, FreePort, TempDirectory, LogPatterns, ListLogger, PostgresTestServer (one throwaway `postgres:17-alpine` container per run; Testcontainers), S3TestServer (one throwaway `adobe/s3mock` container per run, a bucket per test)
+tests/TestSupport/                 ServerProcess harness, RepoPaths, FreePort, TempDirectory, LogPatterns, ListLogger, PostgresTestServer (one throwaway `postgres:17-alpine` container per run; Testcontainers), S3TestServer (one throwaway `adobe/s3mock` container per run, a bucket per test), S3RecordingProxy (in front of S3Mock; records the gateway's S3 requests so tests can check their SigV4 signing)
 tests/Fakes/                       FakeOpenRouter (canned PCM at POST /api/v1/audio/speech, cost via generation lookup)
 tests/PeakMediaRemoteMcpServer.Tests/Narration/  one test file per narration TOR group; NarrationClient signs in through the real broker
 tests/StubAuthorizationServer/     StubOidcIssuer — stub OIDC provider (Okta stand-in) on real Kestrel
@@ -229,7 +234,7 @@ table references; `oauth_clients`; `oauth_transactions` (incl. the gateway's ups
 nonce, consent-cookie hash); `oauth_codes(code_hash, subject → users, …)`; `oauth_refresh_tokens(token_hash,
 subject → users, client_id, expires_utc)`. Times are Unix seconds; codes, refresh tokens, client secrets
 and the consent cookie are stored only as SHA-256 hashes; no upstream (Okta) token is stored. On SQLite a migration failure logs an error and startup
-continues; on PostgreSQL it stops startup (design-notes §68, known issue §72). Every table that holds a caller's records carries the
+continues; on PostgreSQL it stops startup (design-notes §68, known issue §78). Every table that holds a caller's records carries the
 caller's Okta subject. `StorageFaultSwitch` (`PEAKMEDIA_TEST_STORAGE_FAULT=fail|delay:<ms>`) makes
 storage fail or slow down for tests and screen-state checks; it is ignored, with a Warning, in Production.
 
@@ -327,7 +332,7 @@ Server**, built with Blazor Blueprint UI (`BlazorBlueprint.Components` 4.2, `Bla
   `<Version>` in `Directory.Build.props`, publishes the container to Docker Hub, tags `latest`, syncs
   the README. Secrets `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` (organization secrets).
 - Stateless state: with PostgreSQL and `Storage:Audio:Provider=S3` the gateway keeps nothing on local disk that a restart or a second copy needs (database: usage, quotas, cache index, download tokens, signing key, Data Protection keys; bucket: clips). Verified with two in-process copies sharing one database and bucket; the supported deployment stays one replica.
-- Not yet built: `GET /healthz`, `GET /readyz`, a read-only root filesystem (Epic 7FjXrOd).
+- Not yet built: `GET /healthz`, `GET /readyz` (including its audio-store probe), a read-only root filesystem (Epic 7FjXrOd).
 - Runtime environment: `OpenRouter__ApiKey`, `Broker__UpstreamClientSecret` (both required — the
   gateway refuses to start without them), `Broker__UpstreamAuthority`, `Broker__UpstreamClientId`,
   `Broker__IssuerUri` (the public URL), `McpAuth__Resource` (= IssuerUri + `/mcp`), `Admin__Group`,
@@ -381,7 +386,7 @@ Server**, built with Blazor Blueprint UI (`BlazorBlueprint.Components` 4.2, `Bla
   `UsageStore.ListUserMonthAsync`, `CacheStatsReader`) call `AccessRule.RequireAdmin` themselves. Non-administrators get 403 and no admin data.
 - **Quota editing.** Only administrators may set or clear a quota override (`QuotaStore.SetOverrideAsync`,
   `ClearOverrideAsync`, both `RequireAdmin`). Clearing an override deletes its row; the log line for that does not
-  name the administrator (see design-notes §72).
+  name the administrator (see design-notes §78).
 - **Test fault switch.** `PEAKMEDIA_TEST_STORAGE_FAULT` (`fail` | `delay:<ms>`, ignored in Production) is
   read once at startup; the delay honors cancellation. In-process end-to-end tests replace it through the
   internal `DbConnectionFactory.FaultSwitch` — no request can reach it.
@@ -394,6 +399,7 @@ Server**, built with Blazor Blueprint UI (`BlazorBlueprint.Components` 4.2, `Bla
   administrators may set quota overrides. Usage and quota records never carry narration text.
 - **Stdio key handling.** The user's own key is read from the environment and held only on the stdio `HttpClient`'s
   Authorization header; it is never logged, and no stdio code path writes it to the local cache or stdout.
+- **Data Protection keys.** The dashboard's cookie and OIDC protection keys sit in `data_protection_keys` without an XML encryptor. Read access to that table would allow forging dashboard cookies (design-notes §78).
 - Secrets arrive only through environment variables; `appsettings*.json` holds non-secret values.
   Secret-holding classes (`BrokerOptions`, `OpenRouterOptions`, token/registration responses, the
   sign-in transaction) are `sealed class`, never records. Logs never carry tokens, codes or secrets;
