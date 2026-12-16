@@ -62,7 +62,7 @@ public static class Program
         }
         catch (Exception ex)
         {
-            Log.Fatal(ex, "Error: {Server} stopped unexpectedly. Check the log file under logs/ and restart.", ServerName);
+            Log.Fatal(ex, "Error: {Server} stopped unexpectedly. Check the log (standard error, and logs/ when the file log is on) and restart.", ServerName);
             return 1;
         }
         finally

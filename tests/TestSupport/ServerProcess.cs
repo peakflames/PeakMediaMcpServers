@@ -34,6 +34,7 @@ public sealed class ServerProcess : IDisposable
         "OpenRouter__CostLookupDelaysMs__0",
         "OpenRouter__CostLookupDelaysMs__1",
         "OpenRouter__CostLookupDelaysMs__2",
+        "Logging__File__Enabled",
     ];
 
     private readonly Process _process;
@@ -50,6 +51,38 @@ public sealed class ServerProcess : IDisposable
 
     public static ServerProcess Start(string project, IEnumerable<string> args, IDictionary<string, string?> environment)
     {
+        return StartDll(RepoPaths.ServerDll(project), args, environment);
+    }
+
+    /// <summary>
+    /// Runs <paramref name="assembly"/> from a copy of a server's build output in <paramref name="binDirectory"/>
+    /// (so files the server writes next to its binary, such as <c>logs/</c>, start out absent).
+    /// </summary>
+    public static ServerProcess StartFromDirectory(string binDirectory, string assembly, IEnumerable<string> args, IDictionary<string, string?> environment)
+    {
+        return StartDll(Path.Combine(binDirectory, assembly), args, environment);
+    }
+
+    /// <summary>Copies a server's build output (without its <c>logs/</c>) into <paramref name="target"/>.</summary>
+    public static void CopyBuildOutput(string project, string target)
+    {
+        var source = RepoPaths.BinDirectory(project);
+        foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+        {
+            var relative = Path.GetRelativePath(source, file);
+            if (relative.StartsWith("logs" + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var destination = Path.Combine(target, relative);
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            File.Copy(file, destination, overwrite: true);
+        }
+    }
+
+    private static ServerProcess StartDll(string dll, IEnumerable<string> args, IDictionary<string, string?> environment)
+    {
         var startInfo = new ProcessStartInfo("dotnet")
         {
             RedirectStandardInput = true,
@@ -58,7 +91,7 @@ public sealed class ServerProcess : IDisposable
             UseShellExecute = false,
             WorkingDirectory = RepoPaths.RepoRoot,
         };
-        startInfo.ArgumentList.Add(RepoPaths.ServerDll(project));
+        startInfo.ArgumentList.Add(dll);
         foreach (var arg in args)
         {
             startInfo.ArgumentList.Add(arg);

@@ -19,13 +19,15 @@ public sealed class UpstreamOidcClient
 
     private readonly IHttpClientFactory _httpClients;
     private readonly IOptions<BrokerOptions> _options;
+    private readonly PublicOrigin _publicOrigin;
     private readonly ILogger<UpstreamOidcClient> _logger;
     private readonly Lazy<ConfigurationManager<OpenIdConnectConfiguration>> _configuration;
 
-    public UpstreamOidcClient(IHttpClientFactory httpClients, IOptions<BrokerOptions> options, ILogger<UpstreamOidcClient> logger)
+    public UpstreamOidcClient(IHttpClientFactory httpClients, IOptions<BrokerOptions> options, PublicOrigin publicOrigin, ILogger<UpstreamOidcClient> logger)
     {
         _httpClients = httpClients;
         _options = options;
+        _publicOrigin = publicOrigin;
         _logger = logger;
         _configuration = new Lazy<ConfigurationManager<OpenIdConnectConfiguration>>(CreateConfigurationManager);
     }
@@ -58,7 +60,7 @@ public sealed class UpstreamOidcClient
             {
                 ["grant_type"] = "authorization_code",
                 ["code"] = code,
-                ["redirect_uri"] = options.CallbackUri,
+                ["redirect_uri"] = _publicOrigin.CallbackUri(),
                 ["code_verifier"] = codeVerifier,
             }),
         };

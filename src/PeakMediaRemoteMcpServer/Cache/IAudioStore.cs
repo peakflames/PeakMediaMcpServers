@@ -22,4 +22,10 @@ public interface IAudioStore
 
     /// <summary>Removes the clip's bytes; succeeds when they are already gone.</summary>
     Task<Result> DeleteAsync(string cacheKey, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The readiness probe: succeeds when the store can be reached (the directory exists or can be made; the
+    /// bucket answers a listing). A failure's message never names a path, bucket, host or credential.
+    /// </summary>
+    Task<Result> CheckAsync(CancellationToken cancellationToken);
 }

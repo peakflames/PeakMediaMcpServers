@@ -61,6 +61,19 @@ public sealed class FileSystemAudioStore(AudioDirectory audio) : IAudioStore
         }
     }
 
+    public Task<Result> CheckAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            Directory.CreateDirectory(audio.Path);
+            return Task.FromResult(Result.Ok());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return Task.FromResult(Result.Fail(new Error("the audio directory is not reachable").CausedBy(ex)));
+        }
+    }
+
     private static void TryDelete(string path)
     {
         try

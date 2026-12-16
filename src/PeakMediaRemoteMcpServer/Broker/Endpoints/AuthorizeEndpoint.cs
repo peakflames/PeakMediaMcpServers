@@ -12,6 +12,7 @@ public static class AuthorizeEndpoint
     public static async Task<IResult> HandleAsync(
         HttpContext httpContext,
         IOptions<BrokerOptions> brokerOptions,
+        PublicOrigin publicOrigin,
         ClientStore clients,
         TransactionStore transactions,
         UpstreamOidcClient upstream,
@@ -68,7 +69,7 @@ public static class AuthorizeEndpoint
         var txnId = PkceHelper.GenerateOpaqueSecret();
         var upstreamVerifier = PkceHelper.GenerateCodeVerifier();
         var nonce = PkceHelper.GenerateOpaqueSecret();
-        var secureCookie = broker.NormalizedIssuerUri.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+        var secureCookie = publicOrigin.Issuer().StartsWith("https://", StringComparison.OrdinalIgnoreCase);
         var consentSecret = ConsentCookie.Issue(httpContext, txnId, lifetime, secureCookie);
 
         var stored = await transactions.InsertAsync(
@@ -96,7 +97,7 @@ public static class AuthorizeEndpoint
             configuration.Value.AuthorizationEndpoint,
             ("client_id", broker.UpstreamClientId),
             ("response_type", "code"),
-            ("redirect_uri", broker.CallbackUri),
+            ("redirect_uri", publicOrigin.CallbackUri()),
             ("scope", broker.UpstreamScopes),
             ("state", txnId),
             ("nonce", nonce),

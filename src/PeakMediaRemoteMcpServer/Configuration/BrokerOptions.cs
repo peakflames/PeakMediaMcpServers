@@ -43,6 +43,4 @@ public sealed class BrokerOptions
     public int IssuedRefreshTokenLifetimeDays { get; set; } = 30;
 
     public string NormalizedIssuerUri => IssuerUri.TrimEnd('/');
-
-    public string CallbackUri => $"{NormalizedIssuerUri}/oauth/callback";
 }

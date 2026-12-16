@@ -13,6 +13,7 @@ public static class CallbackEndpoint
     public static async Task<IResult> HandleAsync(
         HttpContext httpContext,
         IOptions<BrokerOptions> brokerOptions,
+        PublicOrigin publicOrigin,
         IOptions<AdminOptions> adminOptions,
         TransactionStore transactions,
         CodeStore codes,
@@ -101,7 +102,7 @@ public static class CallbackEndpoint
             transaction.ClientRedirectUri,
             ("code", clientCode),
             ("state", string.IsNullOrEmpty(transaction.ClientState) ? null : transaction.ClientState),
-            ("iss", brokerOptions.Value.NormalizedIssuerUri));
+            ("iss", publicOrigin.Issuer()));
         return Results.Redirect(target);
     }
 

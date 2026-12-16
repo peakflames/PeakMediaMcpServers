@@ -65,9 +65,11 @@ public class GatewayLogFormatTests
 [Collection("GatewayProcess")]
 public class GatewayLogFileTests
 {
-    // TOR-01-hKj2s2e (in part): the daily file under logs/ next to the binary is named with the UTC date and holds
-    // the startup record. Run in UTC+14 so the local date differs from the UTC date for most of the day. Windows
-    // ignores TZ, so there the process runs in the machine's own zone and the check uses that zone instead.
+    // Cites TOR-01-hKj2s2e: with Logging:File:Enabled not set (scrubbed from the environment, absent from the test's
+    // settings; appsettings.json keeps it true), GET /version → a file under logs/ next to the binary is named with
+    // the UTC date and holds the startup record. The run's actual UTC date stands in for the Given's 2026-11-12: a
+    // child process's clock cannot be set. Run in UTC+14 so the local date differs from the UTC date for most of the
+    // day. Windows ignores TZ, so there the process runs in the machine's own zone and the check uses that zone instead.
     [Fact]
     public async Task Daily_file_named_with_utc_date_contains_startup_line()
     {
@@ -104,6 +106,33 @@ public class GatewayLogFileTests
                 File.Exists(localNamed) && File.GetLastWriteTimeUtc(localNamed) >= started,
                 $"this run wrote a file named with the local ({offset}) date: {localNamed}");
         }
+    }
+
+    // TOR-12-9KjRa1v: Logging:File:Enabled is false; the gateway is started and GET /version is sent → no file
+    // exists under the logs/ directory next to the gateway binary, and standard error holds the startup record.
+    // The gateway runs from a fresh copy of its build output, so logs/ next to that binary starts out absent.
+    [Fact]
+    public async Task TOR_12_9KjRa1v_no_log_file_when_file_log_disabled()
+    {
+        using var data = new TempDirectory();
+        using var bin = new TempDirectory();
+        ServerProcess.CopyBuildOutput(GatewayProcess.Project, bin.Path);
+        var port = FreePort.Next();
+        var environment = GatewayProcess.ValidEnvironment(port, data);
+        environment["Logging__File__Enabled"] = "false";
+
+        using var process = ServerProcess.StartFromDirectory(bin.Path, $"{GatewayProcess.Project}.dll", [], environment);
+        using var client = GatewayProcess.ClientFor(port);
+        await GatewayProcess.WaitUntilReadyAsync(process, client);
+        using var response = await client.GetAsync("/version");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        await process.StopAsync();
+
+        var logDirectory = Path.Combine(bin.Path, "logs");
+        Assert.False(
+            Directory.Exists(logDirectory) && Directory.EnumerateFileSystemEntries(logDirectory, "*", SearchOption.AllDirectories).Any(),
+            $"the gateway wrote under {logDirectory}");
+        Assert.Contains(process.StderrLines, line => LogPatterns.GatewayStartup.IsMatch(line));
     }
 }
 

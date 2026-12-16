@@ -36,6 +36,10 @@ Non-secret settings (environment or `appsettings.json`):
 | `OpenRouter__RetryDelayMs` | Wait before the one retry of a timed-out, unreachable or 5xx clip (default `1000`) |
 | `Storage__CacheMaxGb` | Audio cache limit in GB; least-recently-used clips are evicted above it (default `10`, must be > 0) |
 | `Storage__EvictionIntervalMinutes` | Minutes between cache eviction passes (default `10`) |
+| `ForwardedHeaders__Enabled` | `true` behind a TLS-terminating proxy that is the only way to reach the gateway: the public address comes from `X-Forwarded-Proto` / `X-Forwarded-Host` (default `false`: those headers are ignored) |
+| `Logging__File__Enabled` | `false` logs to standard error only, with no file under `logs/` — for a read-only root filesystem (default `true`) |
+
+Platform probes, no sign-in needed: `GET /healthz` (liveness) and `GET /readyz` (database and audio store; `503` names the one that failed).
 
 ```bash
 export OpenRouter__ApiKey=...                   # never commit these
