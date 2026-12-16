@@ -90,14 +90,19 @@ public sealed partial class FakeOpenRouter : IAsyncDisposable
         return await StartAsync(builder);
     }
 
-    /// <summary>The fake on real Kestrel at <c>http://127.0.0.1:&lt;free port&gt;</c>, for a gateway run as a child process.</summary>
-    public static async Task<FakeOpenRouter> StartListeningAsync()
+    /// <summary>
+    /// The fake on real Kestrel at <c>http://127.0.0.1:&lt;free port&gt;</c>, for a gateway run as a child process.
+    /// With <paramref name="publicHost"/> (e.g. <c>host.docker.internal</c>, for a gateway in a container) it
+    /// listens on every interface and <see cref="BaseUrl"/> names that host.
+    /// </summary>
+    public static async Task<FakeOpenRouter> StartListeningAsync(string? publicHost = null)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
-        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.WebHost.UseUrls(publicHost is null ? "http://127.0.0.1:0" : "http://0.0.0.0:0");
         var fake = await StartAsync(builder);
-        fake.BaseUrl = $"{fake._app.Urls.First().TrimEnd('/')}/api/v1";
+        var bound = new Uri(fake._app.Urls.First());
+        fake.BaseUrl = $"http://{publicHost ?? "127.0.0.1"}:{bound.Port}/api/v1";
         return fake;
     }
 

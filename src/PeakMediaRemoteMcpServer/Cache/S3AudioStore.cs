@@ -109,6 +109,22 @@ public sealed class S3AudioStore : IAudioStore, IDisposable
         }
     }
 
+    public async Task<Result> CheckAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            // One key under the prefix: proves the bucket exists and the gateway's identity may read it.
+            await _client.ListObjectsV2Async(
+                new ListObjectsV2Request { BucketName = _bucket, Prefix = _prefix, MaxKeys = 1 },
+                cancellationToken);
+            return Result.Ok();
+        }
+        catch (Exception ex) when (IsStoreFailure(ex))
+        {
+            return Result.Fail(new Error("the S3 bucket is not reachable").CausedBy(ex));
+        }
+    }
+
     public void Dispose()
     {
         _client.Dispose();

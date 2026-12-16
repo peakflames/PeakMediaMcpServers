@@ -11,7 +11,7 @@ public sealed class ClipStore(
     IAudioStore audio,
     DownloadTokens tokens,
     IHttpContextAccessor httpContext,
-    IOptions<McpAuthOptions> mcpAuth,
+    PublicOrigin publicOrigin,
     TimeProvider clock) : IClipStore
 {
     public async Task<Result<CachedClip?>> FindAsync(string cacheKey, CancellationToken cancellationToken)
@@ -127,6 +127,6 @@ public sealed class ClipStore(
 
     private string PublicOrigin()
     {
-        return new Uri(mcpAuth.Value.Resource).GetLeftPart(UriPartial.Authority);
+        return new Uri(publicOrigin.Resource()).GetLeftPart(UriPartial.Authority);
     }
 }

@@ -66,6 +66,22 @@ public sealed class GatewayTestHost : IAsyncDisposable
         return StartAsync(stub.Authority, stub.ClientId, stub.ClientSecret, overrides, null, configureServices);
     }
 
+    /// <summary>
+    /// A client of this gateway whose every request also carries <paramref name="headers"/> — e.g. the
+    /// <c>X-Forwarded-*</c> headers a TLS-terminating proxy adds. It follows no redirect and keeps no cookie.
+    /// </summary>
+    public HttpClient CreateClientWithHeaders(IReadOnlyDictionary<string, string> headers)
+    {
+        var handler = new AddHeadersHandler(headers) { InnerHandler = _app.GetTestServer().CreateHandler() };
+        return new HttpClient(handler) { BaseAddress = new Uri(BaseUrl) };
+    }
+
+    /// <summary>The test fault switch (<c>fail</c> / <c>delay:&lt;ms&gt;</c>); <see cref="StorageFaultSwitch.None"/> clears it.</summary>
+    public void SetStorageFault(StorageFaultSwitch faultSwitch)
+    {
+        ((DbConnectionFactory)Services.GetRequiredService<IDbConnectionFactory>()).FaultSwitch = faultSwitch;
+    }
+
     /// <summary>Counts rows in a gateway table (table names are test constants).</summary>
     public async Task<long> CountRowsAsync(string table, string? subject = null)
     {
@@ -144,5 +160,19 @@ public sealed class GatewayTestHost : IAsyncDisposable
         var app = Program.BuildApp(builder);
         await app.StartAsync();
         return new GatewayTestHost(app, data);
+    }
+
+    private sealed class AddHeadersHandler(IReadOnlyDictionary<string, string> headers) : DelegatingHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            foreach (var (name, value) in headers)
+            {
+                request.Headers.Remove(name);
+                request.Headers.TryAddWithoutValidation(name, value);
+            }
+
+            return base.SendAsync(request, cancellationToken);
+        }
     }
 }

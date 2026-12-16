@@ -19,6 +19,12 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - Data Protection keys in the database (schema migration 5, `data_protection_keys`): dashboard sessions survive a restart on a fresh filesystem, and a session or sign-in started on one copy of the gateway completes on another copy sharing the database.
 - Cache eviction across copies: one eviction pass is one transaction under a PostgreSQL advisory lock, so gateways sharing a database never trim the cache twice.
 - `build.py test-postgres` also runs the S3 tests against a throwaway S3-compatible container (Adobe S3Mock).
+- Platform probes, no sign-in needed: `GET /healthz` (liveness, `200` while the process runs) and `GET /readyz` (readiness: `200` when the database answers and the audio store is reachable, else `503` problem details naming the failed dependency and the next action). Neither returns user data or configuration values.
+- `ForwardedHeaders:Enabled` (default `false`): behind a TLS-terminating proxy, the gateway takes its public address from `X-Forwarded-Proto` / `X-Forwarded-Host` for sign-in metadata, tokens, the identity provider's redirect URIs, download links and the dashboard session cookie's Secure flag. Off, the headers are ignored.
+- `Logging:File:Enabled` (default `true`): `false` sends logs to standard error only, with no file under `logs/`.
+- The dashboard's live connection uses WebSockets only (no negotiation, no long polling), so a load balancer needs no sticky sessions.
+- Dashboard **Connection lost** banner: when the live connection drops, every signed-in screen shows "Reconnecting to the gateway…" and reloads itself once the gateway answers again.
+- The container runs with a read-only root filesystem when configured with PostgreSQL, S3 and the file log off; it runs as a non-root user.
 ### Changed
 - `build.py smoke` runs the Run-the-tool gate unattended: it starts its own gateway against the test sign-in server, signs in through the gateway's real flow (no browser, no bypass), lists the tools and stops everything. The real Okta sign-in (`build.py mcp tools --oauth`) moves to a by-hand release check.
 ### Fixed

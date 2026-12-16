@@ -3,7 +3,8 @@ namespace PeakMediaRemoteMcpServer;
 /// <summary>
 /// The HTTP gateway. Startup order: configure logging → write the startup record → refuse to start
 /// on unsafe configuration (before Kestrel binds) → build and run. Nothing is ever written to
-/// standard output; logs go to standard error and the daily file under <c>logs/</c>.
+/// standard output; logs go to standard error and, unless <c>Logging:File:Enabled</c> is false, the daily
+/// file under <c>logs/</c>.
 /// </summary>
 public partial class Program
 {
@@ -41,7 +42,7 @@ public partial class Program
         }
         catch (Exception ex)
         {
-            Log.Fatal(ex, "{Server} stopped unexpectedly. Check the log file under logs/ and restart.", ServerName);
+            Log.Fatal(ex, "{Server} stopped unexpectedly. Check the log (standard error, and logs/ when the file log is on) and restart.", ServerName);
             return 1;
         }
         finally
@@ -74,6 +75,21 @@ public partial class Program
         builder.Services.Configure<OpenRouterOptions>(builder.Configuration.GetSection(OpenRouterOptions.SectionName));
         builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection(StorageOptions.SectionName));
         builder.Services.Configure<QuotaOptions>(builder.Configuration.GetSection(QuotaOptions.SectionName));
+        builder.Services.Configure<ForwardedHeadersSettings>(builder.Configuration.GetSection(ForwardedHeadersSettings.SectionName));
+        builder.Services.AddHttpContextAccessor();
+        builder.Services.AddSingleton<PublicOrigin>();
+        var forwardedHeaders = builder.Configuration.GetSection(ForwardedHeadersSettings.SectionName).Get<ForwardedHeadersSettings>() ?? new ForwardedHeadersSettings();
+        if (forwardedHeaders.Enabled)
+        {
+            builder.Services.Configure<ForwardedHeadersOptions>(options =>
+            {
+                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
+                // The platform's proxy addresses are not known in advance: trust the headers from any peer.
+                // Safe only when the proxy is the one thing that can reach the gateway (docs/architecture.md).
+                options.KnownIPNetworks.Clear();
+                options.KnownProxies.Clear();
+            });
+        }
 
         builder.Services.Configure<TtsOptions>(builder.Configuration.GetSection(TtsOptions.SectionName));
 
@@ -98,6 +114,13 @@ public partial class Program
         var app = builder.Build();
         PrepareStorage(app);
 
+        // Behind a TLS-terminating proxy: apply X-Forwarded-* before anything reads the scheme or host.
+        // With the setting off the headers are never read, so a client cannot spoof the published address.
+        if (forwardedHeaders.Enabled)
+        {
+            app.UseForwardedHeaders();
+        }
+
         app.UseRouting();
         app.UseAuthentication();
         app.UseAuthorization();
@@ -105,6 +128,7 @@ public partial class Program
 
         app.MapGet("/version", () => Results.Json(new { name = Identity.Name, version = Identity.Version }))
             .AllowAnonymous();
+        app.MapHealthEndpoints();
         app.MapBrokerEndpoints();
         app.MapClipEndpoints();
         app.MapMcp("/mcp").RequireAuthorization();
@@ -116,8 +140,11 @@ public partial class Program
 
         app.MapDashboardEndpoints();
         app.MapStaticAssets();
+        // The live connection is WebSockets only (the client skips negotiation, js/live-connection.js): one
+        // long-lived socket per page, so a load balancer needs no sticky sessions. The hub refuses other transports.
         app.MapRazorComponents<PeakMediaRemoteMcpServer.Components.App>()
-            .AddInteractiveServerRenderMode();
+            .AddInteractiveServerRenderMode(options =>
+                options.ConfigureConnection = connection => connection.Transports = Microsoft.AspNetCore.Http.Connections.HttpTransportType.WebSockets);
 
         return app;
     }

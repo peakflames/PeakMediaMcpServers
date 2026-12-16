@@ -92,6 +92,41 @@ body {
     box-sizing: border-box;
 }
 
+/* Connection lost (App Shell): hidden until Blazor marks the live connection down. Blazor sets these classes on
+   #components-reconnect-modal itself; "hide" (the connection came back) and "rejected" (the page is about to
+   reload) fall back to hidden. */
+.reconnect-banner {
+    display: none;
+    position: sticky;
+    /* The library's default for #components-reconnect-modal is a full-screen modal (inset 0, 1rem padding);
+       reset both so the banner's edges line up with the page heading and only its top edge sticks. */
+    inset: 0 auto auto;
+    padding: 0;
+    z-index: 20;
+    margin-bottom: 1rem;
+}
+
+.reconnect-banner.components-reconnect-show,
+.reconnect-banner.components-reconnect-retrying,
+.reconnect-banner.components-reconnect-failed,
+.reconnect-banner.components-reconnect-paused {
+    display: block;
+}
+
+.reconnect-alert {
+    /* An opaque surface, so content scrolling under the sticky banner never shows through the tint. */
+    background-color: var(--background);
+}
+
+.reconnect-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--foreground);
+    overflow-wrap: anywhere;
+}
+
 .app-footer {
     padding: 1rem 1.5rem;
     border-top: 1px solid var(--border);
@@ -574,5 +609,10 @@ input:focus-visible,
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
+    }
+
+    /* The banner's text carries the state; the spinner stands still. */
+    .reconnect-spinner {
+        animation: none !important;
     }
 }

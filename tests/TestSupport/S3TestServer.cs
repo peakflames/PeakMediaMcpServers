@@ -103,6 +103,33 @@ public sealed class S3TestServer
         await Admin.DeleteObjectAsync(bucket, key);
     }
 
+    /// <summary>
+    /// Removes <paramref name="bucket"/> and every object in it, so a test's "the bucket does not exist" holds
+    /// even when an earlier test in the run created a bucket of that name. A missing bucket is not an error.
+    /// </summary>
+    public async Task DeleteBucketAsync(string bucket)
+    {
+        try
+        {
+            ListObjectsV2Response page;
+            do
+            {
+                page = await Admin.ListObjectsV2Async(new ListObjectsV2Request { BucketName = bucket });
+                foreach (var item in page.S3Objects ?? [])
+                {
+                    await Admin.DeleteObjectAsync(bucket, item.Key);
+                }
+            }
+            while (page.IsTruncated == true);
+
+            await Admin.DeleteBucketAsync(bucket);
+        }
+        catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            // Already gone.
+        }
+    }
+
     private static async Task<S3TestServer> StartAsync()
     {
         // The gateway signs with the standard AWS credential chain; these dummy keys are what it finds.

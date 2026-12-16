@@ -3,9 +3,9 @@ namespace PeakMediaRemoteMcpServer.Broker.Endpoints;
 /// <summary><c>GET /.well-known/oauth-authorization-server</c> (RFC 8414): the gateway as authorization server.</summary>
 public static class AuthorizationServerMetadataEndpoint
 {
-    public static IResult Handle(IOptions<BrokerOptions> brokerOptions)
+    public static IResult Handle(PublicOrigin publicOrigin)
     {
-        var issuer = brokerOptions.Value.NormalizedIssuerUri;
+        var issuer = publicOrigin.Issuer();
         return Results.Json(new AuthorizationServerMetadataResponse
         {
             Issuer = issuer,

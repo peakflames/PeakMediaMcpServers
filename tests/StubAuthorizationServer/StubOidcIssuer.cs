@@ -57,14 +57,19 @@ public sealed class StubOidcIssuer : IAsyncDisposable
 
     public IReadOnlyList<StubRequest> Requests => [.. _requests];
 
-    /// <summary>Starts the stub; <paramref name="clientSecret"/> is the client secret it expects at <c>/token</c>.</summary>
-    public static async Task<StubOidcIssuer> StartAsync(string clientSecret = DefaultClientSecret)
+    /// <summary>
+    /// Starts the stub at <c>http://127.0.0.1:&lt;free port&gt;</c>; <paramref name="clientSecret"/> is the client
+    /// secret it expects at <c>/token</c>. With <paramref name="listenOnAllInterfaces"/> (a gateway in a container
+    /// reaching it through a loopback bridge) it also accepts connections on every interface; its authority stays
+    /// the loopback address.
+    /// </summary>
+    public static async Task<StubOidcIssuer> StartAsync(string clientSecret = DefaultClientSecret, bool listenOnAllInterfaces = false)
     {
         var port = FreePortFor();
         var authority = $"http://127.0.0.1:{port}";
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
-        builder.WebHost.UseUrls(authority);
+        builder.WebHost.UseUrls(listenOnAllInterfaces ? $"http://0.0.0.0:{port}" : authority);
         var app = builder.Build();
         var stub = new StubOidcIssuer(app, authority, clientSecret);
         stub.Map(app);

@@ -72,6 +72,19 @@
     </header>
 
     <main class="app-main" id="main">
+        @* Connection lost (ux/screens.md → App Shell). Blazor drives this element by its id while the live
+           connection is down; js/live-connection.js shows it and reloads the page once the gateway answers. *@
+        <div id="components-reconnect-modal" class="reconnect-banner" data-reconnect-banner role="status" aria-live="polite">
+            <BbAlert Variant="AlertVariant.Warning" AccentBorder="true" Class="reconnect-alert" role="none">
+                <Icon><LucideIcon Name="wifi-off" Size="16" aria-hidden="true" /></Icon>
+                <ChildContent>
+                    <BbAlertDescription Class="reconnect-text">
+                        <span>Reconnecting to the gateway…</span>
+                        <BbSpinner Size="SpinnerSize.Small" Class="reconnect-spinner" aria-hidden="true" />
+                    </BbAlertDescription>
+                </ChildContent>
+            </BbAlert>
+        </div>
         @Body
     </main>
 

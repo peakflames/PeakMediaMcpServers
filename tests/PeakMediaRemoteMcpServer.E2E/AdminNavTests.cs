@@ -54,7 +54,8 @@ public sealed class AdminNavTests(BrowserFixture browser)
         await Assertions.Expect(sheet.GetByText("ada@example.com")).ToBeVisibleAsync();
         await Assertions.Expect(sheet.GetByRole(AriaRole.Button, new() { Name = "Sign out" })).ToBeVisibleAsync();
 
-        // UX Baseline (Keyboard & focus): Escape closes the sheet and focus returns to the menu button.
+        // UX Baseline (Keyboard & focus): focus moves inside the sheet; Escape closes it and focus returns to the menu button.
+        await Assertions.Expect(page.Locator("[data-menu-sheet]:focus, [data-menu-sheet] :focus")).ToHaveCountAsync(1);
         await page.Keyboard.PressAsync("Escape");
         await Assertions.Expect(sheet).Not.ToBeVisibleAsync();
         await Assertions.Expect(menu).ToBeFocusedAsync();

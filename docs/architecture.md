@@ -59,9 +59,11 @@ console variant serves single users with their own OpenRouter key.
 | Endpoint | Auth | Behavior |
 |---|---|---|
 | `GET /version` | none | `200 {"name":"PeakMediaRemoteMcpServer","version":"<semver>"}` |
+| `GET /healthz` | none | Liveness: `200 {"status":"ok"}` while the process runs. Checks no dependency, so it answers even when the database does not |
+| `GET /readyz` | none | Readiness: the database answers `SELECT 1` and the audio store is reachable (`IAudioStore.CheckAsync`: the audio directory exists or can be made; the S3 bucket answers a one-key listing under the prefix), each within 5 s → `200 {"status":"ready"}`. Otherwise `503` RFC 9457 problem details whose `detail` names the failed dependency (database first) and the next action. Neither probe returns user data, a configuration value or exception text; a setting may be named (`Storage:Audio:Bucket`), never its value |
 | `POST /mcp` | bearer token | MCP Streamable HTTP, stateless mode. `serverInfo` carries the same name and version as `/version` |
 | `GET` / `DELETE /mcp` | bearer token | 401 without a token; 405 for a signed-in caller (stateless transport has no GET stream) |
-| `GET /.well-known/oauth-protected-resource` | none | RFC 9728 metadata: `resource` = `McpAuth:Resource` (G/mcp), `authorization_servers` = [G]. Served by the MCP SDK's auth scheme at exactly this path (`ResourceMetadataUri`) |
+| `GET /.well-known/oauth-protected-resource` | none | RFC 9728 metadata: `resource` = G/mcp, `authorization_servers` = [G], with G from `PublicOrigin` for each request (`McpAuthenticationEvents.OnResourceMetadataRequest`). Served by the MCP SDK's auth scheme at exactly this path (`ResourceMetadataUri`: absolute `Broker:IssuerUri` + path, or the bare path when `ForwardedHeaders:Enabled`, so the challenge carries the forwarded scheme and host) |
 | `GET /.well-known/oauth-authorization-server` | none | RFC 8414 metadata: `G/authorize`, `G/token`, `G/register`, `jwks_uri`, `code_challenge_methods_supported:["S256"]`, `response_types_supported:["code"]`, grants `authorization_code refresh_token`, token auth `none client_secret_post client_secret_basic`, `authorization_response_iss_parameter_supported:true` |
 | `GET /.well-known/jwks.json` | none | Public half of the token-signing key (RS256) |
 | `POST /register` | none | RFC 7591 dynamic client registration, always on. 201 with `client_id`, `client_secret` (issued even for `none`), `redirect_uris`. Redirect URIs must be loopback (any port) or in `Broker:AllowedRedirectUris`, else 400 `invalid_redirect_uri` |
@@ -75,10 +77,24 @@ console variant serves single users with their own OpenRouter key.
 Dashboard pages are Blazor routes, not API endpoints (§6): `/` (My Usage, S-01), `/admin` (Usage, S-02, administrators only), `/admin/users/{Id}` (User Detail, S-03, administrators only; `Id` is the person's email, `?month=` selects the UTC month), `/admin/cache` (Cache, S-04, administrators only), `/admin/{*Path}` (Not Authorized, S-05: 403 for non-administrators, 404 for administrators on any other `/admin` address), `/signed-out` (Signed Out, S-06).
 
 Every `/mcp` request goes through the resource-server gate (`RequireAuthorization`): JwtBearer
-validates the gateway's own access token (issuer = `Broker:IssuerUri`, audience = `McpAuth:Resource`,
-RS256 with the gateway's signing key, lifetime, 30 s skew). A 401 is challenged by the MCP scheme, so it
-carries `WWW-Authenticate: Bearer resource_metadata="G/.well-known/oauth-protected-resource"`. There is
-no anonymous mode and no development login. G is `Broker:IssuerUri`.
+validates the gateway's own access token (issuer = G, audience = G/mcp, both checked per request against
+`PublicOrigin`; RS256 with the gateway's signing key, lifetime, 30 s skew). A 401 is challenged by the MCP
+scheme, so it carries `WWW-Authenticate: Bearer resource_metadata="G/.well-known/oauth-protected-resource"`.
+There is no anonymous mode and no development login.
+
+**The published address G.** `Configuration/PublicOrigin` decides G in one place for every URL the gateway
+hands out: the protected-resource and authorization-server metadata, the token `iss` / `aud` and their
+validation, the broker's `redirect_uri` to the identity provider (`G/oauth/callback`), the `iss` on the
+callback redirect, the consent cookie's Secure flag, and download links. With `ForwardedHeaders:Enabled`
+false (the default) G is `Broker:IssuerUri` and the resource is `McpAuth:Resource`, and the gateway never
+reads `X-Forwarded-*`, so they cannot be spoofed. With it true, `Program` runs `UseForwardedHeaders`
+(`X-Forwarded-For`, `-Proto`, `-Host`) first in the pipeline, and G is the forwarded request's
+`scheme://host/pathbase`; without a current request (a background job) G falls back to `Broker:IssuerUri`,
+which stays required. The dashboard's OIDC `redirect_uri` (`/signin-oidc`) and its session cookie's Secure
+flag (`CookieSecurePolicy.SameAsRequest`) follow from the forwarded scheme and host with no code of their own.
+**Trust assumption:** the platform's proxy addresses are not known in advance, so `KnownIPNetworks` and
+`KnownProxies` are cleared and the headers are trusted from any peer. Turn the setting on only when the
+TLS-terminating proxy is the one thing that can reach the gateway.
 
 **MCP tools.** The gateway serves all three tools behind the `/mcp` gate. The stdio server serves
 `synthesize_narration` and `list_voices` with identical arguments and result fields; the only difference
@@ -305,6 +321,16 @@ Server**, built with Blazor Blueprint UI (`BlazorBlueprint.Components` 4.2, `Bla
   in a month) and `QuotaStore.GetQuotaInfoAsync` / `SetOverrideAsync` / `ClearOverrideAsync`; the service and
   each store re-check the administrator role. The route's email is resolved to the person's subject; the
   service fails rather than guessing when two `users` rows share an email. No schema change in this epic (schema v4).
+- **Live connection.** `App.razor` loads `blazor.web.js` with `autostart="false"`; `wwwroot/js/live-connection.js`
+  starts it with the circuit's SignalR connection on WebSockets only (`skipNegotiation`, transport WebSockets),
+  and the hub refuses other transports (`AddInteractiveServerRenderMode` → `ConfigureConnection`). One
+  long-lived socket per page and no negotiate request, so a load balancer needs no sticky sessions.
+- **Connection lost.** `MainLayout` holds `#components-reconnect-modal` above `@Body`: a sticky `BbAlert`
+  (Warning, accent border, Lucide `wifi-off`, decorative `BbSpinner`) reading "Reconnecting to the gateway…"
+  in a `role="status"` region. Blazor sets `components-reconnect-show` / `-retrying` / `-failed` on it, which
+  `app.css` shows; it retries every second for about two minutes. On `rejected` (the gateway is back without
+  this page's circuit — a restart) the script reloads the page on the same address; after `failed` it polls
+  `Blazor.reconnect()` every 2 s and reloads once the gateway answers. Under reduced motion the spinner stands still.
 - **Decisions.** Design rationale for the dashboard is in design-notes §47–§65.
 - **Tests.** `tests/PeakMediaRemoteMcpServer.E2E` hosts the real gateway (`Program.BuildApp`) on real
   Kestrel in-process with a fixed usage clock, signs in through the stub issuer's real redirect flow,
@@ -332,7 +358,13 @@ Server**, built with Blazor Blueprint UI (`BlazorBlueprint.Components` 4.2, `Bla
   `<Version>` in `Directory.Build.props`, publishes the container to Docker Hub, tags `latest`, syncs
   the README. Secrets `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` (organization secrets).
 - Stateless state: with PostgreSQL and `Storage:Audio:Provider=S3` the gateway keeps nothing on local disk that a restart or a second copy needs (database: usage, quotas, cache index, download tokens, signing key, Data Protection keys; bucket: clips). Verified with two in-process copies sharing one database and bucket; the supported deployment stays one replica.
-- Not yet built: `GET /healthz`, `GET /readyz` (including its audio-store probe), a read-only root filesystem (Epic 7FjXrOd).
+- The image runs as the base image's non-root `app` user (uid 1654); nothing overrides it.
+- Stateless container: `Storage__Database__Provider=Postgres` + `ConnectionStrings__PeakMedia`,
+  `Storage__Audio__Provider=S3` + `Storage__Audio__Bucket`, `Logging__File__Enabled=false`, no volume. The
+  gateway then writes nothing to its filesystem and runs with a read-only root filesystem
+  (`Storage__DatabasePath` is ignored with PostgreSQL); no other setting is needed. Probes: `GET /healthz`
+  (liveness) and `GET /readyz` (readiness). Behind a TLS-terminating proxy set `ForwardedHeaders__Enabled=true`.
+  Verified by `ContainerTests` against the published image (PostgreSQL and S3Mock containers).
 - Runtime environment: `OpenRouter__ApiKey`, `Broker__UpstreamClientSecret` (both required — the
   gateway refuses to start without them), `Broker__UpstreamAuthority`, `Broker__UpstreamClientId`,
   `Broker__IssuerUri` (the public URL), `McpAuth__Resource` (= IssuerUri + `/mcp`), `Admin__Group`,
