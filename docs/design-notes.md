@@ -1,6 +1,6 @@
 # PeakMedia MCP Servers — Design Decision Notes
 
-> **Status:** Decisions as built through the stateless runtime epic (wGiLy2L, v0.1.0).
+> **Status:** Decisions as built through the platform readiness epic (7FjXrOd, v0.1.0), with the stateless runtime epic (wGiLy2L) before it.
 > Decisions from later epics are added by `/peak-workflow:refresh-docs` from their session handoffs.
 
 ---
@@ -274,7 +274,7 @@ When the cost cannot be read, the clip is charged at the model's configured pric
 
 **Rationale:** The speech response does not carry its price; the generation record does. Charging the
 configured price keeps a synthesis from failing over an unreadable cost and stops a caller's spend from
-being understated. The live header and lookup are confirmed by the live gate (`build.py test-live`, see §78).
+being understated. The live header and lookup are confirmed by the live gate (`build.py test-live`, see §82).
 
 ---
 
@@ -358,7 +358,7 @@ only at call start; a call that starts under quota runs to completion and notes 
 
 **Rationale:** A quota that only limited uncached calls would let a caller with a full cache keep spending through
 repeat calls, so the gate applies to every call. Checking at the start (not per clip) keeps a call whole once begun;
-the trade-off is bounded overspend under concurrency (§78).
+the trade-off is bounded overspend under concurrency (§82).
 
 ---
 
@@ -379,7 +379,7 @@ quota comparison in §34 is decided on exact values. Rounding happens only at th
 cost is charged that cost, and cache hits are charged nothing.
 
 **Rationale:** Charging $0 on a read failure let the spend under-count against the quota. The configured price is
-an estimate, so the fallback is visible in the log and is listed in §78 for calibration.
+an estimate, so the fallback is visible in the log and is listed in §82 for calibration.
 
 ---
 
@@ -401,7 +401,7 @@ audio. The clip is not charged.
 
 **Rationale:** The audio has already been synthesized and paid for upstream; failing the caller's call over a
 bookkeeping write would hide the audio without refunding the cost. The trade-off is an uncharged clip, recorded in
-§78 as a known gap.
+§82 as a known gap.
 
 ---
 
@@ -476,7 +476,7 @@ both messages, so the failure is handled the same way and only its advice differ
 `status <code>`.
 
 **Rationale:** One format for every host means a client parses one string. No requirement pinned the old wording, so the change
-was low-risk. Any client that parsed `status <code>` would need updating (see §78).
+was low-risk. Any client that parsed `status <code>` would need updating (see §82).
 
 ---
 
@@ -726,7 +726,7 @@ can name, rather than on an unnamed setup step before migrations begin.
 
 **Decision:** On PostgreSQL, an unreachable database or a failed schema migration stops startup before Kestrel
 binds. The message names the database and the next action. On SQLite both log an error and the gateway keeps
-starting (§78).
+starting (§82).
 
 **Rationale:** Required by TOR-10-AvgPOKq and TOR-10-Js32034: a gateway without its schema must not answer
 (`Program.cs` `PrepareStorage`). The SQLite behavior predates this epic and is unchanged.
@@ -790,7 +790,7 @@ object `<prefix><cacheKey>` to the private bucket. `GET /clips/{token}` streams 
 and never redirects to the bucket.
 
 **Rationale:** The bucket stays private, and one download link works for both stores, so clients need no AWS access.
-Streaming through the gateway means S3 downloads carry no `Content-Length` and no range support (§78).
+Streaming through the gateway means S3 downloads carry no `Content-Length` and no range support (§82).
 
 ## 74. A Missing Object Is a Cache Miss; Other Store Failures Are Errors
 
@@ -800,7 +800,7 @@ index transaction commits. A failed delete logs a warning and leaves the object 
 
 **Rationale:** A missing object means the index is stale, and synthesizing again repairs it. Reporting any other failure
 keeps an unreadable store visible instead of silently re-synthesizing. Deleting after commit means a rolled-back pass
-never removes bytes the index still lists. The trade-off is an orphaned object after a failed delete (§78).
+never removes bytes the index still lists. The trade-off is an orphaned object after a failed delete (§82).
 
 ## 75. ASP.NET Data Protection Keys Live in the Database
 
@@ -812,7 +812,7 @@ key, and no route reads it. A racing write under the same friendly name does not
 
 **Rationale:** A restart on a fresh filesystem, or a second copy, must read the cookies the first copy issued. A key
 folder on one machine would not meet that. The table follows the gateway-owned pattern of `app_meta` and `oauth_*`. The
-trade-off is that the keys are stored without an XML encryptor (§78).
+trade-off is that the keys are stored without an XML encryptor (§82).
 
 ## 76. Eviction Lock Skips a Pass Instead of Waiting
 
@@ -835,7 +835,39 @@ choose. The gateway refuses to start before Kestrel binds, the same as its other
 
 ---
 
-## 78. Known Issues and Deferred Work
+## 78. The Published Address Is Decided in One Place
+
+**Decision:** `PublicOrigin` decides the gateway's public address G for every URL it issues: the sign-in metadata, the token issuer and audience, the identity provider redirect URI, and download links. With `ForwardedHeaders:Enabled` false (the default), G comes from `Broker:IssuerUri` and the gateway ignores `X-Forwarded-*`. With it true, G comes from the forwarded scheme and host, and forwarded headers are trusted from any peer.
+
+**Rationale:** A client that reads one address and a token that carries another would not match. Ignoring forwarded headers by default means no client can spoof the address. Trusting any peer is a deliberate trade-off: the platform's proxy addresses are not known in advance, so the proxy must be the only route to the gateway (`docs/architecture.md` §5 trust assumption).
+
+---
+
+## 79. Readiness Checks Are Bounded and Name Only the Dependency
+
+**Decision:** `/healthz` checks no dependency and answers while the process runs. `/readyz` runs the database query and the audio-store check, each with a 5-second limit. The database is checked first, and the 503 problem details name the first failed dependency and the next action. The S3 check lists at most one key under the prefix.
+
+**Rationale:** A liveness probe that checks the database would restart a healthy process during a database outage. The time limit keeps a hung dependency from holding the probe open. Naming the dependency gives the operator a next action without returning a value, a connection string or exception text.
+
+---
+
+## 80. The File Log Stays On Unless Explicitly Disabled
+
+**Decision:** `Logging:File:Enabled` turns the daily file off only when its value parses as `false`. Any other value, or no value, keeps the file on. The container sets it to `false` with no volume, so the read-only root filesystem logs to stderr only.
+
+**Rationale:** The default keeps existing installs logging to disk. Parsing only the literal `false` means a mistyped value cannot silently switch the file off.
+
+---
+
+## 81. The Dashboard Connection Uses WebSockets Only; the Page Reloads After an Outage
+
+**Decision:** The dashboard's live connection skips negotiation and uses only WebSockets (`/_blazor`); the hub refuses other transports. While the connection is down, a banner reads "Reconnecting to the gateway…". Blazor retries 120 times, one second apart. The script then polls every 2 seconds, and once the gateway answers, the page reloads on the same screen. The banner takes no focus.
+
+**Rationale:** One socket per page means a load balancer needs no sticky sessions. A restart discards the server-side circuit, so a reload is the reliable way back; the banner tells the person what is happening first. Taking no focus keeps the banner from interrupting a form.
+
+---
+
+## 82. Known Issues and Deferred Work
 
 - **Migration failure does not stop startup on SQLite.** `PrepareStorage` logs an error and keeps starting when
   the schema migration fails on SQLite. PostgreSQL stops (§68). Decide whether SQLite should refuse to start once
@@ -918,3 +950,10 @@ choose. The gateway refuses to start before Kestrel binds, the same as its other
 - **Blazor Blueprint MCP server was unreachable in the implementing session.** Components were taken from the
   library's llms.txt and checked against its XML docs, the fallback CLAUDE.md allows. Re-check each `Bb*` usage through
   the `blazorblueprint` server once it connects.
+- **`TOR_08_leBAXoJ` is intermittent under suite load.** Escape closed the header sheet in one of two full PostgreSQL
+  runs at wrapup and passed alone. The test now waits for focus inside the sheet before Escape. The likely cause is
+  an Escape handler that attaches late under load (`tests/PeakMediaRemoteMcpServer.E2E/AdminNavTests.cs`). The owner left it as is.
+- **Nullable warnings in container test code.** Two CS8602 warnings, at `ContainerImage.cs:71` and `ContainerTests.cs:92`,
+  from the 7FjXrOd handoff. Not fixed.
+- **Owner action: add a health check to CLAUDE.md.** The "Run the tool" gate should include
+  `curl http://localhost:5108/healthz`. This file is outside the docs refresh and was not changed.

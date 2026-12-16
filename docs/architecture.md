@@ -1,6 +1,8 @@
 # PeakMedia MCP Servers — Architecture Document
 
-> **Status:** Describes the as-built system through the stateless runtime epic (wGiLy2L, v0.1.0): the audio store seam
+> **Status:** Describes the as-built system through the platform readiness epic (7FjXrOd, v0.1.0): the anonymous
+> `/healthz` and `/readyz` probes, the forwarded-header public address, the file-log switch and the WebSocket-only
+> dashboard connection (7FjXrOd); the stateless runtime epic (wGiLy2L): the audio store seam
 > with a local or S3 provider, Data Protection keys in the database, and the PostgreSQL advisory-locked cache eviction
 > (wGiLy2L); the PostgreSQL
 > provider with password or RDS IAM sign-in (FTQI5Jg); the failure-recovery and cache-eviction epic (8nPWJzI); the
@@ -130,6 +132,8 @@ src/PeakMediaMcpTools/             shared library: MCP tools (TtsTools, TtsTools
 src/PeakMediaMcpServer/            stdio console server (user's own OpenRouter key, local clip cache, no database): Program, OpenRouterKey, LocalClipStore, SoloSpeechClient (routes fake/tone offline), UnmeteredUsageLedger, SoloOpenRouterOptions, CommandLine
 src/PeakMediaRemoteMcpServer/      HTTP gateway (ASP.NET): Program.cs, Configuration/, Storage/, Auth/, Broker/, Cache/
   Auth/                            McpAuthSetup (JwtBearer + MCP challenge scheme, admin and dashboard policies), DashboardAuthSetup (cookie + OIDC dashboard session), AdminGroup (groups → admin rule, shared with the broker), Caller, AccessRule
+  Configuration/                   options and startup validation; PublicOrigin (the published address G for every issued URL), ForwardedHeadersSettings (`ForwardedHeaders:Enabled`, default off)
+  Health/                          HealthEndpoints: `/healthz` (liveness, no dependency checked) and `/readyz` (database and audio store, 5 s per check)
   Cache/                           ClipStore (shared audio cache index; bytes through IAudioStore), IAudioStore with FileSystemAudioStore (AudioDirectory) and S3AudioStore (AWSSDK.S3), DownloadTokens, ClipEndpoints (GET /clips/{token}), CacheEvictor (LRU eviction + expired-link clean-up in one transaction under the dialect's eviction lock; records each evicted clip in `cache_evictions`), CacheEvictionService (hosted, periodic), CacheStatsReader (admin Cache statistics)
   Broker/                          the gateway's authorization server: SigningKeyProvider, JwtIssuer, PkceHelper,
                                    RedirectUriValidator, UpstreamOidcClient, BrokerJanitor
@@ -250,7 +254,7 @@ table references; `oauth_clients`; `oauth_transactions` (incl. the gateway's ups
 nonce, consent-cookie hash); `oauth_codes(code_hash, subject → users, …)`; `oauth_refresh_tokens(token_hash,
 subject → users, client_id, expires_utc)`. Times are Unix seconds; codes, refresh tokens, client secrets
 and the consent cookie are stored only as SHA-256 hashes; no upstream (Okta) token is stored. On SQLite a migration failure logs an error and startup
-continues; on PostgreSQL it stops startup (design-notes §68, known issue §78). Every table that holds a caller's records carries the
+continues; on PostgreSQL it stops startup (design-notes §68, known issue §82). Every table that holds a caller's records carries the
 caller's Okta subject. `StorageFaultSwitch` (`PEAKMEDIA_TEST_STORAGE_FAULT=fail|delay:<ms>`) makes
 storage fail or slow down for tests and screen-state checks; it is ignored, with a Warning, in Production.
 
@@ -261,7 +265,7 @@ storage fail or slow down for tests and screen-state checks; it is ignored, with
 `{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}`; console sink
 with `standardErrorFromLevel: Verbose` (stderr only); `UtcDailyFileSink` writes
 `logs/<Name>_<yyyyMMdd>.log` next to the binary, named with the **UTC** date (Serilog.Sinks.File's own
-daily roll uses the local date). Timestamps inside records are local time with offset. Minimum level
+daily roll uses the local date). The file is on unless `Logging:File:Enabled` parses as `false` (read-only container). Timestamps inside records are local time with offset. Minimum level
 from `Logging:MinimumLevel` (default Information); `Microsoft.AspNetCore` / `Microsoft.Hosting` at Warning.
 Neither server writes to stdout except the stdio server's MCP protocol and `--version` line.
 
@@ -418,7 +422,7 @@ Server**, built with Blazor Blueprint UI (`BlazorBlueprint.Components` 4.2, `Bla
   `UsageStore.ListUserMonthAsync`, `CacheStatsReader`) call `AccessRule.RequireAdmin` themselves. Non-administrators get 403 and no admin data.
 - **Quota editing.** Only administrators may set or clear a quota override (`QuotaStore.SetOverrideAsync`,
   `ClearOverrideAsync`, both `RequireAdmin`). Clearing an override deletes its row; the log line for that does not
-  name the administrator (see design-notes §78).
+  name the administrator (see design-notes §82).
 - **Test fault switch.** `PEAKMEDIA_TEST_STORAGE_FAULT` (`fail` | `delay:<ms>`, ignored in Production) is
   read once at startup; the delay honors cancellation. In-process end-to-end tests replace it through the
   internal `DbConnectionFactory.FaultSwitch` — no request can reach it.
@@ -431,7 +435,7 @@ Server**, built with Blazor Blueprint UI (`BlazorBlueprint.Components` 4.2, `Bla
   administrators may set quota overrides. Usage and quota records never carry narration text.
 - **Stdio key handling.** The user's own key is read from the environment and held only on the stdio `HttpClient`'s
   Authorization header; it is never logged, and no stdio code path writes it to the local cache or stdout.
-- **Data Protection keys.** The dashboard's cookie and OIDC protection keys sit in `data_protection_keys` without an XML encryptor. Read access to that table would allow forging dashboard cookies (design-notes §78).
+- **Data Protection keys.** The dashboard's cookie and OIDC protection keys sit in `data_protection_keys` without an XML encryptor. Read access to that table would allow forging dashboard cookies (design-notes §82).
 - Secrets arrive only through environment variables; `appsettings*.json` holds non-secret values.
   Secret-holding classes (`BrokerOptions`, `OpenRouterOptions`, token/registration responses, the
   sign-in transaction) are `sealed class`, never records. Logs never carry tokens, codes or secrets;
