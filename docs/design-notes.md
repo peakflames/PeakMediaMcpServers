@@ -950,8 +950,8 @@ choose. The gateway refuses to start before Kestrel binds, the same as its other
 - **Blazor Blueprint MCP server was unreachable in the implementing session.** Components were taken from the
   library's llms.txt and checked against its XML docs, the fallback CLAUDE.md allows. Re-check each `Bb*` usage through
   the `blazorblueprint` server once it connects.
-- **`TOR_08_leBAXoJ` is intermittent under suite load.** Escape closed the header sheet in one of two full PostgreSQL
-  runs at wrapup and passed alone. The test now waits for focus inside the sheet before Escape. The likely cause is
+- **`TOR_08_leBAXoJ` is intermittent under suite load.** Escape did not close the header sheet in one of two full
+  PostgreSQL runs at wrapup; the test passed in the other run and 5 of 5 times alone. The test now waits for focus inside the sheet before Escape. The likely cause is
   an Escape handler that attaches late under load (`tests/PeakMediaRemoteMcpServer.E2E/AdminNavTests.cs`). The owner left it as is.
 - **Nullable warnings in container test code.** Two CS8602 warnings, at `ContainerImage.cs:71` and `ContainerTests.cs:92`,
   from the 7FjXrOd handoff. Not fixed.
