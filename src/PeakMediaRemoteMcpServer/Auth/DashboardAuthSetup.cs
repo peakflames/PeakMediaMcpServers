@@ -7,7 +7,9 @@ namespace PeakMediaRemoteMcpServer.Auth;
 /// only <c>sub</c>, <c>email</c> and <c>role</c> — the same claims a gateway access token carries — so
 /// <see cref="Caller.From"/> and <see cref="AccessRule"/> decide for the dashboard exactly as they do
 /// for the tools. <c>/mcp</c> never reads the cookie: <see cref="SelectorScheme"/> sends it, and any
-/// request with a bearer token, to JwtBearer.
+/// request with a bearer token, to JwtBearer. The session also keeps the provider's ID token (and no
+/// other token) so that sign-out can end the provider session too (RP-initiated logout, callback
+/// <c>/signout-callback-oidc</c>).
 /// </summary>
 public static class DashboardAuthSetup
 {
@@ -21,6 +23,15 @@ public static class DashboardAuthSetup
     public const string CallbackPath = "/signin-oidc";
 
     public const string SignedOutPath = "/signed-out";
+
+    /// <summary>Where the provider returns after ending its session; register it as a sign-out redirect URI.</summary>
+    public const string SignedOutCallbackPath = "/signout-callback-oidc";
+
+    /// <summary>
+    /// Sign-out property item carrying the ID token for <c>id_token_hint</c>. The endpoint clears the
+    /// cookie before the OIDC handler runs, so the handler cannot read the token from the session.
+    /// </summary>
+    public const string IdTokenHintItem = ".pm_id_token_hint";
 
     public static AuthenticationBuilder AddDashboardAuthentication(this AuthenticationBuilder builder)
     {
@@ -82,9 +93,10 @@ public static class DashboardAuthSetup
 }
 
 /// <summary>
-/// The dashboard's OIDC client: the broker's upstream provider settings, code flow with PKCE, ID token
-/// only (nothing saved), the admin role from the configured groups claim (<see cref="AdminGroup"/>), and
-/// the person recorded in <c>users</c> on every sign-in, as the broker does.
+/// The dashboard's OIDC client: the broker's upstream provider settings, code flow with PKCE, the admin
+/// role from the configured groups claim (<see cref="AdminGroup"/>), and the person recorded in
+/// <c>users</c> on every sign-in, as the broker does. Only the ID token is kept in the session (for
+/// <c>id_token_hint</c> at sign-out); access and refresh tokens are never saved.
 /// </summary>
 public sealed class ConfigureDashboardOidcOptions(
     IOptions<BrokerOptions> brokerOptions,
@@ -113,6 +125,9 @@ public sealed class ConfigureDashboardOidcOptions(
         options.ResponseMode = OpenIdConnectResponseMode.Query;
         options.UsePkce = true;
         options.CallbackPath = DashboardAuthSetup.CallbackPath;
+        options.SignedOutCallbackPath = DashboardAuthSetup.SignedOutCallbackPath;
+        options.SignedOutRedirectUri = DashboardAuthSetup.SignedOutPath;
+        // Access and refresh tokens stay out of the cookie; OnTokenValidated keeps the ID token only.
         options.SaveTokens = false;
         options.GetClaimsFromUserInfoEndpoint = false;
         options.MapInboundClaims = false;
@@ -156,6 +171,39 @@ public sealed class ConfigureDashboardOidcOptions(
 
             logger.LogInformation("Dashboard sign-in completed with role {Role}.", isAdmin ? JwtIssuer.AdminRole : JwtIssuer.UserRole);
             context.Principal = DashboardAuthSetup.SessionPrincipal(subject, email, isAdmin);
+
+            // Kept for id_token_hint at sign-out; the cookie is encrypted by Data Protection.
+            var idToken = context.TokenEndpointResponse?.IdToken ?? context.ProtocolMessage?.IdToken;
+            if (!string.IsNullOrEmpty(idToken) && context.Properties is not null)
+            {
+                context.Properties.StoreTokens([new AuthenticationToken { Name = OpenIdConnectParameterNames.IdToken, Value = idToken }]);
+            }
+        };
+        options.Events.OnRedirectToIdentityProviderForSignOut = context =>
+        {
+            if (context.Properties.Items.TryGetValue(DashboardAuthSetup.IdTokenHintItem, out var hint) && !string.IsNullOrEmpty(hint))
+            {
+                context.ProtocolMessage.IdTokenHint = hint;
+            }
+
+            // The hint is in the request already; keep it out of the state parameter.
+            context.Properties.Items.Remove(DashboardAuthSetup.IdTokenHintItem);
+            return Task.CompletedTask;
+        };
+        options.Events.OnSignedOutCallbackRedirect = context =>
+        {
+            var logger = context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("PeakMediaRemoteMcpServer.Dashboard");
+            // Properties come from a valid state: only then did this gateway start the provider sign-out.
+            if (context.Properties is null)
+            {
+                logger.LogInformation("A sign-out callback arrived without a valid state; nothing to confirm.");
+            }
+            else
+            {
+                logger.LogInformation("Dashboard sign-out also ended the provider session.");
+            }
+
+            return Task.CompletedTask;
         };
         options.Events.OnRemoteFailure = context =>
         {

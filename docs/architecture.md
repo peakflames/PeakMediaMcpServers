@@ -74,7 +74,8 @@ console variant serves single users with their own OpenRouter key.
 | `GET /oauth/callback` | none (consent cookie) | Unknown state → 400; cookie mismatch → 403; provider `error` → redirect to the client with that error, nothing stored; success → ID token validated, `users` upserted, one-time code → redirect `?code&state&iss` |
 | `POST /token` | client auth | `authorization_code` (PKCE S256 verified, single-use code) and `refresh_token` (rotated). Response `access_token` (RS256 JWT, 60 min), `token_type`, `expires_in`, `refresh_token`. Failures: 400 `invalid_grant` / `invalid_request`, 401 `invalid_client` |
 | `GET /signin-oidc` | none (OIDC state and nonce cookies) | Dashboard sign-in callback, handled by the OpenID Connect scheme `pm_dashboard_oidc` (code + PKCE, `response_mode=query`). On success sets the `pm_dashboard` session cookie and continues to the dashboard. Must be registered in the Okta app's sign-in redirect URIs |
-| `POST /signout` | antiforgery token | Clears only the browser dashboard session (the cookie); does not sign the person out of the provider. Redirects to Signed Out (`/signed-out`). Invalid antiforgery → 400 problem-details |
+| `POST /signout` | antiforgery token | Clears the browser dashboard session (the cookie). When the session holds an ID token and the provider's discovery advertises `end_session_endpoint`, also ends the provider session: 302 to that endpoint with `id_token_hint`, `post_logout_redirect_uri=G/signout-callback-oidc` and `state`. Otherwise (no ID token, no end-session endpoint, discovery unreadable) the browser session ends only, logged at Information. Both paths land on Signed Out (`/signed-out`). Invalid antiforgery → 400 problem-details |
+| `GET /signout-callback-oidc` | none (`state`) | Return from the provider's end-session endpoint, handled by `pm_dashboard_oidc`; redirects to `/signed-out`. Must be registered in the Okta app's sign-out redirect URIs, or the provider refuses the logout and its session survives |
 
 Dashboard pages are Blazor routes, not API endpoints (§6): `/` (My Usage, S-01), `/admin` (Usage, S-02, administrators only), `/admin/users/{Id}` (User Detail, S-03, administrators only; `Id` is the person's email, `?month=` selects the UTC month), `/admin/cache` (Cache, S-04, administrators only), `/admin/{*Path}` (Not Authorized, S-05: 403 for non-administrators, 404 for administrators on any other `/admin` address), `/signed-out` (Signed Out, S-06).
 
@@ -411,12 +412,17 @@ Server**, built with Blazor Blueprint UI (`BlazorBlueprint.Components` 4.2, `Bla
 - **Dashboard session.** Cookie scheme `pm_dashboard` (HttpOnly, SameSite=Lax, Secure on HTTPS, 8 h
   sliding, wall clock) started by the OpenID Connect scheme `pm_dashboard_oidc` against the same
   `Broker:Upstream*` client (code + PKCE, `response_mode=query`, callback `/signin-oidc` — register it in
-  the Okta app's sign-in redirect URIs next to `/oauth/callback`; `client_secret_post`; nothing saved).
+  the Okta app's sign-in redirect URIs next to `/oauth/callback`; `client_secret_post`; only the ID token
+  is kept in the encrypted cookie, for `id_token_hint` at sign-out — no access or refresh token).
   The session principal carries only `sub`, `email`, `role` (role from `AdminGroup.Grants`, the same rule
   the broker uses) and the sign-in is recorded in `users`. Pages require the `dashboard` policy (cookie
   scheme); no session → 302 to the provider. The default authenticate scheme `pm_selector` sends `/mcp`
   and any `Authorization: Bearer` request to JwtBearer and everything else to the cookie, so the cookie
-  can never authenticate `/mcp`. `POST /signout` (antiforgery) clears only the browser session.
+  can never authenticate `/mcp`. `POST /signout` (antiforgery) clears the browser session and, through
+  RP-initiated logout (callback `/signout-callback-oidc`), the provider session too, so the next sign-in
+  (dashboard or broker `/authorize`) asks the provider for credentials again. If the session has no ID
+  token or the provider advertises no `end_session_endpoint`, only the browser session ends. Gateway
+  access tokens held by MCP clients are not touched.
 - **Admin pages.** `/admin` (Usage), `/admin/users/{Id}` (User Detail) and `/admin/cache` (Cache) are gated twice on the server: `AdminOnly` on each
   page decides with `AccessRule.IsAdmin`, and the admin data reads (`UsageStore.ListMonthAsync`,
   `UsageStore.ListUserMonthAsync`, `CacheStatsReader`) call `AccessRule.RequireAdmin` themselves. Non-administrators get 403 and no admin data.

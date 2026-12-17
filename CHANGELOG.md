@@ -27,6 +27,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - The container runs with a read-only root filesystem when configured with PostgreSQL, S3 and the file log off; it runs as a non-root user.
 ### Changed
 - `build.py smoke` runs the Run-the-tool gate unattended: it starts its own gateway against the test sign-in server, signs in through the gateway's real flow (no browser, no bypass), lists the tools and stops everything. The real Okta sign-in (`build.py mcp tools --oauth`) moves to a by-hand release check.
+- Dashboard **Sign out** also ends the identity provider's session (RP-initiated logout with `id_token_hint`, returning through `/signout-callback-oidc`), so the next sign-in, in the dashboard or from an MCP client, asks for credentials again and a person can switch accounts. Register `<gateway>/signout-callback-oidc` as a sign-out redirect URI in the provider app. The session cookie now keeps the ID token (no other token) for this. When the provider advertises no end-session endpoint, or a session started before this version holds no ID token, only the browser session ends, as before.
 ### Fixed
 
 ---
