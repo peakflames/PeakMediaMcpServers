@@ -150,6 +150,15 @@
         "conops": [{"scenario": "S7", "step": 1, "paraphrase": "Clips made before a failure are synthesized and cached, so the user keeps the finished work when a later clip fails."}],
         "claude_md": []
       }
+    },
+    {
+      "id": "TOR-06-1VBMfPQ",
+      "rationale": "Split from TOR-06-heFgF6C by CR-C5ATrti: its second promise became a requirement of its own.",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Narration tools (gateway and stdio)", "paraphrase": "Every clip in the result carries the cost OpenRouter charged for it, so the caller sees what each synthesis spent."}, {"section": "§6 — MVP Scope Summary / Stdio server", "paraphrase": "The stdio server keeps the same result contract as the gateway, so a solo user sees per-clip cost even though no quota or usage tracking applies."}],
+        "conops": [{"scenario": "S6", "step": 5, "paraphrase": "The solo user gets the real cost of each clip back in the result, with no quota applied."}],
+        "claude_md": []
+      }
     }
   ],
   "coverage_gaps": []

@@ -1,0 +1,41 @@
+id = "CR-C5ATrti"
+date = 2026-12-17
+kind = "reword"
+title = "Reword 1 over-specified requirement, keeping its ID"
+reason = '''
+TOR-06-heFgF6C made a second promise beyond its title: that each clip entry reports the
+cost OpenRouter reported. That promise is behavior of its own, so it became a requirement
+of its own (Split): TOR-06-heFgF6C -> TOR-06-1VBMfPQ. Doctor cleanup plan
+2026-12-16-21-56, step 3 (carried over from step 17d of plan 2026-12-14-13-39); review list
+docs/doctor/doctor-cleanup/rewording-review-2026-12-14-17-00.md, entry TOR-06-heFgF6C,
+decision 1 row 1.5 answered Split in step 17b. CR-uoXRsbx left this entry out because its
+only citing test skips on Windows; it is applied here with that test run on Linux.'''
+equivalence = '''
+The new block only removes the costUsd clause; no When is generalised and nothing is added.
+The one citing test, LocalCacheTests.cs::TOR_06_heFgF6C_clips_written_to_home_cache_with_path_and_reported_cost,
+unchanged, still asserts the path, the absence of url, the WAV and the costUsd value, so it
+checks a superset of the new text. It ran on Linux (WSL Ubuntu, .NET 11) at the evidence
+commit and passed (1 passed, 0 skipped).'''
+approved_via = "docs-branch"
+approved_by = "ebakkum"
+refs = ["epic YVOjXtI", "CR-uoXRsbx"]
+
+[evidence]
+commit = "b585f0d"
+result = "pass"
+tests = ["tests/PeakMediaMcpServer.Tests/SoloNarration/LocalCacheTests.cs"]
+
+[[changes]]
+tor = "TOR-06-heFgF6C"
+from = "0564a9fff3df"
+to = "38eb9cdeff13"
+removed = ["And every clip entry should have a \"costUsd\" equal to the cost the fake OpenRouter reported"]
+text = '''
+Scenario: [TOR-06-heFgF6C] The stdio server shall write each clip into the local cache directory under its cacheKey and return its path in place of a url
+    Given PEAK_MEDIA_OPENROUTER_API_KEY is set and PEAK_MEDIA_TTS_CACHE is not set
+    And the user's home directory is H
+    When the client calls synthesize_narration with 2 uncached clips
+    Then every clip entry should have a "path" equal to "H/.cache/peak-media/tts/" followed by its "cacheKey"
+    And no clip entry should have a "url"
+    And a valid 16-bit mono 24 kHz WAV file should exist at every "path"
+    And every clip entry should have a "costUsd" equal to the cost the fake OpenRouter reported'''

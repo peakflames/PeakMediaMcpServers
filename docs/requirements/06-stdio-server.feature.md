@@ -44,7 +44,11 @@ Scenario: [TOR-06-heFgF6C] The stdio server shall write each clip into the local
     Then every clip entry should have a "path" equal to "H/.cache/peak-media/tts/" followed by its "cacheKey"
     And no clip entry should have a "url"
     And a valid 16-bit mono 24 kHz WAV file should exist at every "path"
-    And every clip entry should have a "costUsd" equal to the cost the fake OpenRouter reported
+
+Scenario: [TOR-06-1VBMfPQ] The stdio server shall report for each synthesized clip the cost OpenRouter reported for it
+    Given PEAK_MEDIA_OPENROUTER_API_KEY is set and PEAK_MEDIA_TTS_CACHE is not set
+    When the client calls synthesize_narration with 2 uncached clips
+    Then every clip entry should have a "costUsd" equal to the cost the fake OpenRouter reported
 
 Scenario: [TOR-06-vtaQIaK] The stdio server shall write clips into the directory named by PEAK_MEDIA_TTS_CACHE when it is set
     Given PEAK_MEDIA_OPENROUTER_API_KEY is set and PEAK_MEDIA_TTS_CACHE is "/tmp/pm-cache"
