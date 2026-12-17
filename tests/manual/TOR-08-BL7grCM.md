@@ -35,14 +35,14 @@ checklist") and `tests/manual/TOR-08-nLHs0pq.md`, with one addition for sign-out
 
 ## Then — what you should see
 
-- [ ] The browser shows Signed Out, with the message **You are signed out**.
-- [ ] In the same window, open `http://localhost:5108/`. The browser shows the **Okta sign-in page**
+- [x] The browser shows Signed Out, with the message **You are signed out**.
+- [x] In the same window, open `http://localhost:5108/`. The browser shows the **Okta sign-in page**
       (it asks for the username or password). It does not go straight back to **My usage**.
-- [ ] `.venv/bin/python build.py log --tail 50` shows
+- [x] `.venv/bin/python build.py log --tail 50` shows
       `Dashboard sign-out is ending the provider session as well.` and no
       `Dashboard sign-out ended the browser session only` line for this sign-out.
-- [ ] The log holds no ID token, access token, authorization code or client secret.
-- [ ] (Expired ID token case, optional) Sign in, leave the window open longer than the ID token's
+- [x] The log holds no ID token, access token, authorization code or client secret.
+- [ ] (Expired ID token case, optional — not run) Sign in, leave the window open longer than the ID token's
       lifetime (Okta's default is 1 hour), then sign out and open `/`. The Okta sign-in page shows.
 
 Stop the gateway afterwards: `.venv/bin/python build.py stop`.
@@ -51,4 +51,6 @@ Stop the gateway afterwards: `.venv/bin/python build.py stop`.
 
 | Date | Operator | Okta org | Result |
 |------|----------|----------|--------|
-|      |          |          |        |
+| 2026-12-17 | owner | Okta developer (Integrator) org | Pass (expired-token case not run) |
+
+Note (2026-12-17): the gateway ran in a local container stack (PostgreSQL + S3-compatible store), built from develop at 8b7bb88, in place of `build.py start`. The Okta round trip is the same.
