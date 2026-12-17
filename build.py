@@ -14,6 +14,7 @@ if sys.platform == 'win32':
 import platform
 import subprocess
 import signal
+import socket
 import time
 import json
 import queue
@@ -102,6 +103,20 @@ def get_running_pid() -> Optional[int]:
         return None
 
 
+def port_in_use(port: int = DEV_PORT) -> bool:
+    """True when something already accepts connections on 127.0.0.1:<port> (any program, not only ours)."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.settimeout(1)
+        return probe.connect_ex(("127.0.0.1", port)) == 0
+
+
+def report_port_in_use() -> None:
+    """Explains a busy port: without this, /version from the other program reads as our gateway starting."""
+    print(f"✗ Port {DEV_PORT} is already in use by another program (not one build.py started), so the gateway "
+          f"cannot start there. Stop that program (for example a local container publishing {DEV_PORT}) and rerun.",
+          file=sys.stderr)
+
+
 def check_status() -> None:
     """Check if application is running"""
     pid = get_running_pid()
@@ -123,7 +138,11 @@ def start_background(extra_env: Optional[dict] = None) -> bool:
         print(f"Application is already running (PID: {existing_pid})")
         print("Use 'python build.py stop' to stop it first")
         return False
-    
+
+    if port_in_use():
+        report_port_in_use()
+        return False
+
     print("Starting application in background...")
     
     # Console output goes to a file; the gateway itself logs to stderr and its daily log file.
@@ -410,6 +429,10 @@ def run_smoke() -> int:
               file=sys.stderr)
         return 1
 
+    if port_in_use():
+        report_port_in_use()
+        return 1
+
     openrouter_key = os.environ.get("OpenRouter__ApiKey", "").strip() or read_env_file_value("OpenRouter__ApiKey")
     if not openrouter_key:
         print("✗ OpenRouter__ApiKey is not set. Export it or put it in .env, then rerun build.py smoke.", file=sys.stderr)
@@ -528,7 +551,8 @@ def run_dotnet_command(command: str) -> None:
                 ["dotnet", "build", SOLUTION_PATH],
                 check=True
             )
-            start_background(extra_env=env_file_settings())
+            if not start_background(extra_env=env_file_settings()):
+                sys.exit(1)
 
         elif command == "stop":
             stop_background()
