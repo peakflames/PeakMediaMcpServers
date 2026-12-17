@@ -652,6 +652,37 @@
         ],
         "claude_md": []
       }
+    },
+    {
+      "id": "TOR-08-BL7grCM",
+      "traces_to": {
+        "vision": [
+          {
+            "section": "§6 — MVP Scope Summary / Usage dashboard (built last, after narration and quotas)",
+            "paraphrase": "The dashboard signs people in through the organization's OIDC provider, so signing out must also close the session at that provider, or the next visit would sign the person straight back in."
+          }
+        ],
+        "conops": [
+          {
+            "scenario": "S8",
+            "step": 5,
+            "paraphrase": "A user ends their session with the header's sign-out button and has to authenticate again on their next visit."
+          },
+          {
+            "scenario": "S5",
+            "step": 9,
+            "paraphrase": "An admin signs out from the header and the session ends, so the next visit asks for credentials again."
+          }
+        ],
+        "claude_md": [
+          {
+            "section": "Faked boundaries",
+            "line": "identity provider (Okta)",
+            "paraphrase": "Tests replace Okta with a stub identity provider, so they cannot show that signing out ends a real Okta session. This requirement checks that against a real Okta org by hand."
+          }
+        ]
+      },
+      "rationale": "Promised by the owner in doctor plan 2026-12-16-21-56, step 2a; checked by tests/manual/TOR-08-BL7grCM.md (operator-observed). Real-provider counterpart of TOR-08-F0Gau1p, which the E2E suite checks against the stub identity provider."
     }
   ],
   "coverage_gaps": []
