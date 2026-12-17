@@ -59,9 +59,19 @@ public sealed class SignInTests(BrowserFixture browser)
     public async Task TOR_08_F0Gau1p_sign_out_shows_signed_out_and_ends_the_browser_session()
     {
         // TOR-08-F0Gau1p
-        await using var host = await DashboardHost.StartAsync();
+        // A provider that keeps its own session and publishes an end-session endpoint, as a real one does:
+        // while its session lives it signs the person straight back in without asking.
+        await using var stub = await StubOidcIssuer.StartAsync(keepsProviderSession: true);
+        await using var host = await DashboardHost.StartSharedAsync(stub, new Dictionary<string, string?>());
         var page = await browser.NewPageAsync();
-        await host.SignInAsync(page, Pat);
+        var myUsage = page.GetByRole(AriaRole.Heading, new() { Name = "My usage", Level = 1 });
+        var providerSignIn = page.GetByRole(AriaRole.Heading, new() { Name = StubOidcIssuer.SignInPageHeading, Level = 1 });
+
+        stub.SetNextUser(Pat);
+        await page.GotoAsync(host.BaseUrl + "/");
+        await Assertions.Expect(providerSignIn).ToBeVisibleAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Sign in" }).ClickAsync();
+        await Assertions.Expect(myUsage).ToBeVisibleAsync();
         await DashboardHost.WaitInteractiveAsync(page);
 
         await page.Locator("header[data-app-header]").GetByRole(AriaRole.Button, new() { Name = "Sign out" }).ClickAsync();
@@ -70,17 +80,12 @@ public sealed class SignInTests(BrowserFixture browser)
         await Assertions.Expect(page.GetByText("You are signed out")).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Sign in" })).ToBeVisibleAsync();
 
-        // Opening "/" afterwards goes to the provider's sign-in page again.
-        var providerRequests = 0;
-        page.Request += (_, request) =>
-        {
-            if (request.Url.StartsWith(host.Stub.AuthorizationEndpoint, StringComparison.Ordinal))
-            {
-                providerRequests++;
-            }
-        };
+        // Opening "/" afterwards asks the person to sign in at the provider again,
+        // instead of signing them straight back in to My Usage.
         await page.GotoAsync(host.BaseUrl + "/");
-        Assert.Equal(1, providerRequests);
+        await Assertions.Expect(providerSignIn).ToBeVisibleAsync();
+        Assert.StartsWith(stub.AuthorizationEndpoint + "?", page.Url, StringComparison.Ordinal);
+        await Assertions.Expect(myUsage).ToHaveCountAsync(0);
         await page.Context.CloseAsync();
     }
 
