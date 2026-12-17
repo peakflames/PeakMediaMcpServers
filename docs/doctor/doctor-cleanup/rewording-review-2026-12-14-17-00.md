@@ -1,6 +1,7 @@
 # Rewording review — the 9 requirements step 17 left out because their tests failed on Windows (2026-12-14)
 
 Applied in CR-uoXRsbx on 2026-12-14; left out: TOR-06-heFgF6C (its only citing test skips on Windows; plan step 17d applies it on macOS or Linux).
+Applied in CR-C5ATrti on 2026-12-17 (TOR-06-heFgF6C, split TOR-06-1VBMfPQ; plan-2026-12-16-21-56.md step 3, run on Linux); left out: none.
 
 Step 17a of [plan-2026-12-14-13-39.md](plan-2026-12-14-13-39.md). Nothing here is applied yet: the requirement files are unchanged. No requirement is deleted and no test is removed.
 
