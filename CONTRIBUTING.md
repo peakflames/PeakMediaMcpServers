@@ -54,7 +54,9 @@ For a new Okta app, follow README → *Okta setup*, and register **both** sign-i
 - `http://localhost:5108/oauth/callback` — MCP clients (Claude Code)
 - `http://localhost:5108/signin-oidc` — the usage dashboard in a browser
 
-Optional sign-out redirect URI: `http://localhost:5108/signout-callback-oidc`.
+Also register the sign-out redirect URI `http://localhost:5108/signout-callback-oidc`. The dashboard's
+Sign out needs it to end the Okta session too; without it Okta refuses the logout, the Okta session
+survives, and the next sign-in re-uses the same person without asking.
 A missing `/signin-oidc` shows up as Okta's error *"The 'redirect_uri' parameter must be a Login
 redirect URI in the client app settings"* when opening the dashboard.
 

@@ -67,8 +67,10 @@ One-time setup by an Okta administrator:
    grant type **Authorization Code** only.
 2. Sign-in redirect URIs: `http://localhost:5108/oauth/callback` (MCP clients) and
    `http://localhost:5108/signin-oidc` (the usage dashboard), plus the same two paths on
-   `https://<gateway-host>` for production. Optional sign-out redirect URI:
-   `http://localhost:5108/signout-callback-oidc`.
+   `https://<gateway-host>` for production. Sign-out redirect URI:
+   `http://localhost:5108/signout-callback-oidc` (and the same path on `https://<gateway-host>`).
+   The dashboard's Sign out needs it to end the Okta session; without it Okta refuses the logout and
+   the next sign-in re-uses the same person.
 3. **Assignments:** limit access to selected groups or people — anyone else is refused (`access_denied`).
 4. **Directory → Groups:** create the admin group (e.g. `PeakMedia Admins`); set `Admin__Group` to its exact name.
 5. App → **Sign On** → **Token claims (OIDC)** → **Add expression**: Name `peakmedia_groups` (Okta
