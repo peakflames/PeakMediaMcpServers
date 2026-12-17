@@ -258,3 +258,15 @@ Scenario: [TOR-08-irZrgRw] The dashboard shall reload the figures on Cache (S-04
     And a caller has since synthesized one clip
     When the administrator refreshes the figures
     Then the clip count shown should be 1
+
+
+# --------------------------------------------------------------------------------------------------
+# Sign-out against the real provider
+# --------------------------------------------------------------------------------------------------
+
+Scenario: [TOR-08-BL7grCM] The dashboard shall end the person's Okta session when the person signs out after a real Okta sign-in
+    # Verification: operator-observed
+    Given the gateway is configured against an Okta developer org that lists the gateway's sign-out callback as a sign-out redirect URI
+    And the person has signed in on the Okta page and is on My Usage (S-01)
+    When the person signs out
+    Then opening the gateway's "/" afterwards should show the Okta sign-in page instead of My Usage (S-01)

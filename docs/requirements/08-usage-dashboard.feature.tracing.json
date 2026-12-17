@@ -652,6 +652,15 @@
         ],
         "claude_md": []
       }
+    },
+    {
+      "id": "TOR-08-BL7grCM",
+      "traces_to": {
+        "vision": [],
+        "conops": [],
+        "claude_md": []
+      },
+      "rationale": "Promised by the owner in doctor plan 2026-12-16-21-56, step 2a; checked by tests/manual/TOR-08-BL7grCM.md (operator-observed). Real-provider counterpart of TOR-08-F0Gau1p, which the E2E suite checks against the stub identity provider."
     }
   ],
   "coverage_gaps": []
