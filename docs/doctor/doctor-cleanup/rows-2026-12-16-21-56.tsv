@@ -1,0 +1,6 @@
+# doctor rows — run 47bc67d — 2026-12-16-21-56
+kind	path	name	line	level	tors	verdict	note
+test	tests/PeakMediaRemoteMcpServer.E2E/SignInTests.cs	TOR_08_F0Gau1p_sign_out_shows_signed_out_and_ends_the_browser_session	59	system	TOR-08-F0Gau1p (in part)	tighten	Sign out lands on /signed-out with its message and Sign in link; opening / makes one request to the stub authorization address. Stub keeps no provider session and publishes no end-session endpoint, so the sign-in page part of the Then is not observable
+test	tests/PeakMediaRemoteMcpServer.E2E/SignInTests.cs	TOR_08_qmHrQZN_sign_in_link_on_signed_out_starts_a_new_sign_in	88	system	TOR-08-qmHrQZN	keep	Sign in link on Signed Out navigates once through the configured provider authorization address (client_id checked) and lands on My usage
+cover	-	-	-	-	TOR-08-F0Gau1p	partial	tests/PeakMediaRemoteMcpServer.E2E/SignInTests.cs::TOR_08_F0Gau1p_sign_out_shows_signed_out_and_ends_the_browser_session
+cover	-	-	-	-	TOR-08-qmHrQZN	covered	tests/PeakMediaRemoteMcpServer.E2E/SignInTests.cs::TOR_08_qmHrQZN_sign_in_link_on_signed_out_starts_a_new_sign_in
