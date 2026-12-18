@@ -59,6 +59,24 @@ claude mcp add --transport http peak-media http://localhost:5108/mcp
 # then in Claude Code: /mcp → peak-media → Authenticate → sign in on the Okta page
 ```
 
+### Run the container on one host
+
+The image keeps its SQLite database and audio cache in `/app/data` and runs as uid `1654`.
+Docker creates a new volume owned by root, so set its owner once, then run with it:
+
+```bash
+docker volume create peakmedia-data
+docker run --rm --user 0 --entrypoint chown -v peakmedia-data:/app/data \
+  peakflames/peak-media-remote-mcp-server:<version> 1654:1654 /app/data   # once per volume
+docker run -d -p 5108:8080 -v peakmedia-data:/app/data --env-file .env \
+  peakflames/peak-media-remote-mcp-server:<version>
+```
+
+`.env` holds the variables in the tables above. For a bind mount in place of the volume:
+`mkdir data && sudo chown 1654:1654 data`, then `-v "$PWD/data:/app/data"`.
+Without the owner step, the gateway logs `Storage directory ... is not writable` and keeps usage,
+quotas and the cache in `/tmp` until the next restart.
+
 ### Okta setup
 
 One-time setup by an Okta administrator:
