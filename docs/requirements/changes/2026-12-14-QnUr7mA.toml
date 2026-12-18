@@ -1,0 +1,70 @@
+id = "CR-QnUr7mA"
+date = 2026-12-14
+kind = "retire"
+title = "The client integration document is a project document, not a product requirement"
+reason = """
+The four requirements had the client integration document (docs/client-integration.md) as their
+subject, not the gateway or the stdio server: no user, operator or installer of the product would
+notice the product change if one stopped being true. What the document says the gateway does is
+already promised by requirements in 04 (cache key, download links) and 06 (stdio variables), and
+the skills' selection order is the skills' behavior, in another repository. The document stays,
+and so do the four tests in ClientIntegrationDocTests.cs that check it: they become convention
+checks of a CLAUDE.md Important Reminders line the owner adds by hand (doctor cleanup plan
+2026-12-14-13-39, decision 7 and steps 7, 8 and 18)."""
+approved_via = "docs-branch"
+approved_by = "ebakkum"
+refs = ["epic YVOjXtI"]
+keywords = ["client integration document", "client-integration.md", "integration contract", "claude mcp add", "selection order", "download into cache"]
+removal = "tests"
+
+[[changes]]
+tor = "TOR-07-LaYp8xj"
+feature_file = "07-client-integration.feature.md"
+fingerprint = "45fb7d95fc67"
+traced_to = ["vision §6"]
+text = """
+Scenario: [TOR-07-LaYp8xj] The client integration document shall state the arguments and result fields of synthesize_narration, list_voices and my_usage as the running servers expose them
+    Given the repository at the released version
+    When a reader opens 'docs/client-integration.md'
+    Then it should name every argument in the gateway's synthesize_narration, list_voices and my_usage input schemas
+    And it should name every clip result field: "n", "cacheKey", "durationMs", "words", "wpm", "cached", "costUsd", "sampleRate", and "url" (gateway) or "path" (stdio)
+    And it should state that the cacheKey is the SHA-256 of model, voice, style and text joined by NUL bytes, followed by ".wav\""""
+
+[[changes]]
+tor = "TOR-07-1XYMIbC"
+feature_file = "07-client-integration.feature.md"
+fingerprint = "a01ef1f71a09"
+traced_to = ["vision §6", "conops S2.1", "conops S4.6"]
+text = """
+Scenario: [TOR-07-1XYMIbC] The client integration document shall state the skill's selection order and that a gateway error never falls back to a personal key
+    Given the repository at the released version
+    When a reader opens 'docs/client-integration.md'
+    Then it should state the selection order: a connected "peak-media" MCP server first, then a personal OpenRouter key, then the beat grid
+    And it should state that a tool result starting with "ERROR:" is reported to the user and is never followed by a fallback to a personal key"""
+
+[[changes]]
+tor = "TOR-07-8MvsuuM"
+feature_file = "07-client-integration.feature.md"
+fingerprint = "37b195184c42"
+traced_to = ["vision §6", "conops S2.8"]
+text = """
+Scenario: [TOR-07-8MvsuuM] The client integration document shall describe the download-into-cache step for gateway results
+    Given the repository at the released version
+    When a reader opens 'docs/client-integration.md'
+    Then it should state that each clip "url" is downloaded to "~/.cache/peak-media/tts/<cacheKey>", skipping files already present
+    And it should state that each downloaded file is verified to be a valid WAV before mixing
+    And it should state that a 410 response means the link expired and that calling synthesize_narration again returns new links at no cost
+    And it should state that a stdio result's "path" is already inside the local cache and needs no download"""
+
+[[changes]]
+tor = "TOR-07-akAqnvh"
+feature_file = "07-client-integration.feature.md"
+fingerprint = "ec78de60702b"
+traced_to = ["vision §6", "conops S1.1", "conops S6.1"]
+text = """
+Scenario: [TOR-07-akAqnvh] The client integration document shall give the "claude mcp add" command for the gateway and for the stdio server, both under the name "peak-media"
+    Given the repository at the released version
+    When a reader opens 'docs/client-integration.md'
+    Then it should contain the command "claude mcp add --transport http peak-media https://<gateway-host>/mcp"
+    And it should contain a "claude mcp add peak-media --" command that starts PeakMediaMcpServer
+    And it should name the environment variables PEAK_MEDIA_OPENROUTER_API_KEY, TTS_OPENROUTER_API_KEY and PEAK_MEDIA_TTS_CACHE for the stdio server"""

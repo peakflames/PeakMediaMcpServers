@@ -1,0 +1,134 @@
+id = "CR-uoXRsbx"
+date = 2026-12-14
+kind = "reword"
+title = "Reword 8 over-specified requirements, keeping their IDs"
+reason = '''
+They quoted error-message and result wording, or made a second promise beyond their
+titles. Each new block keeps its ID and only removes or loosens detail. Three second
+promises that are behavior of their own became requirements of their own (Split):
+TOR-03-eKeTzs6 -> TOR-03-8QC2DvA; TOR-04-csNgnyQ -> TOR-04-G6tQLOx; TOR-06-fTgpl4m -> TOR-06-yPYgMLX.
+TOR-03-E04hqrD's cacheKey-shape clause is dropped (review list decision 1, row 1.1);
+TOR-05-MUV56KT's summary clause repeats TOR-03-RevSWV4 and is removed.
+Doctor cleanup plan 2026-12-14-13-39, step 17c; review list
+docs/doctor/doctor-cleanup/rewording-review-2026-12-14-17-00.md, marked in step 17b.
+TOR-06-heFgF6C, the ninth entry, is left out: its only citing test skips on Windows.'''
+equivalence = '''
+Each new block only removes clauses or lifts quoted wording to what it says; no When is
+generalised. Every citing test, unchanged, still asserts the exact wording and every removed
+clause, so it checks a superset of the new text, and passed at the evidence commit.
+LiveOpenRouterTests (real OpenRouter) was skipped without a live key and is not counted;
+TOR-03-eKeTzs6 rests on WavTests and TOR-05-MUV56KT on ChargingTests.'''
+approved_via = "docs-branch"
+approved_by = "ebakkum"
+refs = ["epic 8po1tRg", "epic EYGrros", "epic YVOjXtI"]
+
+[evidence]
+commit = "1772dd6"
+result = "pass"
+tests = ["tests/PeakMediaMcpServer.Tests/SoloNarration/UpstreamTests.cs", "tests/PeakMediaRemoteMcpServer.Tests/Narration/CostLookupTests.cs", "tests/PeakMediaRemoteMcpServer.Tests/Narration/DownloadTests.cs", "tests/PeakMediaRemoteMcpServer.Tests/Narration/LiveOpenRouterTests.cs", "tests/PeakMediaRemoteMcpServer.Tests/Narration/ResultTests.cs", "tests/PeakMediaRemoteMcpServer.Tests/Narration/WavTests.cs", "tests/PeakMediaRemoteMcpServer.Tests/Usage/CachedCallTests.cs", "tests/PeakMediaRemoteMcpServer.Tests/Usage/ChargingTests.cs", "tests/PeakMediaRemoteMcpServer.Tests/Usage/QuotaTests.cs"]
+
+[[changes]]
+tor = "TOR-03-E04hqrD"
+from = "a3d199cae329"
+to = "fd2224f20dd6"
+removed = ["And every \"cacheKey\" should match /^[0-9a-f]{64}\\.wav$/"]
+text = '''
+Scenario: [TOR-03-E04hqrD] The gateway shall return, for every clip, the fields n, cacheKey, durationMs, words, wpm, cached, costUsd, sampleRate and url in one fenced JSON block
+    Given a signed-in caller under quota
+    When the caller calls synthesize_narration with 2 clips
+    Then the tool result text should contain exactly one fenced JSON block
+    And every clip entry in that block should have exactly the keys "n", "cacheKey", "durationMs", "words", "wpm", "cached", "costUsd", "sampleRate" and "url"
+    And every "cacheKey" should match /^[0-9a-f]{64}\.wav$/'''
+
+[[changes]]
+tor = "TOR-03-eKeTzs6"
+from = "7743b8468c1b"
+to = "4e778e405a0b"
+removed = ["And the clip entry's \"durationMs\" should equal the WAV data length divided by 48 bytes per millisecond, rounded"]
+text = '''
+Scenario: [TOR-03-eKeTzs6] The gateway shall deliver each clip as a 16-bit mono 24 kHz WAV file
+    Given a signed-in caller has received a synthesize_narration result for one clip
+    When the caller downloads the clip's "url"
+    Then the body should start with a RIFF/WAVE header declaring PCM, 1 channel, 24000 Hz and 16 bits per sample
+    And the clip entry's "sampleRate" should be 24000
+    And the clip entry's "durationMs" should equal the WAV data length divided by 48 bytes per millisecond, rounded'''
+
+[[changes]]
+tor = "TOR-04-bIGlR3O"
+from = "2c4adecd0daf"
+to = "8d7f95bae61a"
+removed = ["And the response body's \"detail\" should be \"This download link has expired. Call synthesize_narration again with the same request for a new link; cached clips are free.\""]
+text = '''
+Scenario: [TOR-04-bIGlR3O] The gateway shall answer a download of an expired clip URL with 410 Gone and a problem-details body saying to call synthesize_narration again
+    Given a signed-in caller has received a clip "url" from synthesize_narration
+    When a client sends GET to that url 16 minutes after the result
+    Then the response status should be 410
+    And the response Content-Type should be "application/problem+json"
+    And the response body's "detail" should be "This download link has expired. Call synthesize_narration again with the same request for a new link; cached clips are free."'''
+
+[[changes]]
+tor = "TOR-04-csNgnyQ"
+from = "c74b56fd0b70"
+to = "0a987ae6a1cb"
+removed = ["And \"sam@example.com\"'s my_usage should show spent \"$0.00\" and cache hits \"1\""]
+text = '''
+Scenario: [TOR-04-csNgnyQ] The gateway shall serve a clip one caller has synthesized to any other caller from the cache at no cost
+    Given caller "pat@example.com" has synthesized a clip with a given model, voice, style and text
+    When caller "sam@example.com" calls synthesize_narration with the same model, voice, style and text
+    Then the clip entry should have "cached": true and "costUsd": 0
+    And the fake OpenRouter should have received zero requests during the second call
+    And "sam@example.com"'s my_usage should show spent "$0.00" and cache hits "1"'''
+
+[[changes]]
+tor = "TOR-05-3cXUiMQ"
+from = "f64fe4e778ae"
+to = "d2a4a362c914"
+removed = ["And the tool result text should contain \"You are now over your monthly quota ($25.32 of $25.00).\""]
+text = '''
+Scenario: [TOR-05-3cXUiMQ] The gateway shall let a call that starts under quota run to completion and shall note in its result when the caller is then over quota
+    Given a signed-in caller has spent $24.80 of a $25.00 quota this month
+    And the fake OpenRouter reports a total cost of $0.52 for the clips of the call
+    When the caller calls synthesize_narration with those uncached clips
+    Then every clip should be synthesized and the tool result text should not start with "ERROR:"
+    And the tool result text should contain "You are now over your monthly quota ($25.32 of $25.00)."'''
+
+[[changes]]
+tor = "TOR-05-MUV56KT"
+from = "da0e193efe29"
+to = "0db3ed5ec00a"
+removed = ["And the tool result's summary should show \"$0.0100 this call\""]
+text = '''
+Scenario: [TOR-05-MUV56KT] The gateway shall charge the caller the real cost OpenRouter reports for each synthesized clip
+    Given a signed-in caller with no usage this month
+    And the fake OpenRouter reports generation costs of $0.0031, $0.0042 and $0.0027 for three clips
+    When the caller calls synthesize_narration with those three uncached clips
+    Then the clip entries' "costUsd" should be 0.0031, 0.0042 and 0.0027
+    And the tool result's summary should show "$0.0100 this call"
+    And the caller's my_usage should show spent "$0.01" and clips synthesized "3"'''
+
+[[changes]]
+tor = "TOR-05-zi52cgw"
+from = "92ce8cfb9466"
+to = "9b599398c9e4"
+removed = ["Then the tool result text should start with \"ERROR: monthly quota of $25.00 reached\""]
+text = '''
+Scenario: [TOR-05-zi52cgw] The gateway shall refuse an over-quota caller even when every clip of the call is already cached
+    Given a signed-in caller has spent $25.32 of a $25.00 quota this month
+    And every clip of the call is in the gateway cache
+    When the caller calls synthesize_narration with those clips
+    Then the tool result text should start with "ERROR: monthly quota of $25.00 reached"
+    And the tool result should contain no clip URL'''
+
+[[changes]]
+tor = "TOR-06-fTgpl4m"
+from = "7a2ee86fbb18"
+to = "0b7ee4269604"
+removed = ["Then the tool result text should be \"ERROR: OpenRouter did not answer for clip 2 of 3 (HTTP 503, retried once). Clip 1 is saved; run the same request again to continue.\"", "And a WAV file for clip 1 should exist in the local cache directory"]
+text = '''
+Scenario: [TOR-06-fTgpl4m] The stdio server shall retry a clip once on a timeout or 5xx answer and then fail with an error naming the clip
+    Given PEAK_MEDIA_OPENROUTER_API_KEY is set
+    And the fake OpenRouter answers clip 1 with audio and every request for clip 2 with status 503
+    When the client calls synthesize_narration with 3 uncached clips
+    Then the tool result text should be "ERROR: OpenRouter did not answer for clip 2 of 3 (HTTP 503, retried once). Clip 1 is saved; run the same request again to continue."
+    And the fake OpenRouter should have received exactly 2 requests for clip 2
+    And a WAV file for clip 1 should exist in the local cache directory'''

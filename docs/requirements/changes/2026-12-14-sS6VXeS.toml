@@ -1,0 +1,29 @@
+id = "CR-sS6VXeS"
+date = 2026-12-14
+kind = "supersede"
+title = "Dashboard live-connection check asks for WebSockets, not a count of one WebSocket"
+reason = """
+The old block's Then asked that the page's live connection be one WebSocket, a count the title
+never promised: the title promises only that the live connection runs over WebSockets alone, so
+a load balancer needs no sticky sessions. The successor asks that the live connection be made
+over WebSockets and keeps the Then that the browser makes no other request to the
+live-connection endpoint, which is what "only" means. No test cites it yet; epic 7FjXrOd
+(Platform Readiness) is Not Started and takes the successor (doctor cleanup plan
+2026-12-14-13-39, step 12)."""
+approved_via = "docs-branch"
+approved_by = "ebakkum"
+refs = ["epic 7FjXrOd"]
+keywords = ["WebSockets", "sticky sessions", "live connection", "dashboard", "load balancer"]
+
+[[changes]]
+tor = "TOR-12-8nvEgcA"
+feature_file = "12-platform-readiness.feature.md"
+fingerprint = "91291594a446"
+successors = ["TOR-12-VVAkhXK"]
+traced_to = ["vision §6 — MVP Scope Summary / Gateway: deployment and storage", "conops §8"]
+text = """
+Scenario: [TOR-12-8nvEgcA] The dashboard shall hold its live connection over WebSockets only, so a load balancer needs no sticky sessions
+    Given a user is signed in to the dashboard
+    When the user opens My Usage (S-01)
+    Then the page's live connection to the gateway should be one WebSocket
+    And the browser should make no other request to the gateway's live-connection endpoint"""

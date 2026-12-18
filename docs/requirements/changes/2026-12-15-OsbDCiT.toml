@@ -1,0 +1,30 @@
+id = "CR-OsbDCiT"
+date = 2026-12-15
+kind = "supersede"
+title = "RDS IAM signing is proven offline by an automated test, not by an operator run on real AWS"
+reason = """
+The old requirement could only be verified by a person with a real AWS RDS instance, which this
+public open-source project does not have, so it blocked completing epic FTQI5Jg. The successor keeps
+the same promise that matters (the token is signed by the AWS identity the gateway runs under, from
+the standard credential chain) and states it so an automated test proves it without AWS: an RDS IAM
+token is a presigned URL signed locally, so its signature can be checked with a test identity's key."""
+approved_via = "wrapup"
+approved_by = "ebakkum"
+refs = ["epic FTQI5Jg"]
+keywords = ["RDS IAM token", "AWS identity", "credential chain", "token signing", "operator-observed", "real AWS"]
+
+[[changes]]
+tor = "TOR-10-kcURh2X"
+feature_file = "10-postgresql-database.feature.md"
+fingerprint = "94967570a2b2"
+successors = ["TOR-10-6HqSl4M"]
+traced_to = ["vision §6 — MVP Scope Summary / Gateway: deployment and storage", "conops S9.2", "faked boundary — AWS RDS IAM authentication"]
+text = """
+Scenario: [TOR-10-kcURh2X] The gateway shall connect to an AWS RDS for PostgreSQL database with an RDS IAM token signed by the AWS identity it runs under
+    # Verification: operator-observed
+    Given the gateway is deployed with Storage:Database:Provider \"Postgres\" and Storage:Database:Postgres:UseIamAuth true
+    And ConnectionStrings:PeakMedia names an AWS RDS for PostgreSQL instance and a database user allowed to sign in with IAM
+    And no database password appears anywhere in the gateway's configuration or environment
+    When a signed-in caller completes one synthesize_narration call
+    Then the call should succeed
+    And the RDS database should hold that call's usage row"""

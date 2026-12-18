@@ -2,3 +2,4 @@ format = 2
 
 [lifecycle]
 disputed_threshold_days = 30
+generalised_when = "narrowing"

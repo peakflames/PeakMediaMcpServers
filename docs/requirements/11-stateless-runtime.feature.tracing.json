@@ -1,0 +1,116 @@
+{
+  "feature_id": "11",
+  "feature_file": "11-stateless-runtime.feature.md",
+  "generator": "haiku-sub-agent via /peak-workflow:capture-requirements",
+  "requirements": [
+    {
+      "id": "TOR-11-HEYuq1c",
+      "rationale": "Supersedes TOR-11-0eFwUEj (CR-Lk4vQ2d): Default audio store check asks for the clip's WAV next to the database, not a file named by its cache key",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "The file system is the default audio store, so a single-host gateway keeps clips beside its database."}],
+        "conops": [{"scenario": "§8", "step": null, "paraphrase": "The operational constraints allow a local directory for clips, which is the default for a one-host install."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-11-LQ2vBxp",
+      "rationale": "Supersedes TOR-11-irhTSpc (CR-MKAZYiI): S3 audio store check asks only that the clip is stored as its object in the bucket",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "With S3 configured, each clip is stored as one object under the configured prefix in the bucket."}],
+        "conops": [{"scenario": "S9", "step": 8, "paraphrase": "Each synthesized clip is stored as an object in the configured bucket."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-11-XcDjHW7",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "Clips still download through the gateway, so the bucket stays private and no storage address reaches a client."}],
+        "conops": [{"scenario": "S9", "step": 8, "paraphrase": "Each clip URL streams its audio from the bucket through the gateway's own address."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-11-jea2qMm",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: shared audio cache", "paraphrase": "A cache entry whose stored clip is gone is a miss, so the cache recovers by synthesizing the clip again."}],
+        "conops": [{"scenario": "§7", "step": null, "paraphrase": "The cache is an index of stored clips, so an index entry without its object must not be served as a hit."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-11-o6zO2mU",
+      "rationale": "Supersedes TOR-11-Qhq7pZ1 (CR-rrYqrKz): S3 eviction check asks only that the evicted clip's object leaves the bucket",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: shared audio cache", "paraphrase": "The size cap evicts the least recently used clips, so an evicted clip must also leave the bucket."}],
+        "conops": [{"scenario": "§8", "step": null, "paraphrase": "The bucket has no lifecycle rule, so the gateway itself must delete evicted objects by least recent use."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-11-QhDwkwJ",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "A missing bucket name must stop startup, so the gateway never runs with audio it cannot store."}],
+        "conops": [{"scenario": "S9", "step": 1, "paraphrase": "The operator sets the bucket, prefix and region before starting the gateway, and the gateway names any setting left out."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-11-VWDO8qv",
+      "traces_to": {
+        "vision": [{"section": "§5 — Goals & Success Criteria (MVP)", "paraphrase": "After a restart the admin's dashboard session still holds, which is the success measure for stateless running."}, {"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "Data Protection keys in the database keep dashboard cookies valid across a restart."}],
+        "conops": [{"scenario": "S10", "step": 3, "paraphrase": "After a restart the admin's browser reconnects and reloads without visiting the sign-in page."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-11-uPFMduM",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "Shared Data Protection keys let any copy of the gateway accept a dashboard cookie issued by another copy."}],
+        "conops": [{"scenario": "§8", "step": null, "paraphrase": "Replicas share all state through the database and audio store, so a session from one copy works on another."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-11-WAgsQHB",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "Sign-in correlation is shared, so a sign-in started on one copy can complete on another."}],
+        "conops": [{"scenario": "§8", "step": null, "paraphrase": "Because replicas keep their state in shared storage, a sign-in callback can reach any copy and still succeed."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-11-Uj34lmU",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "Cache eviction takes a database-wide lock on PostgreSQL, so only one copy trims the cache at a time."}],
+        "conops": [{"scenario": "S10", "step": 6, "paraphrase": "When old and new gateways overlap during a rollout, only one of them runs a cache eviction at a time."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-11-jjlP1YR",
+      "traces_to": {
+        "vision": [{"section": "§5 — Goals & Success Criteria (MVP)", "paraphrase": "A restart on a new filesystem keeps the usage, quota and cache state the stateless goal depends on."}],
+        "conops": [{"scenario": "S10", "step": 2, "paraphrase": "A new gateway on the same database and bucket keeps usage, quota overrides and cached clips, so nothing is lost on restart."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-11-U1BIteO",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: shared audio cache", "paraphrase": "Download URLs are valid for a fixed window, so a URL issued before a restart must still work within that window."}],
+        "conops": [{"scenario": "S10", "step": 4, "paraphrase": "The skill user's next tool call and the download links from before the restart still work within their lifetime."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-11-yXbR1Lr",
+      "rationale": "Supersedes TOR-11-1RFLvkB (CR-UaUUBc3): S3 signing with the gateway's own AWS identity is proven by an automated test, not by an operator run on real AWS",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "The S3 audio store keeps the bucket private behind the gateway, so clips survive a container with no local volume."}],
+        "conops": [{"scenario": "S9", "step": 8, "paraphrase": "Each clip is stored in the bucket and streamed back through the gateway, which requires the gateway to reach the private bucket under its own AWS identity."}],
+        "claude_md": [{"section": "Faked boundaries", "line": "AWS S3 object store", "paraphrase": "S3 requests are signed with the standard AWS credential chain; a test identity and a recording proxy in front of the S3-compatible test server check the signature names that identity without AWS."}]
+      }
+    }
+  ],
+  "coverage_gaps": []
+}

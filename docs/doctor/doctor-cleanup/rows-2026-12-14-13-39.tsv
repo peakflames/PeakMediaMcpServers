@@ -1,0 +1,479 @@
+# doctor rows — run 41f791d — 2026-12-14-13-39
+kind	path	name	line	level	tors	verdict	note
+test	tests/PeakMediaMcpServer.Tests/ExitCodeTests.cs	Missing_key_exits_1_naming_next_action	9	system	TOR-06-WYyXusz	delete:duplicate-case	same case as SoloKeyTests.cs::TOR_06_WYyXusz_no_key_exits_1_naming_the_fix; cites no TOR today
+test	tests/PeakMediaMcpServer.Tests/ExitCodeTests.cs	Command_line_parses_no_args_as_serve_and_version_flag_as_version	21	below	-	delete:orphan	calls CommandLine.Parse directly; TOR-01-zQT2lRH and TOR-01-spPaZpz stay checked through the real process
+test	tests/PeakMediaMcpServer.Tests/HandshakeTests.cs	Initialize_reports_same_version_as_version_flag	8	system	TOR-01-p3K2fH3	keep	real stdio process: initialize reply serverInfo.name = PeakMediaMcpServer and version equals --version output (also runs a second process for --version)
+test	tests/PeakMediaMcpServer.Tests/InvalidInvocationTests.cs	Unknown_flag_exits_2_with_next_action	8	system	TOR-01-spPaZpz	keep	real process with --bogus-flag: exit 2, exact stderr text, empty stdout
+test	tests/PeakMediaMcpServer.Tests/LogFormatTests.cs	Every_stderr_record_matches_format_and_log_file_exists	9	system	TOR-01-6Smkepz	keep	real process after initialize: every stderr line matches timestamp/[LVL] pattern; logs/PeakMediaMcpServer_*.log exists in bin dir (file existence read from disk after the process run)
+test	tests/PeakMediaMcpServer.Tests/StartupLogTests.cs	First_stderr_record_is_startup_line	7	system	TOR-01-7VjhchC	keep	real process: first non-empty stderr line matches '[INF] PeakMediaMcpServer v<semver> starting'
+test	tests/PeakMediaMcpServer.Tests/StdoutDisciplineTests.cs	Stdout_carries_only_json_rpc	9	system	TOR-01-6Q14afY	keep	real process through initialize + tools/list: every stdout line parses as JSON with jsonrpc 2.0; stderr has startup record
+test	tests/PeakMediaMcpServer.Tests/VersionFlagTests.cs	Version_flag_prints_name_and_semver_and_exits_0	8	system	TOR-01-zQT2lRH	keep	real process --version: exit 0, exactly one stdout line 'PeakMediaMcpServer v<semver>'
+test	tests/PeakMediaMcpServer.Tests/SoloNarration/FakeToneTests.cs	TOR_06_g9QibOG_fake_tone_synthesizes_without_openrouter	8	system	TOR-06-g9QibOG	keep	real stdio process via StdioClient, in-process FakeOpenRouter listener: model fake/tone, 2 clips: no ERROR, valid WAV per path, zero fake requests (also costUsd 0, durationMs > 0)
+test	tests/PeakMediaMcpServer.Tests/SoloNarration/LocalCacheTests.cs	TOR_06_heFgF6C_clips_written_to_home_cache_with_path_and_reported_cost	9	system	TOR-06-heFgF6C	keep	real stdio process: 2 clips land at H/.cache/peak-media/tts/<cacheKey>, path not url, valid WAV, costUsd = fake's 0.0123, cached false (WAV files read from disk)
+test	tests/PeakMediaMcpServer.Tests/SoloNarration/LocalCacheTests.cs	TOR_06_vtaQIaK_clips_written_to_PEAK_MEDIA_TTS_CACHE	33	system	TOR-06-vtaQIaK	keep	real stdio process: PEAK_MEDIA_TTS_CACHE=<dir>; path = dir/<cacheKey>, file exists and is a valid WAV
+test	tests/PeakMediaMcpServer.Tests/SoloNarration/LocalCacheTests.cs	TOR_06_D8tj7pH_cached_clip_is_served_without_calling_openrouter	51	system	TOR-06-D8tj7pH	keep	real stdio process: valid WAV pre-seeded under the clip's cacheKey (via ClipCacheKey.For / WavAudio.FromPcm, product classes used for Given): cached true, costUsd 0, durationMs 2000, zero fake requests
+test	tests/PeakMediaMcpServer.Tests/SoloNarration/LocalCacheTests.cs	Truncated_cached_file_is_synthesized_again	72	system	-	delete:orphan	only if decision 3 is Drop; orphan, checks no live requirement; kept with a new requirement or deleted
+test	tests/PeakMediaMcpServer.Tests/SoloNarration/SoloKeyTests.cs	TOR_06_WYyXusz_no_key_exits_1_naming_the_fix	8	system	TOR-06-WYyXusz	keep	real process, neither key variable set: exact stderr text, exit 1, empty stdout
+test	tests/PeakMediaMcpServer.Tests/SoloNarration/SoloKeyTests.cs	TOR_06_dX6DFFO_legacy_key_is_used_when_new_key_is_unset	25	system	TOR-06-dX6DFFO	keep	real stdio process, only TTS_OPENROUTER_API_KEY set: fake receives 'Bearer sk-or-legacy-key'
+test	tests/PeakMediaMcpServer.Tests/SoloNarration/SoloKeyTests.cs	TOR_06_ej048Ep_new_key_wins_over_legacy_key	43	system	TOR-06-ej048Ep	keep	real stdio process, both keys set: fake receives 'Bearer sk-or-new-key'
+test	tests/PeakMediaMcpServer.Tests/SoloNarration/SoloKeyTests.cs	Rejected_key_tells_the_solo_user_to_fix_their_own_key	60	system	-	delete:orphan	only if decision 3 is Drop; orphan, checks no live requirement; kept with a new requirement or deleted
+test	tests/PeakMediaMcpServer.Tests/SoloNarration/SoloLogTests.cs	TOR_06_GC17sBD_log_never_holds_narration_text_or_key	10	system	TOR-06-GC17sBD	keep	real stdio process: after one clip with marker text and a known key, neither stderr nor any file under bin logs/ contains the marker or the key (log files read from disk after the process run)
+test	tests/PeakMediaMcpServer.Tests/SoloNarration/SoloToolSetTests.cs	TOR_06_emXCHe2_offers_exactly_synthesize_narration_and_list_voices	7	system	TOR-06-emXCHe2	keep	real stdio process tools/list: names are exactly list_voices and synthesize_narration
+test	tests/PeakMediaMcpServer.Tests/SoloNarration/SoloToolSetTests.cs	TOR_06_FXNq0Rx_list_voices_includes_gateway_models_and_fake_tone	19	system	TOR-06-FXNq0Rx	keep	real stdio process list_voices: result has a '### <model>' section for the four gateway models and fake/tone
+test	tests/PeakMediaMcpServer.Tests/SoloNarration/SoloToolSetTests.cs	Stdio_catalogue_is_gateway_catalogue_plus_fake_tone	32	static	TOR-06-FXNq0Rx (in part), TOR-06-PY6kH1r (in part)	delete:below-level	static-file test (reads two appsettings.json files); TOR-06-FXNq0Rx and TOR-06-PY6kH1r stay checked through the running servers
+test	tests/PeakMediaMcpServer.Tests/SoloNarration/SoloValidationTests.cs	TOR_06_bPXmWnj_unknown_voice_refused_with_gateway_text	7	system	TOR-06-bPXmWnj	keep	real stdio process: misspelled voice 'Rasalgeti' gives the exact gateway ERROR text; zero fake requests
+test	tests/PeakMediaMcpServer.Tests/SoloNarration/UpstreamTests.cs	TOR_06_UeA7aSw_request_asks_for_pcm_and_zdr	7	system	TOR-06-UeA7aSw	keep	real stdio process: the one fake request has response_format pcm and provider.zdr true (also model and voice)
+test	tests/PeakMediaMcpServer.Tests/SoloNarration/UpstreamTests.cs	TOR_06_i2lj5iF_one_progress_notification_per_clip_before_result	23	system	TOR-06-i2lj5iF	keep	real stdio process with progress token, 3 clips: exactly 3 notifications progress 1..3 total 3 before the result
+test	tests/PeakMediaMcpServer.Tests/SoloNarration/UpstreamTests.cs	TOR_06_fTgpl4m_retries_once_then_fails_naming_the_clip	40	system	TOR-06-fTgpl4m	keep	real stdio process: clip 2 always 503; exact ERROR text, 2 requests for clip 2, 0 for clip 3, clip 1 WAV in default cache (read from disk)
+helper	tests/PeakMediaMcpServer.Tests/StdioServer.cs	*	-	-	-	helper	helper: launches built stdio server as real child process via ServerProcess; InitializeRequest/ToolsListRequest constants; VersionFromFlagAsync; IsResponse
+helper	tests/PeakMediaMcpServer.Tests/GlobalUsings.cs	*	-	-	-	helper	helper: global usings
+helper	tests/PeakMediaMcpServer.Tests/PeakMediaMcpServer.Tests.csproj	*	-	-	-	helper	helper: project file
+helper	tests/TestSupport/ServerProcess.cs	*	-	-	-	helper	helper: runs `dotnet <built dll> args` as a real child process, captures stdout/stderr separately, scrubs env, ArgumentList only (marks tests as system level)
+helper	tests/TestSupport/StdioClient.cs	*	-	-	-	helper	helper: drives the real stdio server over stdin/stdout (initialize, tools/list, tools/call with progress token), per-client HOME temp dir, points OpenRouter at the fake; Entries/IsValidWav helpers
+helper	tests/TestSupport/RepoPaths.cs	*	-	-	-	helper	helper: finds repo root, built server DLL (src/<project>/bin/<cfg>/net11.0) and logs dir
+helper	tests/TestSupport/LogPatterns.cs	*	-	-	-	helper	helper: log record and startup regexes (the patterns the TORs state)
+helper	tests/TestSupport/TempDirectory.cs	*	-	-	-	helper	helper: temp dir per test
+helper	tests/TestSupport/FreePort.cs	*	-	-	-	helper	helper: free TCP port finder
+helper	tests/TestSupport/ListLogger.cs	*	-	-	-	helper	helper: in-memory logger
+helper	tests/TestSupport/GlobalUsings.cs	*	-	-	-	helper	helper: global usings
+helper	tests/TestSupport/PeakMediaTestSupport.csproj	*	-	-	-	helper	helper: project file
+helper	tests/Fakes/FakeOpenRouter.cs	*	-	-	-	helper	helper: in-process fake OpenRouter /api/v1/audio/speech (canned audio, cost, status overrides, request log)
+helper	tests/Fakes/GlobalUsings.cs	*	-	-	-	helper	helper: global usings
+helper	tests/Fakes/PeakMediaTestFakes.csproj	*	-	-	-	helper	helper: project file
+test	tests/PeakMediaRemoteMcpServer.E2E/AdminCacheTests.cs	TOR_08_VHkMu93_cache_figures_on_the_stat_cards	16	system	TOR-08-VHkMu93	keep	Cache (S-04) stat cards: size 12.4 GB, cap 20 GB, 5,210 clips, 62% hit rate, 37 evictions; subtitle text; page title
+test	tests/PeakMediaRemoteMcpServer.E2E/AdminCacheTests.cs	TOR_08_5ZEXDBu_empty_cache_state	49	system	TOR-08-5ZEXDBu	keep	Cache empty state text, Refresh button, subtitle 0 GB of 20 GB
+test	tests/PeakMediaRemoteMcpServer.E2E/AdminCacheTests.cs	TOR_08_NeOMGCI_error_state_and_working_retry	67	system	TOR-08-NeOMGCI	keep	Cache error text and Retry button with storage fault; Retry reloads the 5 stat cards after fault cleared
+test	tests/PeakMediaRemoteMcpServer.E2E/AdminCacheTests.cs	TOR_08_irZrgRw_refresh_reloads_the_figures	92	system	TOR-08-irZrgRw	keep	Seed 1 clip after load; Refresh button updates Clips card 0 to 1
+test	tests/PeakMediaRemoteMcpServer.E2E/AdminCacheTests.cs	Loading_state_shows_within_one_second	109	system	TOR-09-upSE1xN	cite	loading state on Cache (S-04); cite TOR-09-upSE1xN
+test	tests/PeakMediaRemoteMcpServer.E2E/AdminNavTests.cs	TOR_08_D1L4ilb_admin_sees_exactly_my_usage_usage_and_cache	14	system	TOR-08-D1L4ilb	keep	Admin primary nav has exactly the three links My usage, Usage, Cache
+test	tests/PeakMediaRemoteMcpServer.E2E/AdminNavTests.cs	TOR_08_leBAXoJ_below_480px_the_header_collapses_into_a_sheet	30	system	TOR-08-leBAXoJ	keep	At 400 px: Usage/Cache links hidden, Open menu button; sheet shows 3 links, email, Sign out
+test	tests/PeakMediaRemoteMcpServer.E2E/AdminNavTests.cs	Sheet_holds_only_my_usage_for_a_non_admin	71	system	TOR-08-XOxyf4r	cite	names TOR-08-XOxyf4r only in a comment inside its body (not a cite); narrow-width case; cite it above the test
+test	tests/PeakMediaRemoteMcpServer.E2E/AdminUsageTests.cs	TOR_08_kX399h8_one_row_per_user_sorted_by_spent	38	system	TOR-08-kX399h8	keep	Usage (S-02): column headers, 3 rows sorted by Spent desc, subtitle, page title
+test	tests/PeakMediaRemoteMcpServer.E2E/AdminUsageTests.cs	TOR_08_nzR0l2p_over_badge_where_spend_reaches_quota	56	system	TOR-08-nzR0l2p	keep	OVER badge for spend above quota and spend exactly equal to quota, not for under-quota user
+test	tests/PeakMediaRemoteMcpServer.E2E/AdminUsageTests.cs	TOR_08_nFpaAG7_total_footer_row	73	system	TOR-08-nFpaAG7	keep	Total footer row sums Spent ($38.06) and Clips (426)
+test	tests/PeakMediaRemoteMcpServer.E2E/AdminUsageTests.cs	TOR_08_rnr0ApF_empty_month_and_go_to_current_month	89	system	TOR-08-rnr0ApF	keep	Empty month text on Usage; 'Go to current month' returns to 2026-11 table
+test	tests/PeakMediaRemoteMcpServer.E2E/AdminUsageTests.cs	TOR_08_S8MYBHC_error_state_and_working_retry	113	system	TOR-08-S8MYBHC	keep	Usage error text with storage fault, Retry button reloads the table
+test	tests/PeakMediaRemoteMcpServer.E2E/AdminUsageTests.cs	Loading_state_shows_within_one_second	138	system	TOR-09-upSE1xN	cite	loading state on Usage (S-02); cite TOR-09-upSE1xN
+test	tests/PeakMediaRemoteMcpServer.E2E/AdminUsageTests.cs	Table_collapses_to_labelled_rows_at_320px_without_horizontal_scroll	153	system	TOR-09-cTG2frO (in part)	cite	320 px on Usage (S-02), horizontal scroll only; cite TOR-09-cTG2frO (in part)
+test	tests/PeakMediaRemoteMcpServer.E2E/FocusAndContrastTests.cs	TOR_09_qu5yesw_every_focused_control_shows_a_focus_indicator_and_is_not_hidden_behind_the_header	45	system	TOR-09-qu5yesw	keep	My Usage (S-01) at 1024x480: Shift+Tab through every control; each has outline/box-shadow change, inside viewport, not under header
+test	tests/PeakMediaRemoteMcpServer.E2E/FocusAndContrastTests.cs	TOR_09_BLJrVJ6_text_contrast_meets_the_minimum_in_light_and_dark	128	system	TOR-09-BLJrVJ6	keep	My Usage (S-01) every visible text element contrast >= 4.5:1 (3:1 large) in light and dark
+test	tests/PeakMediaRemoteMcpServer.E2E/FocusAndContrastTests.cs	TOR_09_BLJrVJ6_admin_usage_and_cache_text_contrast_in_light_and_dark	155	system	TOR-09-BLJrVJ6	keep	same requirement on other screens (Usage, Cache): a distinct case of a requirement that holds on every screen
+test	tests/PeakMediaRemoteMcpServer.E2E/MyUsageTests.cs	TOR_08_v8yv7CR_stat_cards_show_the_callers_own_figures	15	system	TOR-08-v8yv7CR	keep	My Usage stat cards $12.34, $25.00, $12.66, 40, 9, reset time; other user's email absent from page
+test	tests/PeakMediaRemoteMcpServer.E2E/MyUsageTests.cs	TOR_08_TZrQMGu_month_select_shows_the_picked_months_figures	47	system	TOR-08-TZrQMGu	keep	Month select 2026-10 shows $4.00 Spent
+test	tests/PeakMediaRemoteMcpServer.E2E/MyUsageTests.cs	TOR_08_0OVqiet_over_quota_notice_names_spend_quota_and_reset	68	system	TOR-08-0OVqiet	keep	Quota notice text with $25.32 of $25.00 and reset 2026-12-01 00:00 UTC
+test	tests/PeakMediaRemoteMcpServer.E2E/MyUsageTests.cs	TOR_08_6kh4CnB_go_to_current_month_returns_to_the_current_month	86	system	TOR-08-6kh4CnB	keep	Empty 2026-09 then Go to current month returns to 2026-11 with six cards
+test	tests/PeakMediaRemoteMcpServer.E2E/MyUsageTests.cs	TOR_08_rxZtbxT_retry_after_a_failed_load_shows_the_figures	111	system	TOR-08-rxZtbxT	keep	Failed load error text, Retry shows $1.25 and error gone
+test	tests/PeakMediaRemoteMcpServer.E2E/RolesTests.cs	TOR_08_XOxyf4r_non_admin_sees_only_the_my_usage_link	9	system	TOR-08-XOxyf4r	keep	Non-admin: nav has My usage; no Usage/Cache links, no /admin hrefs, no aria-disabled links
+test	tests/PeakMediaRemoteMcpServer.E2E/RolesTests.cs	TOR_08_XOxyf4r_admin_group_member_sees_the_administrator_links	26	system	TOR-08-XOxyf4r (in part)	delete:duplicate-case	checks TOR-08-D1L4ilb's case (admin sees Usage and Cache), which AdminNavTests.cs::TOR_08_D1L4ilb_admin_sees_exactly_my_usage_usage_and_cache checks fully; TOR-08-XOxyf4r kept by RolesTests.cs::TOR_08_XOxyf4r_non_admin_sees_only_the_my_usage_link
+test	tests/PeakMediaRemoteMcpServer.E2E/RolesTests.cs	TOR_08_iCZ63da_every_admin_address_answers_403_not_authorized_without_other_users_data	40	system	TOR-08-iCZ63da	keep	Non-admin on /admin, /admin/cache, /admin/users/{id}: HTTP 403, Not Authorized text, link, no other user's email or $ amounts
+test	tests/PeakMediaRemoteMcpServer.E2E/RolesTests.cs	TOR_08_Z8HzUrl_go_to_my_usage_link_leads_from_not_authorized_to_my_usage	67	system	TOR-08-Z8HzUrl	keep	Go to My usage link from Not Authorized lands on / with My usage h1
+test	tests/PeakMediaRemoteMcpServer.E2E/SignInTests.cs	TOR_08_7gPJfwq_no_session_is_redirected_to_the_provider_before_any_usage_is_sent	9	system	TOR-08-7gPJfwq	keep	No-cookie GET / is a redirect to the provider authorization endpoint with no usage in body; browser makes one provider request
+test	tests/PeakMediaRemoteMcpServer.E2E/SignInTests.cs	TOR_08_RiNk9re_sign_in_lands_on_my_usage_with_email_sign_out_and_version_footer	41	system	TOR-08-RiNk9re	keep	After sign-in: URL /, My usage h1, email and Sign out in header, version footer
+test	tests/PeakMediaRemoteMcpServer.E2E/SignInTests.cs	TOR_08_F0Gau1p_sign_out_shows_signed_out_and_ends_the_browser_session	59	system	TOR-08-F0Gau1p	keep	Sign out goes to /signed-out with text and Sign in link; opening / again redirects to provider
+test	tests/PeakMediaRemoteMcpServer.E2E/SignInTests.cs	TOR_08_qmHrQZN_sign_in_link_on_signed_out_starts_a_new_sign_in	88	system	TOR-08-qmHrQZN	keep	Sign in link on Signed Out navigates through provider authorization endpoint and lands on My usage
+test	tests/PeakMediaRemoteMcpServer.E2E/ThemeTests.cs	TOR_08_fX9XW5F_dark_theme_applies_the_dark_class_changes_the_background_and_survives_reload	7	system	TOR-08-fX9XW5F	keep	Theme select offers Light/Dark/System; dark sets html.dark, changes background, persists on reload; System returns to light
+test	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs	TOR_08_sfJ3IWh_email_link_on_usage_opens_user_detail_for_the_month	60	system	TOR-08-sfJ3IWh	keep	Email link on Usage opens User Detail with h1 email, same month, requests table
+test	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs	TOR_08_wX5QWUB_back_to_usage_and_breadcrumb_return_to_usage	81	system	TOR-08-wX5QWUB	keep	Empty-state 'Back to Usage' link and the Usage breadcrumb both return to Usage h1
+test	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs	TOR_08_JeFRxDI_one_row_per_clip_newest_first_without_the_text	100	system	TOR-08-JeFRxDI (in part)	keep	its no-text check cannot fail (the Given sends no narration text); the convert of TOR-08-JeFRxDI extends it
+test	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs	TOR_08_i1syL2k_subtitle_summarizes_the_month	123	system	TOR-08-i1syL2k	keep	Subtitle contains 2026-11, $25.32 of $25.00, OVER, 400 clips, 25% cache hits
+test	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs	TOR_08_iUG0WAC_current_quota_and_the_default	142	system	TOR-08-iUG0WAC	keep	Quota input 25.00 and text 'the default' for user without override
+test	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs	TOR_08_MCIZVXn_month_select_shows_that_months_rows	157	system	TOR-08-MCIZVXn	keep	Month select 2026-10 shows 2 rows instead of 5
+test	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs	TOR_08_QNNE1fW_save_sets_the_quota_and_confirms_in_text	176	system	TOR-08-QNNE1fW	keep	Enter 60, Save: confirmation text, quota shown by my_usage reader is $60.00, current-quota text; dialog text with storage fault
+test	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs	TOR_08_bjHma3b_save_failure_is_reported_and_the_amount_kept	200	system	TOR-08-bjHma3b	keep	Storage fault on Save: failure text, entered 60 kept, stored quota still $25.00
+test	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs	TOR_09_RA5qSsd_invalid_amount_is_named_next_to_the_field_and_focused	220	system	TOR-09-RA5qSsd	keep	Quota -5: aria-invalid, described-by text naming problem and fix, focus on input, stored quota unchanged
+test	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs	TOR_09_TpkiHjX_saving_shows_progress_within_one_second_and_disables_save	241	system	TOR-09-TpkiHjX	keep	3 s delayed Save: role=status 'Saving...' within 1 s, Save disabled, re-enabled after
+test	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs	TOR_09_pQcPvui_fields_have_associated_labels	262	system	TOR-09-pQcPvui	keep	Quota textbox and Month combobox have accessible names and ids; clicking label focuses input
+test	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs	TOR_08_6Vzjnrg_use_default_clears_the_override	280	system	TOR-08-6Vzjnrg	keep	Use default... then confirm: reset text, stored quota $25.00, input 25.00
+test	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs	TOR_09_do58nOS_confirmation_defaults_to_cancel_and_escape_cancels	299	system	TOR-09-do58nOS	keep	Dialog text, first button Cancel focused, Escape closes, quota still $60.00
+test	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs	TOR_09_YFn4LMC_dialog_takes_keeps_and_returns_focus	325	system	TOR-09-YFn4LMC	keep	Keyboard only: open dialog, focus inside, 4 Tabs stay inside, Escape returns focus to trigger
+test	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs	TOR_09_GFQ80Xs_reduced_motion_opens_the_dialog_instantly	406	system	TOR-09-GFQ80Xs	keep	With reduce-motion, dialog fully visible within 50 ms and animation/transition durations <= 0.01 s on dialog and overlay
+test	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs	TOR_09_dty904j_empty_state_keeps_the_quota_form	439	system	TOR-09-dty904j	keep	User Detail empty state text, quota input, Save, Back to Usage
+test	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs	TOR_09_CYbsdon_error_state_with_retry_and_TOR_08_bydYtvm_retry_reloads	457	system	TOR-09-CYbsdon,TOR-08-bydYtvm	keep	User Detail error text and Retry; Retry reloads requests table after fault cleared
+test	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs	TOR_08_bydYtvm_retry_after_a_failed_load_shows_the_requests_table	483	system	TOR-08-bydYtvm	delete:duplicate-case	same case as UserDetailTests.cs::TOR_09_CYbsdon_error_state_with_retry_and_TOR_08_bydYtvm_retry_reloads
+test	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs	TOR_09_9irho1R_titles_TOR_09_hdlqc7J_single_h1_and_TOR_09_PVdyo7H_current_nav_item	503	system	TOR-09-9irho1R,TOR-09-hdlqc7J,TOR-09-PVdyo7H	keep	My Usage and User Detail: document title, one visible h1 matching, one aria-current nav item
+test	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs	TOR_09_7aP7tWP_keyboard_reaches_every_control_in_order_and_wraps	531	system	TOR-09-7aP7tWP	keep	User Detail: Tab order nav, Sign out, breadcrumb, month, quota, Save, Use default; wraps; Enter on Save submits
+test	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs	TOR_09_cTG2frO_my_usage_and_user_detail_fit_320px	644	system	TOR-09-cTG2frO	keep	At 320 px My Usage and User Detail: scrollWidth, controls inside viewport, no control overlap
+test	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs	TOR_09_1DjTmDv_my_usage_and_user_detail_at_200_percent_zoom	662	system	TOR-09-1DjTmDv	keep	640 px viewport at device scale 2: scrollWidth, controls in viewport, no clipped table cells (My Usage, User Detail)
+test	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs	TOR_09_P5YL2JO_control_boundaries_and_focus_rings_reach_3_to_1_in_light_and_dark	738	system	TOR-09-P5YL2JO	keep	User Detail quota input, Month select, Save: border and focus ring contrast >= 3:1 in light and dark
+test	tests/PeakMediaRemoteMcpServer.E2E/UxStatesTests.cs	TOR_09_upSE1xN_loading_text_within_one_second_and_no_figures_until_loaded	12	system	TOR-09-upSE1xN	keep	My Usage with 3 s delay: loading text within 1 s, no stat value until loaded
+test	tests/PeakMediaRemoteMcpServer.E2E/UxStatesTests.cs	TOR_09_9Orj70T_empty_month_says_so_with_the_quota_and_a_current_month_button	38	system	TOR-09-9Orj70T	keep	My Usage empty month text with quota, Go to current month button, no loading text
+test	tests/PeakMediaRemoteMcpServer.E2E/UxStatesTests.cs	TOR_09_gadlg25_failed_load_shows_the_error_and_retry_and_no_figures	56	system	TOR-09-gadlg25	keep	My Usage error text, Retry, zero stat cards
+test	tests/PeakMediaRemoteMcpServer.E2E/UxStatesTests.cs	TOR_09_ZbKGrFs_populated_state_shows_six_cards_and_no_other_state_text	75	system	TOR-09-ZbKGrFs	keep	My Usage six labelled cards, no loading/empty/error text
+test	tests/PeakMediaRemoteMcpServer.E2E/UxStatesTests.cs	TOR_09_NtBVF41_cancel_is_offered_after_ten_seconds_and_stops_the_load	99	system	TOR-09-NtBVF41	keep	15 s delay: Cancel next to loading text after 10 s, click removes loading text, shows 'Loading was cancelled.' and Retry
+helper	tests/PeakMediaRemoteMcpServer.E2E/BrowserFixture.cs	*	-	-	-	helper	xUnit fixture: one headless Chromium for the run, NewPageAsync context factory, DashboardCollection
+helper	tests/PeakMediaRemoteMcpServer.E2E/DashboardHost.cs	*	-	-	-	helper	Starts the real gateway (Kestrel, temp SQLite, fixed FakeTimeProvider, stub OIDC issuer); browser sign-in, seed usage/quota/cache/evictions, storage fault switch
+helper	tests/PeakMediaRemoteMcpServer.E2E/GlobalUsings.cs	*	-	-	-	helper	Global usings for the E2E project
+helper	tests/PeakMediaRemoteMcpServer.E2E/PeakMediaRemoteMcpServer.E2E.csproj	*	-	-	-	helper	Project file for the E2E tests
+helper	tests/StubAuthorizationServer/StubOidcIssuer.cs	*	-	-	-	helper	Stub OIDC issuer (in place of Okta): authorize, token, JWKS, groups claim; used by DashboardHost, StubSignIn and system-level host tests
+helper	tests/StubAuthorizationServer/GlobalUsings.cs	*	-	-	-	helper	Global usings for the stub issuer project
+helper	tests/StubAuthorizationServer/PeakMediaStubAuthorizationServer.csproj	*	-	-	-	helper	Project file for the stub issuer
+helper	tests/StubSignIn/Program.cs	*	-	-	-	helper	Console tool for build.py smoke: runs the stub issuer and signs in to a running gateway through the real broker flow (not a test)
+helper	tests/StubSignIn/GlobalUsings.cs	*	-	-	-	helper	Global usings for the StubSignIn project
+helper	tests/StubSignIn/PeakMediaStubSignIn.csproj	*	-	-	-	helper	Project file for StubSignIn
+test	tests/manual/TOR-02-hKpbfCf.md	*	-	checklist	TOR-02-hKpbfCf	keep	Real Okta sign-in via claude mcp add --transport http: connected, no client ID prompt, log shows 'Sign-in completed with role admin/user', no secrets in log; unassigned user refused
+test	tests/manual/TOR-08-nLHs0pq.md	*	-	checklist	TOR-08-nLHs0pq	keep	Real Okta admin-group member lands on My Usage with My usage, Usage, Cache links; non-admin sees My usage only
+helper	tests/PeakMediaRemoteMcpServer.Tests/GatewayTestHost.cs	*	-	-	-	helper	in-process gateway on TestServer (Program.BuildApp, temp SQLite db, stub OIDC issuer, fake OpenRouter) plus CountRowsAsync DB reader
+helper	tests/PeakMediaRemoteMcpServer.Tests/GatewayProcess.cs	*	-	-	-	helper	launches the built gateway as a child process on a free port via ServerProcess; env builder, /version readiness poll
+helper	tests/PeakMediaRemoteMcpServer.Tests/TestSignIn.cs	*	-	-	-	helper	real broker sign-in flow (register, authorize, stub OIDC, callback, token, refresh, MCP initialize); no bypass
+helper	tests/PeakMediaRemoteMcpServer.Tests/GlobalUsings.cs	*	-	-	-	helper	global using directives
+test	tests/PeakMediaRemoteMcpServer.Tests/ClientIntegrationDocTests.cs	TOR_07_LaYp8xj_doc_names_arguments_result_fields_and_cache_key_rule	14	system	TOR-07-LaYp8xj (in part)	keep	decision 7: TOR-07 has no system level: settled by the client-integration step
+test	tests/PeakMediaRemoteMcpServer.Tests/ClientIntegrationDocTests.cs	TOR_07_1XYMIbC_doc_states_selection_order_and_no_fallback_after_error	56	static	TOR-07-1XYMIbC	keep	decision 7: TOR-07 has no system level: settled by the client-integration step; static-file test
+test	tests/PeakMediaRemoteMcpServer.Tests/ClientIntegrationDocTests.cs	TOR_07_8MvsuuM_doc_describes_download_into_cache	71	static	TOR-07-8MvsuuM	keep	decision 7: TOR-07 has no system level: settled by the client-integration step; static-file test
+test	tests/PeakMediaRemoteMcpServer.Tests/ClientIntegrationDocTests.cs	TOR_07_akAqnvh_doc_gives_claude_mcp_add_commands_and_stdio_variables	89	static	TOR-07-akAqnvh	keep	decision 7: TOR-07 has no system level: settled by the client-integration step; static-file test
+test	tests/PeakMediaRemoteMcpServer.Tests/GatewayBrokerProcessTests.cs	Real_process_sign_in_opens_mcp_and_logs_no_secrets	10	system	TOR-02-QFiwMY7 (in part), TOR-01-x5DXvRT (in part)	recite	recite TOR-01-p6jE1nT -> TOR-01-x5DXvRT (in part): it reads no serverInfo.version, and checks that no secret reaches the log
+test	tests/PeakMediaRemoteMcpServer.Tests/GatewayLoggingProcessTests.cs	First_record_on_stderr_and_in_log_file_is_startup_line	9	system	TOR-01-0wIkgxQ	keep	real gateway process; first stderr record and first record of the day's log file match the startup pattern
+test	tests/PeakMediaRemoteMcpServer.Tests/GatewayLoggingProcessTests.cs	Every_stderr_record_matches_format	47	system	TOR-01-VoM1MJ7	keep	real gateway process; after GET /version every stderr record matches the plain-text log format
+test	tests/PeakMediaRemoteMcpServer.Tests/GatewayLoggingProcessTests.cs	Daily_file_named_with_utc_date_contains_startup_line	71	system	TOR-01-hKj2s2e (in part)	recite	recite superseded TOR-01-mDo59qy -> TOR-01-hKj2s2e (in part: the Logging:File:Enabled=false branch is untested; epic 7FjXrOd builds it)
+test	tests/PeakMediaRemoteMcpServer.Tests/GatewayLoggingProcessTests.cs	Stdout_is_empty_after_version_and_unauthenticated_mcp	113	system	TOR-01-9QIaBsB	keep	real gateway process; after GET /version and unauthenticated GET /mcp (401) stdout is empty and stderr holds the startup record
+test	tests/PeakMediaRemoteMcpServer.Tests/GatewayStartupRefusalTests.cs	Refuses_when_McpAuth_disabled	9	system	TOR-01-2lmaDWE	keep	real gateway process with McpAuth__Enabled=false: non-zero exit, stated message on stderr, GET /version never answered
+test	tests/PeakMediaRemoteMcpServer.Tests/GatewayStartupRefusalTests.cs	Refuses_when_broker_secret_unset	23	system	TOR-01-EzMqmjt	keep	real gateway process without Broker__UpstreamClientSecret: non-zero exit, stated message on stderr, /version unanswered
+test	tests/PeakMediaRemoteMcpServer.Tests/GatewayStartupRefusalTests.cs	Refuses_when_openrouter_key_unset	39	system	TOR-01-a1AeUH3	keep	real gateway process without OpenRouter__ApiKey: non-zero exit, stated message on stderr, /version unanswered
+file	tests/PeakMediaRemoteMcpServer.Tests/GatewayStartupValidatorTests.cs	*	-	below	-	delete:orphan	only if decision 2 is Drop; 8 tests; calls GatewayStartupValidator directly; 3 of its 8 cases are checked through the real process by GatewayStartupRefusalTests.cs; the other 5 match no requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/McpGateTests.cs	Mcp_without_token_is_401	11	system	TOR-02-8R5ouns (in part)	delete:duplicate-case	same case as ResourceServerGateTests.cs::TOR_02_8R5ouns_unauthenticated_initialize_is_401_with_resource_metadata, which also checks the header
+test	tests/PeakMediaRemoteMcpServer.Tests/McpGateTests.cs	Mcp_with_unverifiable_bearer_is_401	21	system	TOR-02-NwWTAqU (in part)	cite	unsigned (alg none) token: a distinct malformed-token case; cite TOR-02-NwWTAqU (in part, no header check)
+test	tests/PeakMediaRemoteMcpServer.Tests/McpGateTests.cs	Other_methods_without_token_are_401	40	system	-	delete:orphan	only if decision 1 is Drop; GET and DELETE /mcp without a token; no requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/ResourceServerGateTests.cs	TOR_02_8R5ouns_unauthenticated_initialize_is_401_with_resource_metadata	8	system	TOR-02-8R5ouns	keep	initialize without Authorization -> 401, WWW-Authenticate resource_metadata ends /.well-known/oauth-protected-resource
+test	tests/PeakMediaRemoteMcpServer.Tests/ResourceServerGateTests.cs	TOR_02_eXSTt0Q_protected_resource_metadata_names_gateway	23	system	TOR-02-eXSTt0Q	keep	GET /.well-known/oauth-protected-resource -> 200, resource = G/mcp, authorization_servers contains G
+test	tests/PeakMediaRemoteMcpServer.Tests/ResourceServerGateTests.cs	TOR_02_NwWTAqU_rejects_expired_malformed_and_foreign_tokens	42	system	TOR-02-NwWTAqU	keep	initialize with expired, malformed and foreign-key token (Theory, 3 cases) -> 401 with WWW-Authenticate
+test	tests/PeakMediaRemoteMcpServer.Tests/ResourceServerGateTests.cs	TOR_02_GIUxnmc_header_and_query_identity_is_ignored	61	system	TOR-02-GIUxnmc	keep	POST /mcp?user=... with X-User header and no Authorization -> 401
+test	tests/PeakMediaRemoteMcpServer.Tests/SecretsInLogTests.cs	TOR_01_x5DXvRT_secrets_are_not_in_stderr_or_log_files	16	system	TOR-01-x5DXvRT	keep	real gateway process + stub OIDC + fake OpenRouter: sign in, one synthesize_narration; OpenRouter key and OIDC secret absent from stderr and logs/ (Then read from stderr/log files)
+test	tests/PeakMediaRemoteMcpServer.Tests/SecretsInLogTests.cs	TOR_03_A312w2t_rejected_key_is_not_revealed_in_result_or_log	31	system	TOR-03-A312w2t	keep	real gateway process, fake OpenRouter answers 401: tool result is the stated ERROR text without the key; key absent from stderr and logs/
+test	tests/PeakMediaRemoteMcpServer.Tests/SignedInHandshakeTests.cs	TOR_01_p6jE1nT_signed_in_initialize_reports_version_endpoint_version	8	system	TOR-01-p6jE1nT	keep	signed-in initialize: serverInfo.name PeakMediaRemoteMcpServer and version equals GET /version
+test	tests/PeakMediaRemoteMcpServer.Tests/VersionEndpointTests.cs	Get_version_without_credentials_returns_name_and_semver	8	system	TOR-01-9TZEFBD	keep	GET /version with no Authorization or cookie -> 200, JSON name and semver
+test	tests/PeakMediaRemoteMcpServer.Tests/StorageBootstrapTests.cs	Fresh_path_creates_database_with_schema_version_table	6	below	-	convention	decision 6: database location (CLAUDE.md Important Reminders)
+test	tests/PeakMediaRemoteMcpServer.Tests/StorageBootstrapTests.cs	Relative_path_resolves_against_content_root	25	below	-	convention	decision 6: database location (CLAUDE.md Important Reminders)
+test	tests/PeakMediaRemoteMcpServer.Tests/StorageBootstrapTests.cs	Unwritable_path_falls_back_to_temp_with_warning	35	below	-	convention	decision 6: unwritable-directory fallback (CLAUDE.md Important Reminders); may not run on Windows
+test	tests/PeakMediaRemoteMcpServer.Tests/StorageBootstrapTests.cs	Fault_switch_fail_is_honored_outside_production	46	below	-	delete:orphan	test seam called directly; not named in CLAUDE.md
+test	tests/PeakMediaRemoteMcpServer.Tests/StorageBootstrapTests.cs	Fault_switch_delay_is_parsed	58	below	-	delete:orphan	test seam called directly
+test	tests/PeakMediaRemoteMcpServer.Tests/StorageBootstrapTests.cs	Fault_switch_is_ignored_in_production_with_warning	67	below	-	delete:orphan	test seam called directly; capture suggestion: /peak-workflow:capture-requirements the gateway ignores the test fault switch in production
+test	tests/PeakMediaRemoteMcpServer.Tests/StorageBootstrapTests.cs	Gateway_host_creates_its_database_at_startup	78	system	-	convention	decision 6: database at Storage:DatabasePath (CLAUDE.md Important Reminders)
+file	tests/PeakMediaRemoteMcpServer.Tests/ToolErrorFormatterTests.cs	*	-	below	-	convention	decision 5: 2 tests; error-message format and Bearer-token redaction (Tool Hygiene error message standard)
+file	tests/PeakMediaRemoteMcpServer.Tests/UtcDailyFileSinkTests.cs	*	-	below	-	delete:orphan	2 tests; builds the log sink directly; the UTC-dated daily file stays checked through the real process
+test	tests/PeakMediaRemoteMcpServer.Tests/Auth/AccessRuleTests.cs	Owner_can_access_own_record	9	below	-	convention	decision 4: access rule unit test (Security Baseline)
+test	tests/PeakMediaRemoteMcpServer.Tests/Auth/AccessRuleTests.cs	Other_user_cannot_access_record	15	below	-	convention	decision 4: access rule unit test (Security Baseline)
+test	tests/PeakMediaRemoteMcpServer.Tests/Auth/AccessRuleTests.cs	Admin_can_access_any_record	22	below	-	convention	decision 4: access rule unit test (Security Baseline)
+test	tests/PeakMediaRemoteMcpServer.Tests/Auth/AccessRuleTests.cs	Principal_without_sub_is_not_a_caller	29	below	-	convention	decision 4: access rule unit test (Security Baseline)
+test	tests/PeakMediaRemoteMcpServer.Tests/Auth/AccessRuleTests.cs	Unauthenticated_principal_is_not_a_caller	39	below	-	convention	decision 4: no sign-in bypass (Security Baseline)
+test	tests/PeakMediaRemoteMcpServer.Tests/Auth/AccessRuleTests.cs	Groups_are_read_from_a_configured_claim_name	48	system	-	delete:orphan	only if decision 1 is Drop; admin role from a configured groups claim; no requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Auth/AccessRuleTests.cs	Role_claim_follows_the_admin_group_at_sign_in	65	system	-	delete:orphan	only if decision 1 is Drop; role claim follows the admin group at sign-in and refresh; no requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Broker/AuthorizeAndCallbackTests.cs	TOR_02_PosyPLa_authorize_redirects_to_oidc_sign_in	8	system	TOR-02-PosyPLa	keep	/authorize -> 302 to the stub OIDC authorization endpoint; redirect_uri = G/oauth/callback; also client_id, S256, nonce
+test	tests/PeakMediaRemoteMcpServer.Tests/Broker/AuthorizeAndCallbackTests.cs	TOR_02_DU3EQVF_authorize_without_code_challenge_is_invalid_request	27	system	TOR-02-DU3EQVF	keep	/authorize without code_challenge: no OIDC request, redirect to client with error invalid_request
+test	tests/PeakMediaRemoteMcpServer.Tests/Broker/AuthorizeAndCallbackTests.cs	TOR_02_KmwGCjA_refused_sign_in_issues_no_code_or_token	45	system	TOR-02-KmwGCjA	keep	provider refuses with access_denied: client redirect has error and state, no code; no code, refresh token or user row (Then read from the database)
+test	tests/PeakMediaRemoteMcpServer.Tests/Broker/AuthorizeAndCallbackTests.cs	Callback_without_the_consent_cookie_is_403	71	system	-	delete:orphan	only if decision 1 is Drop; sign-in safeguard; no requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Broker/AuthorizeAndCallbackTests.cs	Callback_with_unknown_state_is_400	86	system	-	delete:orphan	only if decision 1 is Drop; sign-in safeguard; no requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Broker/AuthorizeAndCallbackTests.cs	Authorize_with_unregistered_redirect_is_a_bare_400_not_a_redirect	96	system	-	delete:orphan	only if decision 1 is Drop; sign-in safeguard; no requirement
+file	tests/PeakMediaRemoteMcpServer.Tests/Broker/BrokerStorageTests.cs	*	-	below	-	delete:orphan	7 tests; broker stores called directly
+test	tests/PeakMediaRemoteMcpServer.Tests/Broker/DiscoveryAndRegistrationTests.cs	TOR_02_VOsRKOw_authorization_server_metadata_lists_endpoints_and_S256	7	system	TOR-02-VOsRKOw	keep	GET /.well-known/oauth-authorization-server -> 200, authorize/token/register endpoints under G, S256
+test	tests/PeakMediaRemoteMcpServer.Tests/Broker/DiscoveryAndRegistrationTests.cs	TOR_02_Mb6PQo5_register_loopback_client_returns_201_with_client_id	24	system	TOR-02-Mb6PQo5	keep	POST /register with loopback redirect URI -> 201, client_id, redirect_uris echoed, also client_secret non-empty
+test	tests/PeakMediaRemoteMcpServer.Tests/Broker/DiscoveryAndRegistrationTests.cs	Register_rejects_non_loopback_redirect	44	system	-	delete:orphan	only if decision 1 is Drop; sign-in safeguard; no requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Broker/DiscoveryAndRegistrationTests.cs	Register_accepts_redirect_listed_in_AllowedRedirectUris	58	system	-	delete:orphan	only if decision 1 is Drop; sign-in safeguard; no requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Broker/DiscoveryAndRegistrationTests.cs	Jwks_publishes_the_public_signing_key	73	system	-	delete:orphan	only if decision 1 is Drop; sign-in safeguard; no requirement
+file	tests/PeakMediaRemoteMcpServer.Tests/Broker/RedirectUriValidatorTests.cs	*	-	below	-	delete:orphan	3 tests; validator called directly; the same rules are checked through /register and /authorize (decision 1 tests)
+test	tests/PeakMediaRemoteMcpServer.Tests/Broker/TokenEndpointTests.cs	TOR_02_QFiwMY7_successful_sign_in_returns_code_and_tokens_that_open_mcp	9	system	TOR-02-QFiwMY7	keep	full sign-in: client redirect with code and state xyz, /token 200 with access and refresh token, initialize with the token succeeds
+test	tests/PeakMediaRemoteMcpServer.Tests/Broker/TokenEndpointTests.cs	TOR_02_x3ci8yI_wrong_code_verifier_is_invalid_grant	42	system	TOR-02-x3ci8yI	keep	/token with a different verifier -> 400 invalid_grant, no access_token
+test	tests/PeakMediaRemoteMcpServer.Tests/Broker/TokenEndpointTests.cs	TOR_02_kx8Nl0i_refresh_token_issues_new_working_access_token	61	system	TOR-02-kx8Nl0i	keep	/token refresh_token grant -> 200, new access token that opens /mcp
+test	tests/PeakMediaRemoteMcpServer.Tests/Broker/TokenEndpointTests.cs	Authorization_code_is_single_use	79	system	-	delete:orphan	only if decision 1 is Drop; sign-in safeguard; no requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Broker/TokenEndpointTests.cs	Old_refresh_token_is_rejected_after_rotation	97	system	-	delete:orphan	only if decision 1 is Drop; sign-in safeguard; no requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Broker/TokenEndpointTests.cs	Wrong_client_secret_is_invalid_client	111	system	-	delete:orphan	only if decision 1 is Drop; sign-in safeguard; no requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Broker/TokenEndpointTests.cs	Upstream_exchange_uses_client_secret_basic_and_pkce	129	system	-	delete:orphan	only if decision 1 is Drop; sign-in safeguard; no requirement
+helper	tests/PeakMediaRemoteMcpServer.Tests/Narration/NarrationClient.cs	*	-	-	-	helper	MCP/HTTP client over GatewayTestHost + FakeOpenRouter + stub OIDC + FakeTimeProvider; signs in through TestSignIn
+helper	tests/PeakMediaRemoteMcpServer.Tests/Narration/LiveOpenRouterFactAttribute.cs	*	-	-	-	helper	custom [Fact] attribute; skips unless PEAK_MEDIA_LIVE_OPENROUTER_API_KEY is set
+helper	tests/PeakMediaRemoteMcpServer.Tests/Usage/UsageSeed.cs	*	-	-	-	helper	seeds usage and quota through UsageStore/QuotaStore at the gateway clock; reads users table for subject (arrange only)
+file	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/AdminRoleMappingTests.cs	*	-	below	TOR-08-XOxyf4r (in part),TOR-08-iCZ63da (in part)	delete:below-level	2 tests; called directly; TOR-08-XOxyf4r and TOR-08-iCZ63da kept by RolesTests.cs
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/AdminUsageServiceTests.cs	TOR_08_kX399h8_rows_sorted_by_spent_highest_first	30	below	TOR-08-kX399h8 (in part)	delete:below-level	service or store called directly; the dashboard tests check this requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/AdminUsageServiceTests.cs	TOR_08_nzR0l2p_spend_reaching_quota_is_over	50	below	TOR-08-nzR0l2p (in part)	delete:below-level	service or store called directly; the dashboard tests check this requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/AdminUsageServiceTests.cs	TOR_08_nFpaAG7_total_sums_the_month	73	below	TOR-08-nFpaAG7 (in part)	delete:below-level	service or store called directly; the dashboard tests check this requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/AdminUsageServiceTests.cs	TOR_08_rnr0ApF_month_without_usage_has_no_rows	93	below	TOR-08-rnr0ApF (in part)	delete:below-level	service or store called directly; the dashboard tests check this requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/AdminUsageServiceTests.cs	TOR_08_S8MYBHC_fault_switch_fails_the_read	107	below	TOR-08-S8MYBHC (in part)	delete:below-level	service or store called directly; the dashboard tests check this requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/AdminUsageServiceTests.cs	Non_admin_is_refused_and_sees_no_data	121	below	-	convention	decision 4: access rule at the service (Security Baseline)
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/CacheStatsReaderTests.cs	TOR_08_VHkMu93_cache_figures	60	below	TOR-08-VHkMu93 (in part)	delete:below-level	service or store called directly; the dashboard tests check this requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/CacheStatsReaderTests.cs	TOR_08_5ZEXDBu_empty_cache_has_no_clips	81	below	TOR-08-5ZEXDBu (in part)	delete:below-level	service or store called directly; the dashboard tests check this requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/CacheStatsReaderTests.cs	TOR_08_NeOMGCI_fault_switch_fails_the_read	95	below	TOR-08-NeOMGCI (in part)	delete:below-level	service or store called directly; the dashboard tests check this requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/CacheStatsReaderTests.cs	Non_admin_is_refused	109	below	-	convention	decision 4: access rule at the service (Security Baseline)
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/DashboardUsageServiceTests.cs	TOR_08_v8yv7CR_dashboard_figures_equal_my_usage_for_the_same_caller	16	below	TOR-08-v8yv7CR (in part)	delete:below-level	service or store called directly; the dashboard tests check this requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/DashboardUsageServiceTests.cs	TOR_08_TZrQMGu_each_month_returns_its_own_spend	48	below	TOR-08-TZrQMGu (in part)	delete:below-level	service or store called directly; the dashboard tests check this requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/DashboardUsageServiceTests.cs	Unlisted_month_and_signed_out_principal_are_refused	69	below	-	convention	decision 4: access rule at the service (Security Baseline)
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/QuotaStoreEditingTests.cs	TOR_08_iUG0WAC_no_override_reads_the_default	15	below	TOR-08-iUG0WAC (in part)	delete:below-level	service or store called directly; the dashboard tests check this requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/QuotaStoreEditingTests.cs	TOR_08_QNNE1fW_set_override_applies_to_next_my_usage	28	below	TOR-08-QNNE1fW (in part)	delete:below-level	service or store called directly; the dashboard tests check this requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/QuotaStoreEditingTests.cs	TOR_08_6Vzjnrg_clear_override_restores_the_default	42	below	TOR-08-6Vzjnrg (in part)	delete:below-level	service or store called directly; the dashboard tests check this requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/QuotaStoreEditingTests.cs	TOR_09_RA5qSsd_negative_and_non_admin_changes_are_refused	57	below	TOR-09-RA5qSsd (in part)	delete:below-level	service or store called directly; the dashboard tests check this requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/ShellServedTests.cs	Version_and_mcp_gate_are_unchanged_by_the_dashboard	8	system	TOR-01-9TZEFBD (in part), TOR-02-8R5ouns (in part)	delete:duplicate-case	same cases as VersionEndpointTests.cs::Get_version_without_credentials_returns_name_and_semver and ResourceServerGateTests.cs::TOR_02_8R5ouns_unauthenticated_initialize_is_401_with_resource_metadata
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/ShellServedTests.cs	Mcp_and_bearer_requests_never_read_the_dashboard_cookie	27	below	-	convention	decision 4: no sign-in bypass: the dashboard cookie never signs in /mcp (Security Baseline)
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/UserDetailServiceTests.cs	TOR_08_JeFRxDI_one_row_per_clip_newest_first_without_text	36	below	TOR-08-JeFRxDI (in part)	convert	below level; the only check that the narration text never reaches User Detail
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/UserDetailServiceTests.cs	TOR_08_i1syL2k_month_summary	56	below	TOR-08-i1syL2k (in part)	delete:below-level	service or store called directly; the dashboard tests check this requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/UserDetailServiceTests.cs	TOR_08_MCIZVXn_rows_of_the_chosen_month	72	below	TOR-08-MCIZVXn (in part)	delete:below-level	service or store called directly; the dashboard tests check this requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/UserDetailServiceTests.cs	TOR_08_sfJ3IWh_admin_only_and_unknown_subject_fails	85	below	TOR-08-sfJ3IWh (in part)	delete:below-level	service or store called directly; the dashboard tests check this requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/UserDetailServiceTests.cs	TOR_08_QNNE1fW_save_confirms_and_applies	103	below	TOR-08-QNNE1fW (in part)	delete:below-level	service or store called directly; the dashboard tests check this requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/UserDetailServiceTests.cs	TOR_09_RA5qSsd_invalid_amount_stores_nothing	123	below	TOR-09-RA5qSsd (in part)	delete:below-level	service or store called directly; the dashboard tests check this requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/UserDetailServiceTests.cs	TOR_08_bjHma3b_storage_failure_reports_and_keeps_quota	137	below	TOR-08-bjHma3b (in part)	delete:below-level	service or store called directly; the dashboard tests check this requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/UserDetailServiceTests.cs	TOR_08_6Vzjnrg_reset_to_default	154	below	TOR-08-6Vzjnrg (in part)	delete:below-level	service or store called directly; the dashboard tests check this requirement
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/UserDetailServiceTests.cs	TOR_08_QNNE1fW_non_admin_cannot_save_or_reset	169	below	-	convention	decision 4: cites TOR-08-QNNE1fW but checks the access rule (Security Baseline), which that requirement does not state
+test	tests/PeakMediaRemoteMcpServer.Tests/Dashboard/UserDetailServiceTests.cs	Display_name_is_the_first_word_of_the_local_part	184	below	-	delete:orphan	copy detail called directly
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/CacheEvictionTests.cs	TOR_04_SGh52Vj_oldest_clip_is_evicted_when_over_limit	39	below	TOR-04-SGh52Vj	convert	eviction pass run by calling CacheEvictor directly
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/CacheEvictionTests.cs	TOR_04_rYFhU7O_cache_hit_refreshes_last_used	64	below	TOR-04-rYFhU7O	convert	eviction pass run by calling CacheEvictor directly
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/CacheEvictionTests.cs	Eviction_removes_the_audio_file_and_its_download_links	82	below	-	delete:orphan	below level; removed with its file by the eviction convert. Not carried over: the evicted clip's file and download links are removed
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/CacheEvictionTests.cs	TOR_08_VHkMu93_each_evicted_clip_is_recorded_in_cache_evictions	105	below	TOR-08-VHkMu93 (in part)	delete:below-level	removed with its file by the eviction convert; TOR-08-VHkMu93 kept by AdminCacheTests.cs::TOR_08_VHkMu93_cache_figures_on_the_stat_cards. Not carried over: the eviction row's owner subject
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/CacheEvictionTests.cs	Expired_download_links_are_kept_24_hours_then_removed	132	below	-	delete:orphan	below level; removed with its file by the eviction convert. Not carried over: expired links are kept 24 hours, then removed
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/CacheKeyTests.cs	TOR_04_lRsfqBV_cache_key_is_sha256_of_model_voice_style_text	9	system	TOR-04-lRsfqBV	keep	cacheKey equals lowercase hex SHA-256 of model NUL voice NUL style NUL text + .wav
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/CacheKeyTests.cs	TOR_04_TgW6vsE_any_difference_in_voice_style_or_text_is_uncached	22	system	TOR-04-TgW6vsE	keep	different voice, style or text gives uncached clips with distinct keys
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/CostLookupTests.cs	Cost_is_read_after_generation_answers_not_found_at_first	8	system	TOR-05-MUV56KT (in part)	recite	recite TOR-03-eKeTzs6 -> TOR-05-MUV56KT (in part): it checks that the real cost is read after the lookup first answers 404
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/CostLookupTests.cs	Cost_is_estimated_from_configured_price_when_generation_never_appears	28	system	TOR-05-dFazrDm (in part)	delete:duplicate-case	same case as ChargingTests.cs::TOR_05_dFazrDm_unreadable_cost_is_charged_at_the_configured_price
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/DownloadTests.cs	TOR_04_DYooFQF_url_serves_wav_without_token_for_15_minutes	7	system	TOR-04-DYooFQF	keep	url serves audio/wav 200 at 1 and 14 minutes without bearer, bytes identical
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/DownloadTests.cs	TOR_04_bIGlR3O_expired_url_answers_410_problem_details	29	system	TOR-04-bIGlR3O	keep	16 minutes later url answers 410, application/problem+json, exact detail text
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/DownloadTests.cs	TOR_04_SqAxPKp_download_tokens_are_not_derived_from_the_clip	49	system	TOR-04-SqAxPKp	keep	two callers' urls for the same cached clip differ, hold no cacheKey, token >= 32 URL-safe chars
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/DownloadTests.cs	TOR_01_B0JJ3Jt_unknown_clip_link_answers_404_problem_details	74	system	TOR-01-B0JJ3Jt	keep	GET /clips/not-a-real-token answers 404 problem+json with title, status, detail
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/FailureRecoveryTests.cs	TOR_03_u0NLjMV_clip_is_retried_once_after_a_503	14	system	TOR-03-u0NLjMV	keep	clip 2 answers 503 once; retried; 2 requests for clip 2, 4 in total, no ERROR
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/FailureRecoveryTests.cs	TOR_03_5607RO5_timeout_names_the_clip_and_stops	30	system	TOR-03-5607RO5	keep	clip 5 never answers: exact ERROR naming clip 5 of 12, 2 requests for clip 5, none for 6-12
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/FailureRecoveryTests.cs	TOR_03_FQcysYo_out_of_credit_is_not_retried	49	system	TOR-03-FQcysYo	keep	402 gives exact out-of-credit ERROR after one request
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/FailureRecoveryTests.cs	TOR_03_A312w2t_rejected_key_message_does_not_contain_key	63	system	TOR-03-A312w2t (in part)	delete:same-level	same outcome as SecretsInLogTests.cs::TOR_03_A312w2t_rejected_key_is_not_revealed_in_result_or_log (real process, also checks the log). Not carried over: the one upstream request carried the key as Bearer
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/FailureRecoveryTests.cs	TOR_04_PXIafcT_retry_pays_only_for_missing_clips	79	system	TOR-04-PXIafcT	keep	after a failure at clip 5 the repeat call serves 1-4 cached at cost 0, 5-12 uncached, 8 requests
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/FailureRecoveryTests.cs	Failure_message_names_clip_and_saved_clips	110	below	-	delete:orphan	calls NarrationService.SpeechFailure directly; TOR-03-5607RO5 and TOR-01-Ji4u6Ta stay checked through the gateway
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/ListVoicesTests.cs	Tools_list_offers_synthesize_narration_list_voices_and_my_usage	7	system	TOR-02-dj60B0R (in part)	delete:duplicate-case	same case as ToolListTests.cs::TOR_02_dj60B0R_every_caller_gets_exactly_the_same_three_tools, which checks it fully
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/ListVoicesTests.cs	TOR_03_Vaata1w_list_voices_lists_allowed_models_and_default	21	system	TOR-03-Vaata1w	keep	list_voices lists the four models with default voice and style-sent, default model, voices; no fake/tone; zero OpenRouter requests
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/LiveOpenRouterTests.cs	Real_openrouter_round_trip_reads_cost_and_caches	18	system	TOR-03-IyOofVh (in part),TOR-03-eKeTzs6 (in part),TOR-04-DYooFQF (in part),TOR-05-MUV56KT (in part),TOR-04-2qCsalR (in part)	keep	real OpenRouter clip: 24 kHz 16-bit mono WAV downloads, real cost > 0, repeat call cached at $0.00 (custom [LiveOpenRouterFact])
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/OpenRouterRequestTests.cs	TOR_03_UYCubxo_uncached_clip_is_requested_as_pcm_with_zero_retention	11	system	TOR-03-UYCubxo	keep	one POST with model, voice, response_format pcm, provider.zdr true, Bearer key
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/OpenRouterRequestTests.cs	TOR_03_Ah5Slpu_style_sent_to_gemini_only	28	system	TOR-03-Ah5Slpu	keep	style sent as instructions to Gemini, none to MAI
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/OpenRouterRequestTests.cs	TOR_03_JKfDgpt_clip_style_overrides_call_style	43	system	TOR-03-JKfDgpt	keep	clip's own style replaces the call style in the upstream request
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/ProgressTests.cs	TOR_03_ehw1xk6_one_progress_notification_per_clip	8	system	TOR-03-ehw1xk6	keep	12 progress notifications 1..12 of 12 before the result; cached and synthesized messages
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/ResultTests.cs	TOR_03_E04hqrD_one_json_block_with_exact_keys	7	system	TOR-03-E04hqrD	keep	one fenced JSON block; entries have exactly the nine keys; cacheKey shape
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/ResultTests.cs	TOR_03_RevSWV4_summary_line_with_counts_cost_and_median_wpm	26	system	TOR-03-RevSWV4	keep	summary line '12 clips · 3 cached · $0.0284 this call · median 127 wpm'
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/ResultTests.cs	TOR_03_J5FXU3j_result_carries_no_audio_bytes	41	system	TOR-03-J5FXU3j	keep	all content items are text, under 20,000 chars, no base64 run
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/SlowClipTests.cs	TOR_03_SVUzauN_slow_clip_is_warned_about	8	system	TOR-03-SVUzauN	keep	clip at 80 wpm vs median 130 gets one warning naming clip, wpm, median, mood-tag hint; none for others
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/SpineTests.cs	TOR_03_IyOofVh_spine_of_12_clips_in_one_call_without_caller_key	8	system	TOR-03-IyOofVh	keep	12 entries in order, uncached, each url downloads a WAV, upstream used gateway key
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/StdioContractTests.cs	TOR_06_PY6kH1r_stdio_and_gateway_share_schemas_and_clip_fields	9	system	TOR-06-PY6kH1r	keep	gateway tools/list vs a real stdio server process: identical input schemas; clip entry keys equal with url→path
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs	TOR_03_nt9zDad_unknown_model_is_refused	10	system	TOR-03-nt9zDad	keep	unknown model refused with exact ERROR, zero upstream requests
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs	TOR_03_mPpT1yR_unknown_voice_is_refused	22	system	TOR-03-mPpT1yR	keep	unknown voice refused with exact ERROR, zero upstream requests
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs	TOR_03_HLJlVSo_voice_matches_case_insensitively	36	system	TOR-03-HLJlVSo	keep	'rasalgethi' accepted and sent upstream as 'Rasalgethi'
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs	TOR_03_IcVxy00_blank_clip_text_is_refused	49	system	TOR-03-IcVxy00	keep	blank clip text refused with exact ERROR naming clip 2, zero requests
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs	TOR_03_eyAaGVV_more_than_40_clips_is_refused	62	system	TOR-03-eyAaGVV	keep	41 clips refused with exact ERROR, zero requests
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs	TOR_03_LeqCLZu_clip_over_4000_characters_is_refused	74	system	TOR-03-LeqCLZu	keep	4,001-character clip refused with exact ERROR, zero requests
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs	TOR_03_9ruVWBA_limits_of_40_clips_and_4000_characters_are_accepted	87	system	TOR-03-9ruVWBA	keep	40 clips with a 4,000-character clip accepted, 40 entries
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs	TOR_03_uMFP7Oc_fake_tone_model_is_refused	104	system	TOR-03-uMFP7Oc	keep	model fake/tone refused with exact ERROR, zero requests
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs	TOR_01_Ji4u6Ta_empty_clips_list_returns_error_text_without_exception_details	117	system	TOR-01-Ji4u6Ta	keep	empty clips list returns exact ERROR text with no exception type or stack trace
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/WavTests.cs	TOR_03_eKeTzs6_clip_is_16_bit_mono_24khz_wav	8	system	TOR-03-eKeTzs6	keep	downloaded WAV header PCM/mono/24000/16-bit; sampleRate 24000; durationMs = data length / 48
+file	tests/PeakMediaRemoteMcpServer.Tests/Narration/WavValidationTests.cs	*	-	below	TOR-06-D8tj7pH (in part)	delete:below-level	3 tests; WavAudio called directly; TOR-06-D8tj7pH kept by LocalCacheTests.cs::TOR_06_D8tj7pH_cached_clip_is_served_without_calling_openrouter
+test	tests/PeakMediaRemoteMcpServer.Tests/Narration/WordCountTests.cs	TOR_03_0gjBH7R_mood_tags_are_not_counted_as_words	7	system	TOR-03-0gjBH7R	keep	'<Warm> Welcome back to the show.' reports words = 5
+test	tests/PeakMediaRemoteMcpServer.Tests/Usage/CachedCallTests.cs	TOR_04_csNgnyQ_another_callers_clip_is_served_from_the_cache_for_free	8	system	TOR-04-csNgnyQ	keep	sam gets pat's clip cached at cost 0 with no upstream request; sam my_usage $0.00, 1 hit
+test	tests/PeakMediaRemoteMcpServer.Tests/Usage/CachedCallTests.cs	TOR_04_2qCsalR_repeated_spine_is_served_entirely_from_the_cache	33	system	TOR-04-2qCsalR	keep	repeat 12-clip call: summary 12 cached $0.00, all progress 'cached', zero requests, spend unchanged
+test	tests/PeakMediaRemoteMcpServer.Tests/Usage/CachedCallTests.cs	TOR_04_xYMUNYV_expired_urls_are_renewed_at_no_cost	57	system	TOR-04-xYMUNYV	keep	after 16 min repeat call returns all cached with new urls that download 200; spend unchanged
+test	tests/PeakMediaRemoteMcpServer.Tests/Usage/ChargingTests.cs	TOR_05_MUV56KT_charges_the_real_reported_cost	13	system	TOR-05-MUV56KT	keep	entries carry 0.0031, 0.0042, 0.0027; summary $0.0100; my_usage $0.01 and 3 clips
+test	tests/PeakMediaRemoteMcpServer.Tests/Usage/ChargingTests.cs	TOR_05_dFazrDm_unreadable_cost_is_charged_at_the_configured_price	33	system	TOR-05-dFazrDm (in part)	keep	generation statistics fail: costUsd equals the configured price for 1,000 characters
+test	tests/PeakMediaRemoteMcpServer.Tests/Usage/ChargingTests.cs	TOR_05_DIrxTPy_partial_failure_keeps_the_charges	53	system	TOR-05-DIrxTPy	keep	call fails at clip 5; my_usage still $0.01 and 4 clips
+test	tests/PeakMediaRemoteMcpServer.Tests/Usage/IsolationTests.cs	TOR_02_Dc8Z0Ge_usage_is_kept_under_each_callers_own_subject	8	system	TOR-02-Dc8Z0Ge	keep	sam's my_usage shows $0.00 / 0 clips and never mentions pat; usage_log rows counted per subject from the DB
+test	tests/PeakMediaRemoteMcpServer.Tests/Usage/MyUsageTests.cs	TOR_05_bLVMjT4_reports_month_spend_quota_remaining_clips_hits_and_reset	8	system	TOR-05-bLVMjT4	keep	my_usage shows month, spent, quota, remaining, clips, hits, resets
+test	tests/PeakMediaRemoteMcpServer.Tests/Usage/MyUsageTests.cs	TOR_05_0pHv4Fb_remaining_is_quota_minus_spend_to_the_cent	31	system	TOR-05-0pHv4Fb	keep	$12.34 of $25.00 leaves $12.66
+test	tests/PeakMediaRemoteMcpServer.Tests/Usage/MyUsageTests.cs	TOR_05_WmxtWmi_answers_when_over_quota	45	system	TOR-05-WmxtWmi	keep	over-quota caller still gets my_usage (spent $25.32)
+test	tests/PeakMediaRemoteMcpServer.Tests/Usage/QuotaTests.cs	TOR_05_3JuMxwL_default_quota_is_25_without_override	9	system	TOR-05-3JuMxwL	keep	default quota shows $25.00 in my_usage
+test	tests/PeakMediaRemoteMcpServer.Tests/Usage/QuotaTests.cs	TOR_05_3cXUiMQ_call_started_under_quota_completes_and_notes_overage	22	system	TOR-05-3cXUiMQ	keep	$24.80 spent: call completes, 4 clips synthesized, result notes now over quota ($25.32 of $25.00)
+test	tests/PeakMediaRemoteMcpServer.Tests/Usage/QuotaTests.cs	TOR_05_N0KTSFQ_over_quota_call_is_refused_before_any_synthesis	42	system	TOR-05-N0KTSFQ	keep	over-quota call refused with exact ERROR; zero OpenRouter requests
+test	tests/PeakMediaRemoteMcpServer.Tests/Usage/QuotaTests.cs	TOR_05_HqJn98D_spend_equal_to_quota_is_refused	58	system	TOR-05-HqJn98D	keep	spend == quota refused with exact ERROR
+test	tests/PeakMediaRemoteMcpServer.Tests/Usage/QuotaTests.cs	TOR_05_zi52cgw_over_quota_caller_is_refused_even_when_every_clip_is_cached	73	system	TOR-05-zi52cgw	keep	over-quota caller with all clips cached still refused; no url or JSON block
+test	tests/PeakMediaRemoteMcpServer.Tests/Usage/QuotaTests.cs	TOR_05_efm0UOd_month_to_date_spend_resets_at_midnight_utc_on_the_first	91	system	TOR-05-efm0UOd	keep	at 2026-12-01 00:00 UTC call is served; my_usage month 2026-12 shows only the new clip's cost
+test	tests/PeakMediaRemoteMcpServer.Tests/Usage/QuotaTests.cs	TOR_05_babYeNE_admin_override_applies_to_the_next_call	115	system	TOR-05-babYeNE	keep	refused at $25.32/$25.00; after admin sets $60 the next call is served, my_usage quota $60.00
+test	tests/PeakMediaRemoteMcpServer.Tests/Usage/QuotaTests.cs	Non_admin_cannot_set_overrides_or_reach_another_callers_records	131	below	TOR-02-Dc8Z0Ge (in part)	convention	decision 4: access rule at the stores (Security Baseline); calls QuotaStore and UsageStore directly
+test	tests/PeakMediaRemoteMcpServer.Tests/Usage/RestartPersistenceTests.cs	TOR_01_65SaYiJ_usage_overrides_and_cache_survive_a_restart	9	system	TOR-01-2TwWK8P	recite	recite superseded TOR-01-65SaYiJ -> TOR-01-2TwWK8P (epic wGiLy2L builds it)
+test	tests/PeakMediaRemoteMcpServer.Tests/Usage/SchemaTests.cs	Migration_3_creates_owned_usage_and_quota_tables_without_text	9	below	TOR-05-ryNGNXA (in part)	convention	decision 4: owner column on every table and no narration-text column (Security Baseline); cites TOR-02-Dc8Z0Ge, which it does not check; name says migration 3, asserts version 4
+test	tests/PeakMediaRemoteMcpServer.Tests/Usage/ToolListTests.cs	TOR_02_dj60B0R_every_caller_gets_exactly_the_same_three_tools	8	system	TOR-02-dj60B0R	keep	pat and admin ada each get exactly the 3 tools with identical tool JSON
+test	tests/PeakMediaRemoteMcpServer.Tests/Usage/UsageProcessTests.cs	TOR_05_ryNGNXA_narration_text_is_never_stored_or_logged	16	system	TOR-05-ryNGNXA	keep	real gateway process synthesizes a marker clip; marker absent from peakmedia.db(-wal/-shm), stderr and logs/
+test	tests/PeakMediaRemoteMcpServer.Tests/Usage/UsageProcessTests.cs	TOR_05_dFazrDm_estimated_cost_is_logged_as_a_warning	51	system	TOR-05-dFazrDm (in part)	tighten	tighten TOR-05-dFazrDm: also assert the clip's costUsd equals the configured price for its characters
+cover	-	-	-	-	TOR-01-0wIkgxQ	covered	tests/PeakMediaRemoteMcpServer.Tests/GatewayLoggingProcessTests.cs::First_record_on_stderr_and_in_log_file_is_startup_line
+cover	-	-	-	-	TOR-01-2TwWK8P	none	- (its only test cites the superseded ID; step 1 recites it)
+cover	-	-	-	-	TOR-01-2lmaDWE	covered	tests/PeakMediaRemoteMcpServer.Tests/GatewayStartupRefusalTests.cs::Refuses_when_McpAuth_disabled
+cover	-	-	-	-	TOR-01-6Q14afY	covered	tests/PeakMediaMcpServer.Tests/StdoutDisciplineTests.cs::Stdout_carries_only_json_rpc
+cover	-	-	-	-	TOR-01-6Smkepz	covered	tests/PeakMediaMcpServer.Tests/LogFormatTests.cs::Every_stderr_record_matches_format_and_log_file_exists
+cover	-	-	-	-	TOR-01-7VjhchC	covered	tests/PeakMediaMcpServer.Tests/StartupLogTests.cs::First_stderr_record_is_startup_line
+cover	-	-	-	-	TOR-01-9QIaBsB	covered	tests/PeakMediaRemoteMcpServer.Tests/GatewayLoggingProcessTests.cs::Stdout_is_empty_after_version_and_unauthenticated_mcp
+cover	-	-	-	-	TOR-01-9TZEFBD	covered	tests/PeakMediaRemoteMcpServer.Tests/VersionEndpointTests.cs::Get_version_without_credentials_returns_name_and_semver
+cover	-	-	-	-	TOR-01-B0JJ3Jt	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/DownloadTests.cs::TOR_01_B0JJ3Jt_unknown_clip_link_answers_404_problem_details
+cover	-	-	-	-	TOR-01-EzMqmjt	covered	tests/PeakMediaRemoteMcpServer.Tests/GatewayStartupRefusalTests.cs::Refuses_when_broker_secret_unset
+cover	-	-	-	-	TOR-01-Ji4u6Ta	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs::TOR_01_Ji4u6Ta_empty_clips_list_returns_error_text_without_exception_details
+cover	-	-	-	-	TOR-01-VoM1MJ7	covered	tests/PeakMediaRemoteMcpServer.Tests/GatewayLoggingProcessTests.cs::Every_stderr_record_matches_format
+cover	-	-	-	-	TOR-01-a1AeUH3	covered	tests/PeakMediaRemoteMcpServer.Tests/GatewayStartupRefusalTests.cs::Refuses_when_openrouter_key_unset
+cover	-	-	-	-	TOR-01-hKj2s2e	none	- (its only test cites the superseded ID; step 1 recites it)
+cover	-	-	-	-	TOR-01-p3K2fH3	covered	tests/PeakMediaMcpServer.Tests/HandshakeTests.cs::Initialize_reports_same_version_as_version_flag
+cover	-	-	-	-	TOR-01-p6jE1nT	covered	tests/PeakMediaRemoteMcpServer.Tests/SignedInHandshakeTests.cs::TOR_01_p6jE1nT_signed_in_initialize_reports_version_endpoint_version
+cover	-	-	-	-	TOR-01-spPaZpz	covered	tests/PeakMediaMcpServer.Tests/InvalidInvocationTests.cs::Unknown_flag_exits_2_with_next_action
+cover	-	-	-	-	TOR-01-x5DXvRT	covered	tests/PeakMediaRemoteMcpServer.Tests/SecretsInLogTests.cs::TOR_01_x5DXvRT_secrets_are_not_in_stderr_or_log_files
+cover	-	-	-	-	TOR-01-zQT2lRH	covered	tests/PeakMediaMcpServer.Tests/VersionFlagTests.cs::Version_flag_prints_name_and_semver_and_exits_0
+cover	-	-	-	-	TOR-02-8R5ouns	covered	tests/PeakMediaRemoteMcpServer.Tests/ResourceServerGateTests.cs::TOR_02_8R5ouns_unauthenticated_initialize_is_401_with_resource_metadata
+cover	-	-	-	-	TOR-02-DU3EQVF	covered	tests/PeakMediaRemoteMcpServer.Tests/Broker/AuthorizeAndCallbackTests.cs::TOR_02_DU3EQVF_authorize_without_code_challenge_is_invalid_request
+cover	-	-	-	-	TOR-02-Dc8Z0Ge	covered	tests/PeakMediaRemoteMcpServer.Tests/Usage/IsolationTests.cs::TOR_02_Dc8Z0Ge_usage_is_kept_under_each_callers_own_subject
+cover	-	-	-	-	TOR-02-GIUxnmc	covered	tests/PeakMediaRemoteMcpServer.Tests/ResourceServerGateTests.cs::TOR_02_GIUxnmc_header_and_query_identity_is_ignored
+cover	-	-	-	-	TOR-02-KmwGCjA	covered	tests/PeakMediaRemoteMcpServer.Tests/Broker/AuthorizeAndCallbackTests.cs::TOR_02_KmwGCjA_refused_sign_in_issues_no_code_or_token
+cover	-	-	-	-	TOR-02-Mb6PQo5	covered	tests/PeakMediaRemoteMcpServer.Tests/Broker/DiscoveryAndRegistrationTests.cs::TOR_02_Mb6PQo5_register_loopback_client_returns_201_with_client_id
+cover	-	-	-	-	TOR-02-NwWTAqU	covered	tests/PeakMediaRemoteMcpServer.Tests/ResourceServerGateTests.cs::TOR_02_NwWTAqU_rejects_expired_malformed_and_foreign_tokens
+cover	-	-	-	-	TOR-02-PosyPLa	covered	tests/PeakMediaRemoteMcpServer.Tests/Broker/AuthorizeAndCallbackTests.cs::TOR_02_PosyPLa_authorize_redirects_to_oidc_sign_in
+cover	-	-	-	-	TOR-02-QFiwMY7	covered	tests/PeakMediaRemoteMcpServer.Tests/Broker/TokenEndpointTests.cs::TOR_02_QFiwMY7_successful_sign_in_returns_code_and_tokens_that_open_mcp
+cover	-	-	-	-	TOR-02-VOsRKOw	covered	tests/PeakMediaRemoteMcpServer.Tests/Broker/DiscoveryAndRegistrationTests.cs::TOR_02_VOsRKOw_authorization_server_metadata_lists_endpoints_and_S256
+cover	-	-	-	-	TOR-02-dj60B0R	covered	tests/PeakMediaRemoteMcpServer.Tests/Usage/ToolListTests.cs::TOR_02_dj60B0R_every_caller_gets_exactly_the_same_three_tools
+cover	-	-	-	-	TOR-02-eXSTt0Q	covered	tests/PeakMediaRemoteMcpServer.Tests/ResourceServerGateTests.cs::TOR_02_eXSTt0Q_protected_resource_metadata_names_gateway
+cover	-	-	-	-	TOR-02-hKpbfCf	checklist	-
+cover	-	-	-	-	TOR-02-kx8Nl0i	covered	tests/PeakMediaRemoteMcpServer.Tests/Broker/TokenEndpointTests.cs::TOR_02_kx8Nl0i_refresh_token_issues_new_working_access_token
+cover	-	-	-	-	TOR-02-x3ci8yI	covered	tests/PeakMediaRemoteMcpServer.Tests/Broker/TokenEndpointTests.cs::TOR_02_x3ci8yI_wrong_code_verifier_is_invalid_grant
+cover	-	-	-	-	TOR-03-0gjBH7R	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/WordCountTests.cs::TOR_03_0gjBH7R_mood_tags_are_not_counted_as_words
+cover	-	-	-	-	TOR-03-5607RO5	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/FailureRecoveryTests.cs::TOR_03_5607RO5_timeout_names_the_clip_and_stops
+cover	-	-	-	-	TOR-03-9ruVWBA	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs::TOR_03_9ruVWBA_limits_of_40_clips_and_4000_characters_are_accepted
+cover	-	-	-	-	TOR-03-A312w2t	covered	tests/PeakMediaRemoteMcpServer.Tests/SecretsInLogTests.cs::TOR_03_A312w2t_rejected_key_is_not_revealed_in_result_or_log
+cover	-	-	-	-	TOR-03-Ah5Slpu	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/OpenRouterRequestTests.cs::TOR_03_Ah5Slpu_style_sent_to_gemini_only
+cover	-	-	-	-	TOR-03-E04hqrD	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/ResultTests.cs::TOR_03_E04hqrD_one_json_block_with_exact_keys
+cover	-	-	-	-	TOR-03-FQcysYo	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/FailureRecoveryTests.cs::TOR_03_FQcysYo_out_of_credit_is_not_retried
+cover	-	-	-	-	TOR-03-HLJlVSo	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs::TOR_03_HLJlVSo_voice_matches_case_insensitively
+cover	-	-	-	-	TOR-03-IcVxy00	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs::TOR_03_IcVxy00_blank_clip_text_is_refused
+cover	-	-	-	-	TOR-03-IyOofVh	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/SpineTests.cs::TOR_03_IyOofVh_spine_of_12_clips_in_one_call_without_caller_key
+cover	-	-	-	-	TOR-03-J5FXU3j	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/ResultTests.cs::TOR_03_J5FXU3j_result_carries_no_audio_bytes
+cover	-	-	-	-	TOR-03-JKfDgpt	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/OpenRouterRequestTests.cs::TOR_03_JKfDgpt_clip_style_overrides_call_style
+cover	-	-	-	-	TOR-03-LeqCLZu	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs::TOR_03_LeqCLZu_clip_over_4000_characters_is_refused
+cover	-	-	-	-	TOR-03-RevSWV4	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/ResultTests.cs::TOR_03_RevSWV4_summary_line_with_counts_cost_and_median_wpm
+cover	-	-	-	-	TOR-03-SVUzauN	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/SlowClipTests.cs::TOR_03_SVUzauN_slow_clip_is_warned_about
+cover	-	-	-	-	TOR-03-UYCubxo	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/OpenRouterRequestTests.cs::TOR_03_UYCubxo_uncached_clip_is_requested_as_pcm_with_zero_retention
+cover	-	-	-	-	TOR-03-Vaata1w	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/ListVoicesTests.cs::TOR_03_Vaata1w_list_voices_lists_allowed_models_and_default
+cover	-	-	-	-	TOR-03-eKeTzs6	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/WavTests.cs::TOR_03_eKeTzs6_clip_is_16_bit_mono_24khz_wav
+cover	-	-	-	-	TOR-03-ehw1xk6	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/ProgressTests.cs::TOR_03_ehw1xk6_one_progress_notification_per_clip
+cover	-	-	-	-	TOR-03-eyAaGVV	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs::TOR_03_eyAaGVV_more_than_40_clips_is_refused
+cover	-	-	-	-	TOR-03-mPpT1yR	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs::TOR_03_mPpT1yR_unknown_voice_is_refused
+cover	-	-	-	-	TOR-03-nt9zDad	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs::TOR_03_nt9zDad_unknown_model_is_refused
+cover	-	-	-	-	TOR-03-u0NLjMV	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/FailureRecoveryTests.cs::TOR_03_u0NLjMV_clip_is_retried_once_after_a_503
+cover	-	-	-	-	TOR-03-uMFP7Oc	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/ValidationTests.cs::TOR_03_uMFP7Oc_fake_tone_model_is_refused
+cover	-	-	-	-	TOR-04-2qCsalR	covered	tests/PeakMediaRemoteMcpServer.Tests/Usage/CachedCallTests.cs::TOR_04_2qCsalR_repeated_spine_is_served_entirely_from_the_cache
+cover	-	-	-	-	TOR-04-DYooFQF	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/DownloadTests.cs::TOR_04_DYooFQF_url_serves_wav_without_token_for_15_minutes
+cover	-	-	-	-	TOR-04-PXIafcT	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/FailureRecoveryTests.cs::TOR_04_PXIafcT_retry_pays_only_for_missing_clips
+cover	-	-	-	-	TOR-04-SGh52Vj	below-only	-
+cover	-	-	-	-	TOR-04-SqAxPKp	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/DownloadTests.cs::TOR_04_SqAxPKp_download_tokens_are_not_derived_from_the_clip
+cover	-	-	-	-	TOR-04-TgW6vsE	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/CacheKeyTests.cs::TOR_04_TgW6vsE_any_difference_in_voice_style_or_text_is_uncached
+cover	-	-	-	-	TOR-04-bIGlR3O	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/DownloadTests.cs::TOR_04_bIGlR3O_expired_url_answers_410_problem_details
+cover	-	-	-	-	TOR-04-csNgnyQ	covered	tests/PeakMediaRemoteMcpServer.Tests/Usage/CachedCallTests.cs::TOR_04_csNgnyQ_another_callers_clip_is_served_from_the_cache_for_free
+cover	-	-	-	-	TOR-04-lRsfqBV	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/CacheKeyTests.cs::TOR_04_lRsfqBV_cache_key_is_sha256_of_model_voice_style_text
+cover	-	-	-	-	TOR-04-rYFhU7O	below-only	-
+cover	-	-	-	-	TOR-04-xYMUNYV	covered	tests/PeakMediaRemoteMcpServer.Tests/Usage/CachedCallTests.cs::TOR_04_xYMUNYV_expired_urls_are_renewed_at_no_cost
+cover	-	-	-	-	TOR-05-0pHv4Fb	covered	tests/PeakMediaRemoteMcpServer.Tests/Usage/MyUsageTests.cs::TOR_05_0pHv4Fb_remaining_is_quota_minus_spend_to_the_cent
+cover	-	-	-	-	TOR-05-3JuMxwL	covered	tests/PeakMediaRemoteMcpServer.Tests/Usage/QuotaTests.cs::TOR_05_3JuMxwL_default_quota_is_25_without_override
+cover	-	-	-	-	TOR-05-3cXUiMQ	covered	tests/PeakMediaRemoteMcpServer.Tests/Usage/QuotaTests.cs::TOR_05_3cXUiMQ_call_started_under_quota_completes_and_notes_overage
+cover	-	-	-	-	TOR-05-DIrxTPy	covered	tests/PeakMediaRemoteMcpServer.Tests/Usage/ChargingTests.cs::TOR_05_DIrxTPy_partial_failure_keeps_the_charges
+cover	-	-	-	-	TOR-05-HqJn98D	covered	tests/PeakMediaRemoteMcpServer.Tests/Usage/QuotaTests.cs::TOR_05_HqJn98D_spend_equal_to_quota_is_refused
+cover	-	-	-	-	TOR-05-MUV56KT	covered	tests/PeakMediaRemoteMcpServer.Tests/Usage/ChargingTests.cs::TOR_05_MUV56KT_charges_the_real_reported_cost
+cover	-	-	-	-	TOR-05-N0KTSFQ	covered	tests/PeakMediaRemoteMcpServer.Tests/Usage/QuotaTests.cs::TOR_05_N0KTSFQ_over_quota_call_is_refused_before_any_synthesis
+cover	-	-	-	-	TOR-05-WmxtWmi	covered	tests/PeakMediaRemoteMcpServer.Tests/Usage/MyUsageTests.cs::TOR_05_WmxtWmi_answers_when_over_quota
+cover	-	-	-	-	TOR-05-bLVMjT4	covered	tests/PeakMediaRemoteMcpServer.Tests/Usage/MyUsageTests.cs::TOR_05_bLVMjT4_reports_month_spend_quota_remaining_clips_hits_and_reset
+cover	-	-	-	-	TOR-05-babYeNE	covered	tests/PeakMediaRemoteMcpServer.Tests/Usage/QuotaTests.cs::TOR_05_babYeNE_admin_override_applies_to_the_next_call
+cover	-	-	-	-	TOR-05-dFazrDm	partial	-
+cover	-	-	-	-	TOR-05-efm0UOd	covered	tests/PeakMediaRemoteMcpServer.Tests/Usage/QuotaTests.cs::TOR_05_efm0UOd_month_to_date_spend_resets_at_midnight_utc_on_the_first
+cover	-	-	-	-	TOR-05-ryNGNXA	covered	tests/PeakMediaRemoteMcpServer.Tests/Usage/UsageProcessTests.cs::TOR_05_ryNGNXA_narration_text_is_never_stored_or_logged
+cover	-	-	-	-	TOR-05-zi52cgw	covered	tests/PeakMediaRemoteMcpServer.Tests/Usage/QuotaTests.cs::TOR_05_zi52cgw_over_quota_caller_is_refused_even_when_every_clip_is_cached
+cover	-	-	-	-	TOR-06-D8tj7pH	covered	tests/PeakMediaMcpServer.Tests/SoloNarration/LocalCacheTests.cs::TOR_06_D8tj7pH_cached_clip_is_served_without_calling_openrouter
+cover	-	-	-	-	TOR-06-FXNq0Rx	covered	tests/PeakMediaMcpServer.Tests/SoloNarration/SoloToolSetTests.cs::TOR_06_FXNq0Rx_list_voices_includes_gateway_models_and_fake_tone
+cover	-	-	-	-	TOR-06-GC17sBD	covered	tests/PeakMediaMcpServer.Tests/SoloNarration/SoloLogTests.cs::TOR_06_GC17sBD_log_never_holds_narration_text_or_key
+cover	-	-	-	-	TOR-06-PY6kH1r	covered	tests/PeakMediaRemoteMcpServer.Tests/Narration/StdioContractTests.cs::TOR_06_PY6kH1r_stdio_and_gateway_share_schemas_and_clip_fields
+cover	-	-	-	-	TOR-06-UeA7aSw	covered	tests/PeakMediaMcpServer.Tests/SoloNarration/UpstreamTests.cs::TOR_06_UeA7aSw_request_asks_for_pcm_and_zdr
+cover	-	-	-	-	TOR-06-WYyXusz	covered	tests/PeakMediaMcpServer.Tests/SoloNarration/SoloKeyTests.cs::TOR_06_WYyXusz_no_key_exits_1_naming_the_fix
+cover	-	-	-	-	TOR-06-bPXmWnj	covered	tests/PeakMediaMcpServer.Tests/SoloNarration/SoloValidationTests.cs::TOR_06_bPXmWnj_unknown_voice_refused_with_gateway_text
+cover	-	-	-	-	TOR-06-dX6DFFO	covered	tests/PeakMediaMcpServer.Tests/SoloNarration/SoloKeyTests.cs::TOR_06_dX6DFFO_legacy_key_is_used_when_new_key_is_unset
+cover	-	-	-	-	TOR-06-ej048Ep	covered	tests/PeakMediaMcpServer.Tests/SoloNarration/SoloKeyTests.cs::TOR_06_ej048Ep_new_key_wins_over_legacy_key
+cover	-	-	-	-	TOR-06-emXCHe2	covered	tests/PeakMediaMcpServer.Tests/SoloNarration/SoloToolSetTests.cs::TOR_06_emXCHe2_offers_exactly_synthesize_narration_and_list_voices
+cover	-	-	-	-	TOR-06-fTgpl4m	covered	tests/PeakMediaMcpServer.Tests/SoloNarration/UpstreamTests.cs::TOR_06_fTgpl4m_retries_once_then_fails_naming_the_clip
+cover	-	-	-	-	TOR-06-g9QibOG	covered	tests/PeakMediaMcpServer.Tests/SoloNarration/FakeToneTests.cs::TOR_06_g9QibOG_fake_tone_synthesizes_without_openrouter
+cover	-	-	-	-	TOR-06-heFgF6C	covered	tests/PeakMediaMcpServer.Tests/SoloNarration/LocalCacheTests.cs::TOR_06_heFgF6C_clips_written_to_home_cache_with_path_and_reported_cost
+cover	-	-	-	-	TOR-06-i2lj5iF	covered	tests/PeakMediaMcpServer.Tests/SoloNarration/UpstreamTests.cs::TOR_06_i2lj5iF_one_progress_notification_per_clip_before_result
+cover	-	-	-	-	TOR-06-vtaQIaK	covered	tests/PeakMediaMcpServer.Tests/SoloNarration/LocalCacheTests.cs::TOR_06_vtaQIaK_clips_written_to_PEAK_MEDIA_TTS_CACHE
+cover	-	-	-	-	TOR-07-1XYMIbC	below-only	-
+cover	-	-	-	-	TOR-07-8MvsuuM	below-only	-
+cover	-	-	-	-	TOR-07-LaYp8xj	partial	-
+cover	-	-	-	-	TOR-07-akAqnvh	below-only	-
+cover	-	-	-	-	TOR-08-0OVqiet	covered	tests/PeakMediaRemoteMcpServer.E2E/MyUsageTests.cs::TOR_08_0OVqiet_over_quota_notice_names_spend_quota_and_reset
+cover	-	-	-	-	TOR-08-5ZEXDBu	covered	tests/PeakMediaRemoteMcpServer.E2E/AdminCacheTests.cs::TOR_08_5ZEXDBu_empty_cache_state
+cover	-	-	-	-	TOR-08-6Vzjnrg	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_08_6Vzjnrg_use_default_clears_the_override
+cover	-	-	-	-	TOR-08-6kh4CnB	covered	tests/PeakMediaRemoteMcpServer.E2E/MyUsageTests.cs::TOR_08_6kh4CnB_go_to_current_month_returns_to_the_current_month
+cover	-	-	-	-	TOR-08-7gPJfwq	covered	tests/PeakMediaRemoteMcpServer.E2E/SignInTests.cs::TOR_08_7gPJfwq_no_session_is_redirected_to_the_provider_before_any_usage_is_sent
+cover	-	-	-	-	TOR-08-D1L4ilb	covered	tests/PeakMediaRemoteMcpServer.E2E/AdminNavTests.cs::TOR_08_D1L4ilb_admin_sees_exactly_my_usage_usage_and_cache
+cover	-	-	-	-	TOR-08-F0Gau1p	covered	tests/PeakMediaRemoteMcpServer.E2E/SignInTests.cs::TOR_08_F0Gau1p_sign_out_shows_signed_out_and_ends_the_browser_session
+cover	-	-	-	-	TOR-08-JeFRxDI	partial	-
+cover	-	-	-	-	TOR-08-MCIZVXn	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_08_MCIZVXn_month_select_shows_that_months_rows
+cover	-	-	-	-	TOR-08-NeOMGCI	covered	tests/PeakMediaRemoteMcpServer.E2E/AdminCacheTests.cs::TOR_08_NeOMGCI_error_state_and_working_retry
+cover	-	-	-	-	TOR-08-QNNE1fW	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_08_QNNE1fW_save_sets_the_quota_and_confirms_in_text
+cover	-	-	-	-	TOR-08-RiNk9re	covered	tests/PeakMediaRemoteMcpServer.E2E/SignInTests.cs::TOR_08_RiNk9re_sign_in_lands_on_my_usage_with_email_sign_out_and_version_footer
+cover	-	-	-	-	TOR-08-S8MYBHC	covered	tests/PeakMediaRemoteMcpServer.E2E/AdminUsageTests.cs::TOR_08_S8MYBHC_error_state_and_working_retry
+cover	-	-	-	-	TOR-08-TZrQMGu	covered	tests/PeakMediaRemoteMcpServer.E2E/MyUsageTests.cs::TOR_08_TZrQMGu_month_select_shows_the_picked_months_figures
+cover	-	-	-	-	TOR-08-VHkMu93	covered	tests/PeakMediaRemoteMcpServer.E2E/AdminCacheTests.cs::TOR_08_VHkMu93_cache_figures_on_the_stat_cards
+cover	-	-	-	-	TOR-08-XOxyf4r	covered	tests/PeakMediaRemoteMcpServer.E2E/AdminNavTests.cs::Sheet_holds_only_my_usage_for_a_non_admin ; tests/PeakMediaRemoteMcpServer.E2E/RolesTests.cs::TOR_08_XOxyf4r_non_admin_sees_only_the_my_usage_link
+cover	-	-	-	-	TOR-08-Z8HzUrl	covered	tests/PeakMediaRemoteMcpServer.E2E/RolesTests.cs::TOR_08_Z8HzUrl_go_to_my_usage_link_leads_from_not_authorized_to_my_usage
+cover	-	-	-	-	TOR-08-bjHma3b	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_08_bjHma3b_save_failure_is_reported_and_the_amount_kept
+cover	-	-	-	-	TOR-08-bydYtvm	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_09_CYbsdon_error_state_with_retry_and_TOR_08_bydYtvm_retry_reloads
+cover	-	-	-	-	TOR-08-fX9XW5F	covered	tests/PeakMediaRemoteMcpServer.E2E/ThemeTests.cs::TOR_08_fX9XW5F_dark_theme_applies_the_dark_class_changes_the_background_and_survives_reload
+cover	-	-	-	-	TOR-08-i1syL2k	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_08_i1syL2k_subtitle_summarizes_the_month
+cover	-	-	-	-	TOR-08-iCZ63da	covered	tests/PeakMediaRemoteMcpServer.E2E/RolesTests.cs::TOR_08_iCZ63da_every_admin_address_answers_403_not_authorized_without_other_users_data
+cover	-	-	-	-	TOR-08-iUG0WAC	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_08_iUG0WAC_current_quota_and_the_default
+cover	-	-	-	-	TOR-08-irZrgRw	covered	tests/PeakMediaRemoteMcpServer.E2E/AdminCacheTests.cs::TOR_08_irZrgRw_refresh_reloads_the_figures
+cover	-	-	-	-	TOR-08-kX399h8	covered	tests/PeakMediaRemoteMcpServer.E2E/AdminUsageTests.cs::TOR_08_kX399h8_one_row_per_user_sorted_by_spent
+cover	-	-	-	-	TOR-08-leBAXoJ	covered	tests/PeakMediaRemoteMcpServer.E2E/AdminNavTests.cs::TOR_08_leBAXoJ_below_480px_the_header_collapses_into_a_sheet
+cover	-	-	-	-	TOR-08-nFpaAG7	covered	tests/PeakMediaRemoteMcpServer.E2E/AdminUsageTests.cs::TOR_08_nFpaAG7_total_footer_row
+cover	-	-	-	-	TOR-08-nLHs0pq	checklist	-
+cover	-	-	-	-	TOR-08-nzR0l2p	covered	tests/PeakMediaRemoteMcpServer.E2E/AdminUsageTests.cs::TOR_08_nzR0l2p_over_badge_where_spend_reaches_quota
+cover	-	-	-	-	TOR-08-qmHrQZN	covered	tests/PeakMediaRemoteMcpServer.E2E/SignInTests.cs::TOR_08_qmHrQZN_sign_in_link_on_signed_out_starts_a_new_sign_in
+cover	-	-	-	-	TOR-08-rnr0ApF	covered	tests/PeakMediaRemoteMcpServer.E2E/AdminUsageTests.cs::TOR_08_rnr0ApF_empty_month_and_go_to_current_month
+cover	-	-	-	-	TOR-08-rxZtbxT	covered	tests/PeakMediaRemoteMcpServer.E2E/MyUsageTests.cs::TOR_08_rxZtbxT_retry_after_a_failed_load_shows_the_figures
+cover	-	-	-	-	TOR-08-sfJ3IWh	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_08_sfJ3IWh_email_link_on_usage_opens_user_detail_for_the_month
+cover	-	-	-	-	TOR-08-v8yv7CR	covered	tests/PeakMediaRemoteMcpServer.E2E/MyUsageTests.cs::TOR_08_v8yv7CR_stat_cards_show_the_callers_own_figures
+cover	-	-	-	-	TOR-08-wX5QWUB	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_08_wX5QWUB_back_to_usage_and_breadcrumb_return_to_usage
+cover	-	-	-	-	TOR-09-1DjTmDv	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_09_1DjTmDv_my_usage_and_user_detail_at_200_percent_zoom
+cover	-	-	-	-	TOR-09-7aP7tWP	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_09_7aP7tWP_keyboard_reaches_every_control_in_order_and_wraps
+cover	-	-	-	-	TOR-09-9Orj70T	covered	tests/PeakMediaRemoteMcpServer.E2E/UxStatesTests.cs::TOR_09_9Orj70T_empty_month_says_so_with_the_quota_and_a_current_month_button
+cover	-	-	-	-	TOR-09-9irho1R	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_09_9irho1R_titles_TOR_09_hdlqc7J_single_h1_and_TOR_09_PVdyo7H_current_nav_item
+cover	-	-	-	-	TOR-09-BLJrVJ6	covered	tests/PeakMediaRemoteMcpServer.E2E/FocusAndContrastTests.cs::TOR_09_BLJrVJ6_text_contrast_meets_the_minimum_in_light_and_dark ; tests/PeakMediaRemoteMcpServer.E2E/FocusAndContrastTests.cs::TOR_09_BLJrVJ6_admin_usage_and_cache_text_contrast_in_light_and_dark
+cover	-	-	-	-	TOR-09-CYbsdon	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_09_CYbsdon_error_state_with_retry_and_TOR_08_bydYtvm_retry_reloads
+cover	-	-	-	-	TOR-09-GFQ80Xs	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_09_GFQ80Xs_reduced_motion_opens_the_dialog_instantly
+cover	-	-	-	-	TOR-09-NtBVF41	covered	tests/PeakMediaRemoteMcpServer.E2E/UxStatesTests.cs::TOR_09_NtBVF41_cancel_is_offered_after_ten_seconds_and_stops_the_load
+cover	-	-	-	-	TOR-09-P5YL2JO	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_09_P5YL2JO_control_boundaries_and_focus_rings_reach_3_to_1_in_light_and_dark
+cover	-	-	-	-	TOR-09-PVdyo7H	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_09_9irho1R_titles_TOR_09_hdlqc7J_single_h1_and_TOR_09_PVdyo7H_current_nav_item
+cover	-	-	-	-	TOR-09-RA5qSsd	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_09_RA5qSsd_invalid_amount_is_named_next_to_the_field_and_focused
+cover	-	-	-	-	TOR-09-TpkiHjX	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_09_TpkiHjX_saving_shows_progress_within_one_second_and_disables_save
+cover	-	-	-	-	TOR-09-YFn4LMC	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_09_YFn4LMC_dialog_takes_keeps_and_returns_focus
+cover	-	-	-	-	TOR-09-ZbKGrFs	covered	tests/PeakMediaRemoteMcpServer.E2E/UxStatesTests.cs::TOR_09_ZbKGrFs_populated_state_shows_six_cards_and_no_other_state_text
+cover	-	-	-	-	TOR-09-cTG2frO	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_09_cTG2frO_my_usage_and_user_detail_fit_320px
+cover	-	-	-	-	TOR-09-do58nOS	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_09_do58nOS_confirmation_defaults_to_cancel_and_escape_cancels
+cover	-	-	-	-	TOR-09-dty904j	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_09_dty904j_empty_state_keeps_the_quota_form
+cover	-	-	-	-	TOR-09-gadlg25	covered	tests/PeakMediaRemoteMcpServer.E2E/UxStatesTests.cs::TOR_09_gadlg25_failed_load_shows_the_error_and_retry_and_no_figures
+cover	-	-	-	-	TOR-09-hdlqc7J	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_09_9irho1R_titles_TOR_09_hdlqc7J_single_h1_and_TOR_09_PVdyo7H_current_nav_item
+cover	-	-	-	-	TOR-09-pQcPvui	covered	tests/PeakMediaRemoteMcpServer.E2E/UserDetailTests.cs::TOR_09_pQcPvui_fields_have_associated_labels
+cover	-	-	-	-	TOR-09-qu5yesw	covered	tests/PeakMediaRemoteMcpServer.E2E/FocusAndContrastTests.cs::TOR_09_qu5yesw_every_focused_control_shows_a_focus_indicator_and_is_not_hidden_behind_the_header
+cover	-	-	-	-	TOR-09-upSE1xN	covered	tests/PeakMediaRemoteMcpServer.E2E/AdminCacheTests.cs::Loading_state_shows_within_one_second ; tests/PeakMediaRemoteMcpServer.E2E/AdminUsageTests.cs::Loading_state_shows_within_one_second ; tests/PeakMediaRemoteMcpServer.E2E/UxStatesTests.cs::TOR_09_upSE1xN_loading_text_within_one_second_and_no_figures_until_loaded
+cover	-	-	-	-	TOR-10-1rEKrTK	none	-
+cover	-	-	-	-	TOR-10-3VuUPA8	none	-
+cover	-	-	-	-	TOR-10-AvgPOKq	none	-
+cover	-	-	-	-	TOR-10-DGZtbRA	none	-
+cover	-	-	-	-	TOR-10-Ft2BC17	none	-
+cover	-	-	-	-	TOR-10-Js32034	none	-
+cover	-	-	-	-	TOR-10-R6FLRlp	none	-
+cover	-	-	-	-	TOR-10-UkstK0F	none	-
+cover	-	-	-	-	TOR-10-Ytomtpu	none	-
+cover	-	-	-	-	TOR-10-aS1F4BS	none	-
+cover	-	-	-	-	TOR-10-clpol6b	none	-
+cover	-	-	-	-	TOR-10-kcURh2X	none	-
+cover	-	-	-	-	TOR-10-pwbTDd3	none	-
+cover	-	-	-	-	TOR-10-wpsmfCh	none	-
+cover	-	-	-	-	TOR-10-z3L3Cen	none	-
+cover	-	-	-	-	TOR-11-0eFwUEj	none	-
+cover	-	-	-	-	TOR-11-1RFLvkB	none	-
+cover	-	-	-	-	TOR-11-QhDwkwJ	none	-
+cover	-	-	-	-	TOR-11-Qhq7pZ1	none	-
+cover	-	-	-	-	TOR-11-U1BIteO	none	-
+cover	-	-	-	-	TOR-11-Uj34lmU	none	-
+cover	-	-	-	-	TOR-11-VWDO8qv	none	-
+cover	-	-	-	-	TOR-11-WAgsQHB	none	-
+cover	-	-	-	-	TOR-11-XcDjHW7	none	-
+cover	-	-	-	-	TOR-11-irhTSpc	none	-
+cover	-	-	-	-	TOR-11-jea2qMm	none	-
+cover	-	-	-	-	TOR-11-jjlP1YR	none	-
+cover	-	-	-	-	TOR-11-uPFMduM	none	-
+cover	-	-	-	-	TOR-12-4BKrKne	none	-
+cover	-	-	-	-	TOR-12-6XgC6hQ	none	-
+cover	-	-	-	-	TOR-12-8f0G9NQ	none	-
+cover	-	-	-	-	TOR-12-8nvEgcA	none	-
+cover	-	-	-	-	TOR-12-9KjRa1v	none	-
+cover	-	-	-	-	TOR-12-NuUSRGn	none	-
+cover	-	-	-	-	TOR-12-QbmNIBj	none	-
+cover	-	-	-	-	TOR-12-SOZSEZR	none	-
+cover	-	-	-	-	TOR-12-VSuQI20	none	-
+cover	-	-	-	-	TOR-12-fdxB8Od	none	-
+cover	-	-	-	-	TOR-12-hHVUImb	none	-
+cover	-	-	-	-	TOR-12-kvBBscu	none	-
+cover	-	-	-	-	TOR-12-p1FCR8c	none	-
+cover	-	-	-	-	TOR-12-tIvnHhL	none	-

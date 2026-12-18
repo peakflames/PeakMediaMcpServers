@@ -1,0 +1,121 @@
+{
+  "feature_id": "12",
+  "feature_file": "12-platform-readiness.feature.md",
+  "generator": "haiku-sub-agent via /peak-workflow:capture-requirements",
+  "requirements": [
+    {
+      "id": "TOR-12-kvBBscu",
+      "traces_to": {
+        "vision": [{"section": "§5 — Goals & Success Criteria (MVP)", "paraphrase": "The liveness probe answers 200 while the process runs, which is the platform's first health check."}, {"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "Liveness is a process check with no dependency checks, so a database outage does not restart the container."}],
+        "conops": [{"scenario": "S9", "step": 4, "paraphrase": "The platform's liveness probe receives 200 from the health endpoint, so the platform keeps the container running."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-12-QbmNIBj",
+      "traces_to": {
+        "vision": [{"section": "§5 — Goals & Success Criteria (MVP)", "paraphrase": "The readiness probe answers 200 when the database and audio store respond, which is the platform's traffic gate."}, {"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "Readiness checks the database and audio store, and needs no sign-in."}],
+        "conops": [{"scenario": "S9", "step": 4, "paraphrase": "The readiness probe receives 200 once the database answers a query and the bucket is reachable, so the platform starts sending traffic."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-12-4BKrKne",
+      "traces_to": {
+        "vision": [{"section": "§5 — Goals & Success Criteria (MVP)", "paraphrase": "A readiness failure answers 503 and names the failed dependency, so the platform and operator see which one failed."}],
+        "conops": [{"scenario": "S9", "step": 4, "paraphrase": "When the database stops answering, readiness must fail so the platform holds traffic back from the gateway."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-12-VSuQI20",
+      "traces_to": {
+        "vision": [{"section": "§5 — Goals & Success Criteria (MVP)", "paraphrase": "A readiness failure caused by the audio store answers 503 and names that dependency."}],
+        "conops": [{"scenario": "S9", "step": 5, "paraphrase": "When the bucket is missing or unreadable, readiness answers 503 with a named cause and a next action, and the platform sends no traffic."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-12-fdxB8Od",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "Health endpoints need no sign-in and return no user data, so they can be reached by the platform without exposing anything."}],
+        "conops": [{"scenario": "§7", "step": null, "paraphrase": "The deployment functions state that the health endpoints require no sign-in and return no user data, so neither a user nor a configuration value can leak through them."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-12-SOZSEZR",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "Behind a TLS-terminating proxy, the gateway must publish its public https address so clients reach it correctly."}],
+        "conops": [{"scenario": "S9", "step": 7, "paraphrase": "The protected-resource and authorization-server metadata carry the public https address, so a skill user's client reaches the gateway through the proxy."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-12-8f0G9NQ",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "The sign-in redirect URI must use the public https address when the gateway sits behind a proxy."}],
+        "conops": [{"scenario": "S9", "step": 7, "paraphrase": "The Okta redirect URI carries the public https address, so sign-in completes through the proxy."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-12-tIvnHhL",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "Secure cookies protect the dashboard session when the proxy serves https, so the cookie is never sent in clear text."}],
+        "conops": [{"scenario": "S9", "step": 7, "paraphrase": "The dashboard's cookie is marked Secure when the public address is https."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-12-NuUSRGn",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "Forwarded headers are trusted only when the operator enables them, so a client cannot spoof the public host."}],
+        "conops": [{"scenario": "§8", "step": null, "paraphrase": "The proxy passes forwarded headers only in a configured deployment, so the gateway must not trust them by default."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-12-9KjRa1v",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Cross-cutting Concerns", "paraphrase": "The daily log file can be switched off, so a platform can run with stderr as the only log."}],
+        "conops": [{"scenario": "S9", "step": 1, "paraphrase": "The operator sets the file log to false, so the container writes records only to stderr."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-12-VVAkhXK",
+      "rationale": "Supersedes TOR-12-8nvEgcA (CR-sS6VXeS): Dashboard live-connection check asks for WebSockets, not a count of one WebSocket",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "The dashboard live connection uses WebSockets only, so a load balancer needs no sticky sessions."}],
+        "conops": [{"scenario": "§8", "step": null, "paraphrase": "The proxy must allow WebSockets and needs no sticky sessions, which a WebSocket-only live connection makes possible."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-12-p1FCR8c",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Gateway: deployment and storage", "paraphrase": "After a restart the dashboard shows that it is reconnecting and then reloads, so the admin needs no manual action."}],
+        "conops": [{"scenario": "S10", "step": 3, "paraphrase": "The admin's browser shows a reconnecting notice during the restart, then reloads User Detail without the admin acting."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-12-hHVUImb",
+      "traces_to": {
+        "vision": [{"section": "§10 — Data Strategy", "paraphrase": "With PostgreSQL, S3 and the file log off, the gateway writes nothing to its own filesystem, so the root filesystem can be read-only."}],
+        "conops": [{"scenario": "S9", "step": 2, "paraphrase": "The platform starts the container with a read-only root filesystem, and the gateway still logs to stderr and connects to the database."}, {"scenario": "§8", "step": null, "paraphrase": "With PostgreSQL, S3 and the file log off, the container runs with a read-only root filesystem."}],
+        "claude_md": []
+      }
+    },
+    {
+      "id": "TOR-12-6XgC6hQ",
+      "traces_to": {
+        "vision": [{"section": "§6 — MVP Scope Summary / Cross-cutting Concerns", "paraphrase": "One gateway runs per organization on a container with no local state, so the container should not run as root."}],
+        "conops": [{"scenario": "§8", "step": null, "paraphrase": "The container runs as a non-root user alongside its read-only filesystem."}],
+        "claude_md": []
+      }
+    }
+  ],
+  "coverage_gaps": []
+}

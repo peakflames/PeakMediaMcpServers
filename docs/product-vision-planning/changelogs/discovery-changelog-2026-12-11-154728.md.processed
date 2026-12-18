@@ -1,0 +1,60 @@
+# Discovery Changelog
+
+**Date:** 2026-12-11
+**Mode:** Brownfield (post-MVP ideation)
+**Previous Version:** Product Vision 1.0, ConOps 1.1
+
+## What Changed
+
+| Document | Section | Change Type | Summary |
+|----------|---------|-------------|---------|
+| product-vision.md | §1 Product Name | Modified | Wording only: the gateway runs on one host with a volume, or stateless on a managed container platform with PostgreSQL and S3 |
+| product-vision.md | §3 Target Users | Added | Operator user group: one-host or stateless deployment, health probes, restarts that lose nothing |
+| product-vision.md | §5 Goals | Added | G9 stateless restart (session and cache survive with PostgreSQL + S3); G10 `/healthz` and `/readyz` |
+| product-vision.md | §6 Gateway: deployment and storage | Added | New scope area: database provider (SQLite / PostgreSQL), PostgreSQL by password or RDS IAM token, audio store (file system / S3), locked migrations, Data Protection keys in the database, database-wide eviction lock, health endpoints, forwarded headers, WebSockets-only dashboard connection, optional file log, replica-safe |
+| product-vision.md | §6 Cross-cutting Concerns | Modified | Persistence: was single replica with SQLite on a mounted volume; now SQLite and a volume by default, or PostgreSQL and S3 with no local state; replica-safe, verified at one replica. Changes what a restart-survival requirement keyed to `Storage:DatabasePath` must check |
+| product-vision.md | §6 Cross-cutting Concerns | Modified | Logging: the daily log file is now on by default and can be switched off (`Logging:File:Enabled=false` → stderr only). Requirements that check the file under `logs/` apply when the file log is enabled |
+| product-vision.md | §7 Out of Scope | Added | SQLite → PostgreSQL/S3 data move; other databases and object stores; presigned URLs; verified multi-replica or autoscaling; a dashboard without a live connection |
+| product-vision.md | §8 Key Business Scenarios | Added | Scenario 9 (operator deploys a stateless gateway) and Scenario 10 (restart without losing state) |
+| product-vision.md | §10 Data Strategy | Modified | Database is SQLite or PostgreSQL with the same tables, plus a Data Protection keys table; audio is on the volume or in S3. Changes what "the database file at `Storage:DatabasePath`" means for the narration-text privacy check, which must cover either database and either audio store |
+| product-vision.md | §11 Backlog | Added | SQLite → PostgreSQL/S3 import command; verified multi-replica deployment; more object stores and cloud database identities |
+| concept-of-operations.md | §1 Purpose & Scope | Modified | Wording only: adds how an operator runs the gateway |
+| concept-of-operations.md | §3 Proposed System | Added | Paragraph on the two deployment ways (single host vs. managed container platform) |
+| concept-of-operations.md | §4 User Roles | Modified | Operator: adds database/bucket choice and health probes to questions and access |
+| concept-of-operations.md | §5 Scenario 9 | Added | Operator deploys a stateless gateway: configuration, read-only root filesystem, IAM token, migration lock, probes, 503 for an unreachable audio store, migration failure exit, forwarded headers, S3 + PostgreSQL narration, token refresh |
+| concept-of-operations.md | §5 Scenario 10 | Added | Restart without losing state: dashboard reconnect still signed in, tokens and download URLs survive, 12/12 cached re-run, one migrator and one evictor during overlap |
+| concept-of-operations.md | §6 Interfaces & Data Flows | Added | `/healthz`, `/readyz`, PostgreSQL, S3, TLS-terminating proxy; dashboard live connection over WebSockets only |
+| concept-of-operations.md | §6 Data stores | Modified | Database store is SQLite or PostgreSQL and holds Data Protection keys; audio store is a directory or S3 objects `<prefix><cacheKey>` |
+| concept-of-operations.md | §7 Functional Summary | Added | Deployment and operations (gateway) table |
+| concept-of-operations.md | §8 Deployment | Modified | Was one container, single replica, data volume at `/app/data`; now one-host (default) or managed platform with PostgreSQL and S3 and no volume |
+| concept-of-operations.md | §8 Constraints | Added | Replicas, Database, Audio store, Proxy, Data migration, Container filesystem rows |
+| concept-of-operations.md | §8 Secrets | Modified | Adds a PostgreSQL password (when used) in `ConnectionStrings__PeakMedia` from the environment; AWS credentials from the container's identity only |
+| concept-of-operations.md | §9 Glossary | Added | Stateless gateway, Database provider, Audio store, RDS IAM authentication, S3-compatible store, Data Protection keys, Liveness, Readiness, Forwarded headers, Replica |
+
+## New Capabilities Identified
+
+- **Database provider selection** — `Storage:Database:Provider` `Sqlite` (default) or `Postgres`, same schema and behavior on both; startup validation of the new keys.
+- **PostgreSQL authentication** — password in `ConnectionStrings:PeakMedia`, or AWS RDS IAM database authentication with a token refreshed before it expires.
+- **Locked schema migrations** — on PostgreSQL only one gateway migrates at a time; a failed migration stops startup.
+- **S3 audio store** — `Storage:Audio:Provider` `FileSystem` (default) or `S3` (bucket, prefix, region, S3-compatible endpoints); a missing object is a cache miss; downloads stream through `/clips/{token}`.
+- **Shared Data Protection keys** — stored in the database so dashboard cookies and sign-in correlation survive restarts and work on any copy.
+- **Cluster-safe cache eviction** — database-wide lock on PostgreSQL; each eviction's deletes in one transaction.
+- **Health endpoints** — `GET /healthz` liveness (no dependencies) and `GET /readyz` readiness (database + audio store; `503` problem details naming the failed one); no sign-in, no user data.
+- **Forwarded headers** — `ForwardedHeaders:Enabled` so metadata, redirect URIs and cookie `Secure` use the public `https://` address behind a TLS-terminating proxy.
+- **Optional file log** — `Logging:File:Enabled`, default `true`; off → stderr only, read-only root filesystem possible.
+- **WebSockets-only dashboard connection** — no sticky sessions; reconnect then reload after a restart.
+
+## Priority Signal
+
+- Order follows dependency: database provider abstraction and PostgreSQL first; then the stateless runtime (S3 audio store, Data Protection keys in the database, eviction lock); then platform readiness (health endpoints, forwarded headers, optional file log, WebSockets-only dashboard).
+- SQLite and the file-system audio store stay the default; nothing changes for an existing single-host gateway that does not opt in.
+- Replica-safe by construction, verified at one replica — tests prove the locks are exclusive across two gateways on one database, but a multi-replica deployment is not a goal of this cycle.
+- Deliberate decisions from this session: file log on by default; switching to PostgreSQL starts with empty data; `/readyz` checks the database and audio store, not OpenRouter or the identity provider.
+
+## Deferred Items
+
+- Import an existing SQLite gateway's data and audio into PostgreSQL and S3.
+- A verified multi-replica deployment and autoscaling guidance.
+- Other databases (SQL Server, MySQL) and object stores (Azure Blob Storage, Google Cloud Storage).
+- Presigned storage URLs for clip downloads.
+- A dashboard rendered without a live connection.

@@ -1,0 +1,29 @@
+id = "CR-rrYqrKz"
+date = 2026-12-14
+kind = "supersede"
+title = "S3 eviction check asks only that the evicted clip's object leaves the bucket"
+reason = """
+The old block's last Then asked that the bucket still hold the objects of clips B, C and D, a
+promise the title never made: the title promises only that an evicted clip's object is deleted
+from the bucket. Which clips survive eviction is TOR-04-SGh52Vj's promise. The successor drops
+that Then and keeps the rest. No test cites it yet; epic wGiLy2L (Stateless Runtime) is Not
+Started and takes the successor (doctor cleanup plan 2026-12-14-13-39, step 11)."""
+approved_via = "docs-branch"
+approved_by = "ebakkum"
+refs = ["epic wGiLy2L"]
+keywords = ["S3 bucket", "evicted clip", "eviction", "delete object", "surviving clips"]
+
+[[changes]]
+tor = "TOR-11-Qhq7pZ1"
+feature_file = "11-stateless-runtime.feature.md"
+fingerprint = "92cb83c2a5f2"
+successors = ["TOR-11-o6zO2mU"]
+traced_to = ["vision §6 — MVP Scope Summary / Gateway: shared audio cache", "conops §8"]
+text = """
+Scenario: [TOR-11-Qhq7pZ1] The gateway shall delete an evicted clip's object from the S3 bucket
+    Given Storage:Audio:Provider is \"S3\"
+    And Storage:CacheMaxGb is set so that the cache holds at most 3 clips of the test size
+    And the cache holds clips A, B and C, with A the least recently used
+    When a caller synthesizes clip D and the eviction service has run
+    Then the bucket should no longer hold clip A's object
+    And the bucket should still hold the objects of clips B, C and D"""

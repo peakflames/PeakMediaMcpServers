@@ -1,0 +1,29 @@
+id = "CR-MKAZYiI"
+date = 2026-12-14
+kind = "supersede"
+title = "S3 audio store check asks only that the clip is stored as its object in the bucket"
+reason = """
+The old block's last Then asked that no WAV file exist next to the gateway's database, a promise
+the title never made: the title promises only that each clip is stored as the object
+"<prefix><cacheKey>" in the configured bucket. That the gateway needs no local state is
+TOR-11-jjlP1YR's promise (restart with no writable volume), and the stateless container's
+read-only root filesystem makes the same point. The successor drops that Then and keeps the rest.
+No test cites it yet; epic wGiLy2L (Stateless Runtime) is Not Started and takes the successor
+(doctor cleanup plan 2026-12-14-13-39, step 14)."""
+approved_via = "docs-branch"
+approved_by = "ebakkum"
+refs = ["epic wGiLy2L"]
+keywords = ["S3 bucket", "audio store", "clip object", "local WAV", "object prefix"]
+
+[[changes]]
+tor = "TOR-11-irhTSpc"
+feature_file = "11-stateless-runtime.feature.md"
+fingerprint = "3aa5e7cdfa55"
+successors = ["TOR-11-LQ2vBxp"]
+traced_to = ["vision §6 — MVP Scope Summary / Gateway: deployment and storage", "conops S9.8"]
+text = """
+Scenario: [TOR-11-irhTSpc] The gateway shall store each synthesized clip as the object \"<prefix><cacheKey>\" in the configured bucket when Storage:Audio:Provider is \"S3\"
+    Given Storage:Audio:Provider is \"S3\" with Storage:Audio:Bucket \"peakmedia-test\" and Storage:Audio:Prefix \"clips/\" on the test S3-compatible server
+    When a signed-in caller synthesizes a clip with cacheKey K
+    Then the bucket \"peakmedia-test\" should hold the object \"clips/K\" whose bytes are a valid WAV
+    And no WAV file should exist next to the gateway's database"""
