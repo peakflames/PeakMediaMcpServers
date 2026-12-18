@@ -7,7 +7,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [0.1.0] — UNDER DEVELOPMENT
+## [0.1.0] — 2026-12-18
 
 First release. Two MCP servers generate text-to-speech narration through OpenRouter for the
 peak-media skills (`/web2video`, `/plate-factory`):
