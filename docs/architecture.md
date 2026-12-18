@@ -358,7 +358,8 @@ Server**, built with Blazor Blueprint UI (`BlazorBlueprint.Components` 4.2, `Bla
 - SDK container publish from `PeakMediaRemoteMcpServer.csproj`: `ContainerRepository`
   `peakflames/peak-media-remote-mcp-server`, `ContainerImageTag=$(Version)`, base
   `mcr.microsoft.com/dotnet/aspnet:11.0`, env `Storage__DatabasePath=/app/data/peakmedia.db` (mount a
-  volume at `/app/data`). Not trimmed or single-file (the MCP SDK uses reflection).
+  volume at `/app/data` owned by uid 1654: the SDK layers are root-owned, so the image cannot create
+  it; README "Run the container on one host" gives the one-time `chown`). Not trimmed or single-file (the MCP SDK uses reflection).
 - `.github/workflows/docker-publish.yml` runs on `v*` tags: fails unless the tag equals
   `<Version>` in `Directory.Build.props`, publishes the container to Docker Hub, tags `latest`, syncs
   the README. Secrets `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` (organization secrets).

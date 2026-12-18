@@ -30,6 +30,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - Dashboard **Sign out** also ends the identity provider's session (RP-initiated logout with `id_token_hint`, returning through `/signout-callback-oidc`), so the next sign-in, in the dashboard or from an MCP client, asks for credentials again and a person can switch accounts. Register `<gateway>/signout-callback-oidc` as a sign-out redirect URI in the provider app. The session cookie now keeps the ID token (no other token) for this. When the provider advertises no end-session endpoint, or a session started before this version holds no ID token, only the browser session ends, as before.
 ### Fixed
 - `build.py smoke` and `build.py start` refuse to start (exit 1) when another program already listens on port 5108, naming the port and the next action. Before, they took that program's `/version` answer for their own gateway, and smoke then failed at sign-in with a misleading "provider authorize: HTTP 200".
+- README documents the one-host container run, with the one-time step that gives the `/app/data` volume to uid 1654. Before, a volume mounted as documented was root-owned, so the gateway fell back to a temporary database and lost usage, quotas and the cache on restart.
 
 ---
 
