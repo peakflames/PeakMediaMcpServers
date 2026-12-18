@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <!-- Single source of truth for the product version: container tag, GET /version, the stdio version flag, MCP serverInfo. -->
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
